@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  buildingFromList,
   copyProjectSchema,
   createProjectSchema,
   idSchema,
@@ -84,10 +85,11 @@ export default async function projectRoutes(app: FastifyInstance) {
     const user = currentUser(req);
     const input = parse(createProjectSchema, req.body);
     const g = input.guidelineId ? checkGuideline(user, input.guidelineId) : null;
+    const { floors, ...meta } = input;
     const id = insertProject(db, user.id, {
-      ...input,
+      ...meta,
       name: uniqueName(input.name, projectNames(db, user.id)),
-      plan: emptyPlan(g),
+      plan: { ...emptyPlan(g), ...buildingFromList(floors) },
     });
     log(user, 'project.created', id, req.ip);
     return reply.code(201).send(detail(user, id));

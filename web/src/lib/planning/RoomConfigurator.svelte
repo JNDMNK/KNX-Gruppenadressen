@@ -1,0 +1,662 @@
+<script lang="ts">
+  import {
+    newId,
+    positionLabels,
+    type FunctionTemplateView,
+    type PlannedAddress,
+    type Position,
+    type Room,
+  } from '@ga-planer/shared';
+  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
+  import { confirmDialog } from '$lib/confirm.svelte';
+  import { t } from '$lib/i18n';
+  import AddressDialog from './AddressDialog.svelte';
+  import type { PlanEditor } from './editor.svelte';
+  import PositionForm, { type PositionData } from './PositionForm.svelte';
+
+  let { editor, functions }: { editor: PlanEditor; functions: FunctionTemplateView[] } = $props();
+
+  const CENTRAL = '__central__';
+  let picker = $state<string | null>(null);
+  let editingId = $state<string | null>(null);
+  let collapsed = $state<Record<string, boolean>>({});
+  let newRoom = $state<Record<string, string>>({});
+  /** Adressdialog: undefined = zu, sonst Adresse (null = neu) mit Raum-Vorgabe */
+  let dialog = $state<{ address: PlannedAddress | null; roomId: string | null } | undefined>(
+    undefined,
+  );
+
+  const plan = $derived(editor.plan);
+  const ro = $derived(editor.readOnly);
+
+  const byRoom = $derived.by(() => {
+    const m = new Map<string, Position[]>();
+    for (const p of plan.positions) {
+      const k = p.roomId ?? CENTRAL;
+      m.set(k, [...(m.get(k) ?? []), p]);
+    }
+    return m;
+  });
+
+  const freeByRoom = $derived.by(() => {
+    const m = new Map<string, PlannedAddress[]>();
+    for (const a of editor.result.addresses) {
+      if (a.kind !== 'free') continue;
+      const f = plan.freeAddresses.find((x) => `free:${x.id}` === a.key);
+      const k = f?.roomId ?? CENTRAL;
+      m.set(k, [...(m.get(k) ?? []), a]);
+    }
+    return m;
+  });
+
+  /** Adressbereich, Anzahl und Konflikte je Position */
+  const stats = $derived.by(() => {
+    const map = new Map<string, { from: string; to: string; count: number; conflict: boolean }>();
+    const conflictKeys = new Set(editor.result.conflicts.flatMap((c) => c.keys));
+    const conflictPos = new Set(editor.result.conflicts.map((c) => c.positionId).filter(Boolean));
+    for (const a of editor.result.addresses) {
+      if (!a.positionId) continue;
+      const s = map.get(a.positionId);
+      const bad = conflictKeys.has(a.key) || conflictPos.has(a.positionId);
+      if (!s) map.set(a.positionId, { from: a.text, to: a.text, count: 1, conflict: bad });
+      else {
+        s.to = a.text;
+        s.count++;
+        s.conflict ||= bad;
+      }
+    }
+    for (const id of conflictPos) {
+      if (!id) continue;
+      const s = map.get(id);
+      if (s) s.conflict = true;
+      else map.set(id, { from: '', to: '', count: 0, conflict: true });
+    }
+    return map;
+  });
+
+  const roomCount = (key: string) =>
+    (byRoom.get(key) ?? []).reduce((n, p) => n + (stats.get(p.id)?.count ?? 0), 0) +
+    (freeByRoom.get(key)?.length ?? 0);
+
+  const groups = $derived([
+    ...plan.floors.map((f) => ({
+      id: f.id,
+      title: f.name,
+      short: f.short,
+      rooms: plan.rooms.filter((r) => r.floorId === f.id),
+    })),
+    ...(plan.rooms.some((r) => !r.floorId || !plan.floors.some((f) => f.id === r.floorId))
+      ? [
+          {
+            id: '__nofloor__',
+            title: t('plan.roomsWithoutFloor'),
+            short: '',
+            rooms: plan.rooms.filter(
+              (r) => !r.floorId || !plan.floors.some((f) => f.id === r.floorId),
+            ),
+          },
+        ]
+      : []),
+  ]);
+
+  function templateOf(f: FunctionTemplateView) {
+    const { id, guidelineId: _g, sortOrder: _s, updatedAt: _u, ...data } = f;
+    return { ...data, sourceId: id };
+  }
+
+  /** Funktion zum Raum hinzufügen; gleiche Funktion ohne eigene Beschriftung → Anzahl erhöhen */
+  function addFunction(roomKey: string, f: FunctionTemplateView) {
+    const roomId = roomKey === CENTRAL ? null : roomKey;
+    const room = plan.rooms.find((r) => r.id === roomId);
+    editor.change((d) => {
+      const existing = d.positions.find(
+        (p) =>
+          (p.roomId ?? null) === roomId && p.template.sourceId === f.id && p.labels.length === 0,
+      );
+      if (existing && existing.count < 200) {
+        existing.count++;
+        return;
+      }
+      const pos: Position = {
+        id: newId(),
+        template: templateOf(f),
+        count: 1,
+        labels: [],
+        floorId: room?.floorId ?? null,
+        roomId,
+        middleGroup: null,
+        note: '',
+      };
+      // hinter der letzten Position dieses Raums einfügen
+      const lastIdx = d.positions.findLastIndex((p) => (p.roomId ?? null) === roomId);
+      d.positions.splice(lastIdx >= 0 ? lastIdx + 1 : d.positions.length, 0, pos);
+    });
+  }
+
+  function setCount(p: Position, count: number) {
+    if (count < 1 || count > 200) return;
+    editor.change((d) => {
+      const x = d.positions.find((y) => y.id === p.id);
+      if (x) x.count = count;
+    });
+  }
+
+  function update(id: string, data: PositionData) {
+    editor.change((d) => {
+      const i = d.positions.findIndex((x) => x.id === id);
+      if (i >= 0) d.positions[i] = { ...data, id };
+    });
+    editingId = null;
+  }
+
+  /** Verschiebt eine Position innerhalb ihres Raums */
+  function move(p: Position, delta: number) {
+    editor.change((d) => {
+      const same = d.positions
+        .map((x, i) => ({ x, i }))
+        .filter(({ x }) => (x.roomId ?? null) === (p.roomId ?? null));
+      const k = same.findIndex(({ x }) => x.id === p.id);
+      const other = same[k + delta];
+      if (!other) return;
+      const a = same[k]!.i;
+      const b = other.i;
+      [d.positions[a], d.positions[b]] = [d.positions[b]!, d.positions[a]!];
+    });
+  }
+
+  function duplicate(p: Position) {
+    editor.change((d) => {
+      const i = d.positions.findIndex((x) => x.id === p.id);
+      d.positions.splice(i + 1, 0, {
+        ...($state.snapshot(d.positions[i]) as Position),
+        id: newId(),
+      });
+    });
+  }
+
+  async function remove(p: Position) {
+    const labels = positionLabels(plan, p);
+    const ok = await confirmDialog({
+      title: t('plan.delete'),
+      message: `${p.template.name}: ${labels.slice(0, 3).join(', ')}${labels.length > 3 ? ' …' : ''}`,
+      confirmLabel: t('common.delete'),
+      danger: true,
+    });
+    if (!ok) return;
+    editor.change((d) => {
+      d.positions = d.positions.filter((x) => x.id !== p.id);
+    });
+  }
+
+  function addRoom(floorId: string | null, key: string) {
+    const name = (newRoom[key] ?? '').trim();
+    if (!name) return;
+    editor.change((d) => {
+      const inFloor = d.rooms.filter((r) => r.floorId === floorId).length;
+      const lastIdx = d.rooms.findLastIndex((r) => r.floorId === floorId);
+      const room: Room = {
+        id: newId(),
+        floorId,
+        name,
+        short: '',
+        middleGroup: Math.min(7, inFloor),
+      };
+      d.rooms.splice(lastIdx >= 0 ? lastIdx + 1 : d.rooms.length, 0, room);
+    });
+    newRoom[key] = '';
+  }
+
+  function openPicker(key: string) {
+    picker = picker === key ? null : key;
+    editingId = null;
+  }
+</script>
+
+{#snippet positionRow(p: Position, list: Position[], i: number)}
+  {@const s = stats.get(p.id)}
+  {@const labels = positionLabels(plan, p)}
+  <li class="fn" class:bad={s?.conflict} style="--fn-color: {p.template.color}">
+    {#if editingId === p.id}
+      <PositionForm
+        {functions}
+        {plan}
+        initial={p}
+        submitLabel={t('plan.update')}
+        onsubmit={(data) => update(p.id, data)}
+        oncancel={() => (editingId = null)}
+      />
+    {:else}
+      <div class="fnmain">
+        <span class="icon" style="color: {p.template.color}"
+          ><TemplateIcon name={p.template.icon} size={20} /></span
+        >
+        <button
+          class="info"
+          type="button"
+          disabled={ro}
+          onclick={() => (editingId = p.id)}
+          title={t('plan.edit')}
+        >
+          <strong>{p.template.name}</strong>
+          <span class="labels"
+            >{labels.slice(0, 3).join(', ')}{labels.length > 3
+              ? ` … (+${labels.length - 3})`
+              : ''}</span
+          >
+          <span class="muted small mono">
+            {#if s?.count}{t('plan.range', { from: s.from, to: s.to })}{/if}
+            {#if s?.conflict}<span class="warn">⚠ {t('plan.conflicts')}</span>{/if}
+          </span>
+        </button>
+        {#if ro}
+          <span class="badge mono">×{p.count}</span>
+        {:else}
+          <span class="stepper" role="group" aria-label={t('plan.count')}>
+            <button
+              type="button"
+              aria-label={t('plan.less')}
+              disabled={p.count <= 1}
+              onclick={() => setCount(p, p.count - 1)}>−</button
+            >
+            <span class="mono">{p.count}</span>
+            <button
+              type="button"
+              aria-label={t('plan.more')}
+              onclick={() => setCount(p, p.count + 1)}>+</button
+            >
+          </span>
+        {/if}
+      </div>
+      {#if !ro}
+        <div class="acts">
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            aria-label={t('plan.moveUp')}
+            title={t('plan.moveUp')}
+            disabled={i === 0}
+            onclick={() => move(p, -1)}>↑</button
+          >
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            aria-label={t('plan.moveDown')}
+            title={t('plan.moveDown')}
+            disabled={i === list.length - 1}
+            onclick={() => move(p, 1)}>↓</button
+          >
+          <button class="btn btn-sm btn-ghost" type="button" onclick={() => (editingId = p.id)}
+            >{t('plan.edit')}</button
+          >
+          <button class="btn btn-sm btn-ghost" type="button" onclick={() => duplicate(p)}
+            >{t('plan.duplicate')}</button
+          >
+          <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(p)}
+            >{t('plan.delete')}</button
+          >
+        </div>
+      {/if}
+    {/if}
+  </li>
+{/snippet}
+
+{#snippet roomCard(key: string, title: string, sub: string)}
+  {@const list = byRoom.get(key) ?? []}
+  {@const free = freeByRoom.get(key) ?? []}
+  <section class="room" class:central={key === CENTRAL}>
+    <header class="rhead">
+      <div class="rtitle">
+        <strong>{title}</strong>
+        {#if sub}<span class="muted small">{sub}</span>{/if}
+        <span class="muted small">· {t('plan.addresses', { count: roomCount(key) })}</span>
+      </div>
+      {#if !ro}
+        <div class="row rbtns">
+          <button
+            class="btn btn-sm"
+            class:btn-primary={picker !== key}
+            type="button"
+            aria-expanded={picker === key}
+            onclick={() => openPicker(key)}
+          >
+            {picker === key ? t('plan.done') : `+ ${t('plan.addFunction')}`}
+          </button>
+          <button
+            class="btn btn-sm"
+            type="button"
+            onclick={() => (dialog = { address: null, roomId: key === CENTRAL ? null : key })}
+          >
+            + {t('plan.customAddress')}
+          </button>
+        </div>
+      {/if}
+    </header>
+
+    {#if picker === key}
+      {#if functions.length === 0}
+        <p class="muted small">{t('plan.noFunctions')}</p>
+      {:else}
+        <div class="chips" role="group" aria-label={t('plan.addFunction')}>
+          {#each functions as f (f.id)}
+            <button
+              class="chip"
+              type="button"
+              style="--fn-color: {f.color}"
+              onclick={() => addFunction(key, f)}
+            >
+              <span style="color: {f.color}"><TemplateIcon name={f.icon} size={18} /></span>
+              <span>{f.name}</span>
+              <span class="muted mono small" title={t('plan.chipObjects', { n: f.objects.length })}
+                >{f.objects.length} GA</span
+              >
+            </button>
+          {/each}
+        </div>
+        <span class="hint">{t('plan.pickerHint')}</span>
+      {/if}
+    {/if}
+
+    {#if list.length || free.length}
+      <ul class="fnlist">
+        {#each list as p, i (p.id)}{@render positionRow(p, list, i)}{/each}
+        {#each free as a (a.key)}
+          <li class="fn free">
+            <button
+              class="info freerow"
+              type="button"
+              disabled={ro}
+              onclick={() => (dialog = { address: a, roomId: null })}
+            >
+              <span class="mono addr">{a.text}</span>
+              <span>{a.name}</span>
+              <span class="badge">{t('plan.customBadge')}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {:else if picker !== key}
+      <p class="muted small empty-room">
+        {key === CENTRAL ? t('plan.centralEmpty') : t('plan.roomEmpty')}
+      </p>
+    {/if}
+  </section>
+{/snippet}
+
+<div class="stack">
+  {#if plan.floors.length === 0 && plan.rooms.length === 0}
+    <div class="alert alert-warning">{t('plan.noBuilding')}</div>
+  {/if}
+
+  {#each groups as g (g.id)}
+    <section class="floor">
+      <button
+        class="fhead"
+        type="button"
+        aria-expanded={!collapsed[g.id]}
+        onclick={() => (collapsed[g.id] = !collapsed[g.id])}
+      >
+        <span class="caret">{collapsed[g.id] ? '▸' : '▾'}</span>
+        <h3>{g.title}</h3>
+        {#if g.short}<span class="badge mono">{g.short}</span>{/if}
+        <span class="muted small">{t('plan.roomCount', { count: g.rooms.length })}</span>
+      </button>
+      {#if !collapsed[g.id]}
+        <div class="rooms">
+          {#each g.rooms as r (r.id)}
+            {@render roomCard(r.id, r.name, r.short)}
+          {/each}
+          {#if !ro && g.id !== '__nofloor__'}
+            <form
+              class="addroom"
+              onsubmit={(e) => {
+                e.preventDefault();
+                addRoom(g.id, g.id);
+              }}
+            >
+              <input
+                bind:value={newRoom[g.id]}
+                placeholder={t('plan.newRoomPlaceholder')}
+                maxlength="60"
+                aria-label={t('plan.addRoom')}
+              />
+              <button class="btn btn-sm" type="submit" disabled={!newRoom[g.id]?.trim()}
+                >+ {t('plan.addRoom')}</button
+              >
+            </form>
+          {/if}
+        </div>
+      {/if}
+    </section>
+  {/each}
+
+  <section class="floor">
+    <div class="fhead static">
+      <h3>{t('plan.central')}</h3>
+      <span class="muted small">{t('plan.centralHint')}</span>
+    </div>
+    <div class="rooms">{@render roomCard(CENTRAL, t('plan.centralRoom'), '')}</div>
+  </section>
+</div>
+
+{#if dialog}
+  <AddressDialog
+    {editor}
+    address={dialog.address}
+    roomId={dialog.roomId}
+    onclose={() => (dialog = undefined)}
+  />
+{/if}
+
+<style>
+  .floor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .fhead {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid var(--border);
+    padding: 0.3rem 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    flex-wrap: wrap;
+  }
+  .fhead.static {
+    cursor: default;
+  }
+  .fhead h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  .caret {
+    width: 1rem;
+    color: var(--text-muted);
+  }
+  .rooms {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .room {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 0.7rem 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+  .room.central {
+    border-style: dashed;
+  }
+  .rhead {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .rtitle {
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .rtitle strong {
+    font-size: 1.02rem;
+  }
+  .rbtns {
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+  .small {
+    font-size: 0.84rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--fn-color);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    border-left-color: var(--fn-color);
+  }
+  .chip:active {
+    transform: scale(0.97);
+  }
+  .fnlist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .fn {
+    border-left: 4px solid var(--fn-color, var(--border));
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 0.45rem 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .fn.bad {
+    outline: 1px solid var(--danger);
+  }
+  .fnmain {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+  }
+  .info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .info:disabled {
+    cursor: default;
+  }
+  .labels {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.92rem;
+  }
+  .warn {
+    color: var(--danger);
+    margin-left: 0.4rem;
+  }
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .stepper button {
+    width: 2.3rem;
+    height: 2.3rem;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-size: 1.15rem;
+    cursor: pointer;
+  }
+  .stepper button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .stepper span {
+    min-width: 1.8rem;
+    text-align: center;
+    font-weight: 600;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+    justify-content: flex-end;
+  }
+  .danger {
+    color: var(--danger);
+  }
+  .freerow {
+    flex-direction: row;
+    gap: 0.6rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .addr {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .empty-room {
+    margin: 0;
+  }
+  .addroom {
+    display: flex;
+    gap: 0.4rem;
+    max-width: 30rem;
+  }
+  .addroom input {
+    flex: 1;
+    min-width: 0;
+  }
+  @media (max-width: 640px) {
+    .stepper button {
+      width: var(--touch);
+      height: var(--touch);
+    }
+  }
+</style>

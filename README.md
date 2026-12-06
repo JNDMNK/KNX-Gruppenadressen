@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.5:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Planung und automatischer Adressvergabe. CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.6:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator und automatischer Adressvergabe. CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -111,9 +111,10 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 
 - **Projekt** mit Name, Kunde, Notizen und Richtlinie. Firmenvorlagen sind beim Anlegen vorausgewählt. Projekte lassen sich kopieren (vollständig), umbenennen, archivieren und löschen.
 - **Freigabe:** Projekte sind privat. Der Eigentümer kann sie für seine Firma freigeben, zum Lesen oder zum Bearbeiten. Verwalten (Freigabe, Archiv, Löschen) darf nur der Eigentümer. Verlässt er die Firma, endet die Freigabe.
-- **Gebäude:** Geschosse und Räume mit Kürzel und Mittelgruppe für Funktionen mit „pro Geschoss“ bzw. „pro Raum“.
-- **Positionen:** Funktion, Anzahl und Beschriftungen (eine pro Zeile), z. B. „Licht dimmbar“, Anzahl 3: „Licht Wohnen“, „Licht Essen“, „Licht Küche“. Bei einer Beschriftung und Anzahl > 1 wird nummeriert. Strg+Enter fügt hinzu. Sortieren per Ziehen oder Pfeiltasten.
-- **Adressvergabe:** fortlaufend pro Hauptgruppe/Mittelgruppe ab der ersten Untergruppe (Standard 1). Reserven werden freigehalten, Konflikte (doppelte Adressen, Überlauf, fehlendes Geschoss/Raum) angezeigt.
+- **Gebäude beim Anlegen:** Geschosse (KG, EG, OG, DG, Außen …) mit ihren Räumen gleich im Anlegen-Dialog erfassen; Räume per Vorschlag-Chips oder als Liste (Komma/Zeile). Im Reiter **Gebäude** lassen sich Kürzel, Reihenfolge und Mittelgruppen später anpassen.
+- **Raum-Konfigurator:** Pro Raum nur noch die Funktionen anklicken (Licht, Jalousie, Heizung, Steckdose …). Die Gruppenadressen jeder Funktion kommen aus der Funktionsvorlage der gewählten Richtlinie. Mehrfaches Anklicken oder +/− erhöht die Anzahl (z. B. zwei Lichtkreise). Beschriftungen entstehen automatisch aus Funktion und Raum („Licht dimmbar Wohnen 1“) und lassen sich unter **Bearbeiten** ändern.
+- **Eigene Adressen:** Mit **+ Eigene Adresse** freie Adressen mit Name und DPT anlegen, direkt im Raum oder im Bereich **Zentral / ohne Raum** (Zentralfunktionen, Szenen, Wetterstation).
+- **Adressvergabe:** fortlaufend pro Hauptgruppe/Mittelgruppe ab der ersten Untergruppe (Standard 1), in Gebäudereihenfolge: Zentral, dann Geschoss für Geschoss Raum für Raum. Reserven werden freigehalten, Konflikte (doppelte Adressen, Überlauf, fehlendes Geschoss/Raum) angezeigt.
 - **Vorschau** als Baum (HG → MG → UG) oder Tabelle mit Suche.
 - **Nachbearbeitung:** Adressen umbenennen, verschieben, löschen, DPT ändern, freie Adressen hinzufügen. Manuelle Änderungen hängen an der jeweiligen Adresse und bleiben bei jeder Neuberechnung erhalten. Mit **Adressen fixieren** werden alle aktuellen Adressen festgeschrieben, z. B. nach dem Import in die ETS.
 - **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.

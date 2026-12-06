@@ -94,6 +94,21 @@ describe('Projekte', () => {
     expect(list[0]).toMatchObject({ addressCount: 18 });
   });
 
+  it('übernimmt Geschosse und Räume beim Anlegen', async () => {
+    const p = await createProject(solo, {
+      floors: [
+        { name: 'Erdgeschoss', short: 'EG', rooms: ['Wohnen', 'Küche'] },
+        { name: 'Obergeschoss', short: 'OG', rooms: ['Bad'] },
+      ],
+    });
+    expect(p.plan.floors.map((f: { name: string }) => f.name)).toEqual([
+      'Erdgeschoss',
+      'Obergeschoss',
+    ]);
+    expect(p.plan.rooms.map((r: { name: string }) => r.name)).toEqual(['Wohnen', 'Küche', 'Bad']);
+    expect(p.plan.rooms[2].floorId).toBe(p.plan.floors[1].id);
+  });
+
   it('validiert den Plan serverseitig', async () => {
     const p = await createProject(solo);
     const bad = await solo.request('PUT', `/api/projects/${p.id}/plan`, {

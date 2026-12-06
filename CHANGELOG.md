@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.6] – 2026-12-06
+
+Raumorientierter Projekt-Konfigurator: Geschoss → Raum → Funktionen.
+
+### Neu
+
+- **Gebäude beim Anlegen:** Geschosse mit Räumen direkt im „Neues Projekt“-Dialog, mit Vorschlägen für Geschosse und Räume.
+- **Raum-Konfigurator** als Hauptansicht im Projekt:
+  - Räume nach Geschoss gruppiert, Geschosse einklappbar, neue Räume direkt hinzufügen
+  - Funktionen pro Raum per Klick aus den Vorlagen der Richtlinie wählen, Anzahl per +/−
+  - Bearbeiten, Duplizieren, Sortieren und Löschen je Funktion
+  - Bereich „Zentral / ohne Raum“ für Zentralfunktionen
+- **Eigene Adressen pro Raum:** freie Adressen lassen sich einem Raum zuordnen.
+
+### Geändert
+
+- Standardbeschriftung ist jetzt „Funktion Raum“ (z. B. „Licht dimmbar Wohnen“).
+- Adressen werden in Gebäudereihenfolge vergeben (Zentral, dann Geschoss/Raum), unabhängig von der Reihenfolge der Eingabe.
+- Die bisherige Positionsliste ist im Raum-Konfigurator aufgegangen.
+
 ## [0.0.5] – 2026-12-06
 
 Projekte, Planung und automatische Generierung der Gruppenadressen; DPT-Auswahlliste aus den KNX-Stammdaten.

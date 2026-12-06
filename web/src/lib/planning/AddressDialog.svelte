@@ -13,11 +13,14 @@
   let {
     editor,
     address,
+    roomId: presetRoom = null,
     onclose,
   }: {
     editor: PlanEditor;
     /** null = neue freie Adresse */
     address: PlannedAddress | null;
+    /** Raum-Vorgabe für neue eigene Adressen */
+    roomId?: string | null;
     onclose: () => void;
   } = $props();
 
@@ -27,6 +30,11 @@
   let addrText = $state(init?.text ?? suggest());
   let dpt = $state(init?.dpt ?? '');
   let description = $state(init?.description ?? '');
+  const freeEntry = (() =>
+    init?.kind === 'free'
+      ? editor.plan.freeAddresses.find((f) => `free:${f.id}` === init.key)
+      : undefined)();
+  let room = $state<string>(freeEntry?.roomId ?? (() => presetRoom)() ?? '');
   let dialog = $state<HTMLDialogElement | null>(null);
 
   const parsed = $derived(parseAddress(addrText, scheme));
@@ -60,13 +68,27 @@
     const a = init;
     if (!a) {
       editor.change((d) => {
-        d.freeAddresses.push({ id: newId(), address: parsed, name: name.trim(), dpt, description });
+        d.freeAddresses.push({
+          id: newId(),
+          address: parsed,
+          name: name.trim(),
+          dpt,
+          description,
+          roomId: room || null,
+        });
       });
     } else if (a.kind === 'free') {
       const id = a.key.slice('free:'.length);
       editor.change((d) => {
         const f = d.freeAddresses.find((x) => x.id === id);
-        if (f) Object.assign(f, { address: parsed, name: name.trim(), dpt, description });
+        if (f)
+          Object.assign(f, {
+            address: parsed,
+            name: name.trim(),
+            dpt,
+            description,
+            roomId: room || null,
+          });
       });
     } else {
       editor.change((d) => {
@@ -164,10 +186,21 @@
       <DptSelect bind:value={dpt} />
     </div>
     {#if isFree}
-      <label>
-        {t('plan.description')}
-        <input bind:value={description} maxlength="200" />
-      </label>
+      <div class="form-row">
+        <label class="grow">
+          {t('plan.description')}
+          <input bind:value={description} maxlength="200" />
+        </label>
+        {#if editor.plan.rooms.length}
+          <label>
+            {t('plan.room')}
+            <select bind:value={room}>
+              <option value="">{t('plan.noRoom')}</option>
+              {#each editor.plan.rooms as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+            </select>
+          </label>
+        {/if}
+      </div>
     {/if}
     <div class="row buttons">
       <button class="btn btn-primary" type="submit" disabled={!parsed}>{t('common.save')}</button>

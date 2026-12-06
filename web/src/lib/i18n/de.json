@@ -446,7 +446,15 @@
     "deleteConfirm": "Projekt „{name}“ mit allen Positionen und Adressen endgültig löschen?",
     "back": "Zurück zu den Projekten",
     "companyFirst": "Firmenvorlagen",
-    "personalGroup": "Persönliche Vorlagen"
+    "personalGroup": "Persönliche Vorlagen",
+    "building": "Gebäude",
+    "buildingHint": "Geschosse und Räume kannst du später jederzeit ändern.",
+    "floorName": "Geschoss",
+    "floorShort": "Kürzel",
+    "roomsLabel": "Räume",
+    "roomsHint": "Kommagetrennt oder eine pro Zeile. Vorschläge antippen:",
+    "addFloor": "Geschoss hinzufügen",
+    "removeFloor": "Geschoss entfernen"
   },
   "plan": {
     "tabPositions": "Positionen",
@@ -468,7 +476,7 @@
     "function": "Funktion",
     "count": "Anzahl",
     "labels": "Beschriftungen",
-    "labelsHint": "Eine pro Zeile. Bei Anzahl > 1 und nur einer Beschriftung wird automatisch nummeriert.",
+    "labelsHint": "Eine pro Zeile. Leer = Funktion + Raum (z. B. „Licht dimmbar Wohnen“). Bei Anzahl > 1 und nur einer Beschriftung wird nummeriert.",
     "floor": "Geschoss",
     "room": "Raum",
     "noFloor": "– kein Geschoss –",
@@ -554,6 +562,24 @@
     "groupNames": "Namen der Mittelgruppen",
     "groupNamesHint": "Überschreibt die automatisch vergebenen Namen (Geschoss, Raum, Vorlage) für Baumansicht und Export.",
     "metaSaved": "Projektdaten gespeichert.",
-    "dangerZone": "Verwalten"
+    "dangerZone": "Verwalten",
+    "tabRooms": "Räume",
+    "addFunction": "Funktion",
+    "customAddress": "Eigene Adresse",
+    "customBadge": "eigene",
+    "done": "Fertig",
+    "pickerHint": "Antippen fügt die Funktion hinzu; erneut antippen erhöht die Anzahl.",
+    "less": "Weniger",
+    "more": "Mehr",
+    "roomEmpty": "Noch keine Funktionen in diesem Raum.",
+    "centralEmpty": "Keine zentralen Funktionen.",
+    "central": "Zentral / ohne Raum",
+    "centralHint": "z. B. Zentralfunktionen, Wetterstation, Szenen",
+    "centralRoom": "Zentral",
+    "roomsWithoutFloor": "Räume ohne Geschoss",
+    "roomCount": "{count} Räume",
+    "newRoomPlaceholder": "Neuer Raum, z. B. Gäste-WC",
+    "noBuilding": "Lege unter „Gebäude“ Geschosse und Räume an – oder füge Räume direkt hier hinzu.",
+    "chipObjects": "{n} Gruppenadressen je Instanz"
   }
 }

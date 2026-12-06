@@ -236,3 +236,65 @@ describe('Generierung', () => {
     expect(r.conflicts).toEqual([]);
   });
 });
+
+describe('Raum-Konfigurator', () => {
+  it('vergibt Adressen in Gebäudereihenfolge und beschriftet mit Raum', () => {
+    const base = plan([], {});
+    const p2 = planSchema.parse({
+      ...base,
+      rooms: [
+        { id: 'wz', floorId: 'eg', name: 'Wohnen', middleGroup: 3 },
+        { id: 'ku', floorId: 'eg', name: 'Küche', middleGroup: 4 },
+        { id: 'bad', floorId: 'og', name: 'Bad', middleGroup: 1 },
+      ],
+      positions: [
+        { id: 'a', template: fn('Licht schalten'), count: 1, roomId: 'ku' },
+        { id: 'b', template: fn('Licht schalten'), count: 2, roomId: 'wz' },
+        { id: 'c', template: fn('Licht schalten'), count: 1, roomId: 'bad' },
+        { id: 'z', template: fn('Licht schalten'), count: 1, labels: ['Zentral'], floorId: 'eg' },
+        { id: 'd', template: fn('Licht schalten'), count: 1, roomId: 'wz', labels: ['Stehlampe'] },
+      ],
+    });
+    const names = generatePlan(p2)
+      .addresses.filter(
+        (a) => a.kind === 'object' && a.name.endsWith('_S') && !a.name.endsWith('RM_S'),
+      )
+      .map((a) => `${a.text} ${a.name}`);
+    expect(names).toEqual([
+      '1/1/1 Zentral_S',
+      '1/1/4 Licht schalten Wohnen 1_S',
+      '1/1/7 Licht schalten Wohnen 2_S',
+      '1/1/10 Stehlampe_S',
+      '1/1/13 Licht schalten Küche_S',
+      '1/2/1 Licht schalten Bad_S',
+    ]);
+  });
+
+  it('ordnet eigene Adressen einem Raum zu', () => {
+    const r = generatePlan(
+      plan([], {
+        freeAddresses: [
+          { id: 'f', address: { main: 0, middle: 0, sub: 1 }, name: 'Szene Wohnen', roomId: 'wz' },
+        ],
+      }),
+    );
+    expect(r.addresses[0]).toMatchObject({ room: 'Wohnen', floor: 'Erdgeschoss', kind: 'free' });
+  });
+
+  it('baut die Gebäudestruktur aus einer Liste', async () => {
+    const { buildingFromList } = await import('./planning.js');
+    const b = buildingFromList([
+      { name: 'Erdgeschoss', short: 'EG', rooms: ['Wohnen', 'Küche'] },
+      { name: 'Obergeschoss', short: 'OG', rooms: ['Bad'] },
+    ]);
+    expect(b.floors.map((f) => [f.name, f.middleGroup])).toEqual([
+      ['Erdgeschoss', 1],
+      ['Obergeschoss', 2],
+    ]);
+    expect(b.rooms.map((r) => [r.name, r.floorId === b.floors[0]!.id, r.middleGroup])).toEqual([
+      ['Wohnen', true, 0],
+      ['Küche', true, 1],
+      ['Bad', false, 0],
+    ]);
+  });
+});

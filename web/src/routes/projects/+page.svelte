@@ -23,6 +23,55 @@
   let customer = $state('');
   let guidelineId = $state('');
 
+  interface FloorDraft {
+    name: string;
+    short: string;
+    rooms: string;
+  }
+  const FLOOR_PRESETS: [string, string][] = [
+    ['Kellergeschoss', 'KG'],
+    ['Erdgeschoss', 'EG'],
+    ['Obergeschoss', 'OG'],
+    ['Dachgeschoss', 'DG'],
+    ['Außen', 'AU'],
+  ];
+  const ROOM_SUGGESTIONS = [
+    'Wohnen',
+    'Essen',
+    'Küche',
+    'Flur',
+    'Bad',
+    'WC',
+    'Schlafen',
+    'Kind',
+    'Büro',
+    'Hauswirtschaft',
+    'Technik',
+    'Garage',
+    'Terrasse',
+  ];
+  let floors = $state<FloorDraft[]>([{ name: 'Erdgeschoss', short: 'EG', rooms: '' }]);
+
+  const splitRooms = (v: string) =>
+    v
+      .split(/[,\n;]/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+
+  function addFloor() {
+    const preset = FLOOR_PRESETS.find(([n]) => !floors.some((f) => f.name === n)) ?? [
+      `Geschoss ${floors.length + 1}`,
+      '',
+    ];
+    floors = [...floors, { name: preset[0], short: preset[1], rooms: '' }];
+  }
+
+  function suggest(f: FloorDraft, room: string) {
+    const list = splitRooms(f.rooms);
+    if (list.includes(room)) return;
+    f.rooms = [...list, room].join(', ');
+  }
+
   const welcome = $derived(page.url.searchParams.has('welcome'));
   const usable = $derived<GuidelineSummary[]>(templates?.guidelines.filter((g) => g.usable) ?? []);
   const companyGl = $derived(usable.filter((g) => g.scope === 'company'));
@@ -56,6 +105,20 @@
         name,
         customer,
         guidelineId: guidelineId || null,
+        floors: floors
+          .filter((f) => f.name.trim())
+          .map((f) => ({
+            name: f.name.trim(),
+            short: f.short.trim(),
+            rooms: [
+              ...new Set(
+                f.rooms
+                  .split(/[,\n;]/)
+                  .map((r) => r.trim())
+                  .filter(Boolean),
+              ),
+            ],
+          })),
       });
       await goto(`/projects/${p.id}`);
     } catch (err) {
@@ -123,6 +186,51 @@
         </select>
         <span class="hint">{t('projects.guidelineHint')}</span>
       </label>
+      <h3>{t('projects.building')}</h3>
+      <span class="hint">{t('projects.buildingHint')}</span>
+      {#each floors as f, i (i)}
+        <div class="floor stack">
+          <div class="form-row">
+            <label class="fname">
+              {t('projects.floorName')}
+              <input bind:value={f.name} maxlength="60" />
+            </label>
+            <label class="fshort">
+              {t('projects.floorShort')}
+              <input bind:value={f.short} maxlength="12" />
+            </label>
+            {#if floors.length > 1}
+              <button
+                class="btn btn-sm btn-ghost fdel"
+                type="button"
+                aria-label={t('projects.removeFloor')}
+                title={t('projects.removeFloor')}
+                onclick={() => (floors = floors.filter((_, j) => j !== i))}>✕</button
+              >
+            {/if}
+          </div>
+          <label>
+            {t('projects.roomsLabel')}
+            <textarea bind:value={f.rooms} rows="2" placeholder="Wohnen, Küche, Bad"></textarea>
+          </label>
+          <div class="sugg">
+            <span class="hint">{t('projects.roomsHint')}</span>
+            {#each ROOM_SUGGESTIONS as r (r)}
+              <button
+                class="chip"
+                class:on={splitRooms(f.rooms).includes(r)}
+                type="button"
+                onclick={() => suggest(f, r)}>{r}</button
+              >
+            {/each}
+          </div>
+        </div>
+      {/each}
+      <div>
+        <button class="btn btn-sm" type="button" onclick={addFloor}
+          >+ {t('projects.addFloor')}</button
+        >
+      </div>
       <div class="row">
         <button class="btn btn-primary" type="submit" disabled={busy}>{t('common.create')}</button>
         <button class="btn" type="button" onclick={() => (showNew = false)}
@@ -166,6 +274,43 @@
 </div>
 
 <style>
+  .floor {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem;
+    background: var(--surface-2);
+  }
+  .fname {
+    flex: 3 1 10rem;
+  }
+  .fshort {
+    flex: 1 1 5rem;
+  }
+  .fdel {
+    align-self: flex-end;
+  }
+  .sugg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+    min-height: 2rem;
+  }
+  .chip.on {
+    background: var(--primary);
+    color: var(--on-primary);
+    border-color: var(--primary);
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));

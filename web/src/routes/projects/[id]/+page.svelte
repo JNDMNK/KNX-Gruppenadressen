@@ -2,25 +2,23 @@
   import { onMount } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
-  import { newId, type ProjectDetail, type ProjectFunctions } from '@ga-planer/shared';
+  import type { ProjectDetail, ProjectFunctions } from '@ga-planer/shared';
   import Icon from '$lib/components/Icon.svelte';
   import { apiGet, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
   import AddressView from '$lib/planning/AddressView.svelte';
   import BuildingEditor from '$lib/planning/BuildingEditor.svelte';
   import { PlanEditor } from '$lib/planning/editor.svelte';
-  import PositionForm, { type PositionData } from '$lib/planning/PositionForm.svelte';
-  import PositionList from '$lib/planning/PositionList.svelte';
+  import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
 
-  type Tab = 'positions' | 'addresses' | 'building' | 'project';
+  type Tab = 'rooms' | 'addresses' | 'building' | 'project';
 
   const id = $derived(page.params.id ?? '');
   let editor = $state<PlanEditor | null>(null);
   let fns = $state<ProjectFunctions>({ guideline: null, functions: [] });
   let error = $state('');
-  let tab = $state<Tab>('positions');
-  let formKey = $state(0);
+  let tab = $state<Tab>('rooms');
 
   async function loadFunctions() {
     try {
@@ -38,18 +36,11 @@
         loadFunctions(),
       ]);
       editor = new PlanEditor(p);
-      formKey++;
     } catch (e) {
       error = errorMessage(e);
     }
   }
   onMount(load);
-
-  function addPosition(data: PositionData) {
-    editor?.change((d) => {
-      d.positions.push({ ...data, id: newId() });
-    });
-  }
 
   function isEditable(el: EventTarget | null): boolean {
     const e = el as HTMLElement | null;
@@ -80,9 +71,9 @@
   });
 
   const stateLabel = $derived(editor ? t(`plan.${editor.saveState}`) : '');
-  const tabs: Tab[] = ['positions', 'addresses', 'building', 'project'];
+  const tabs: Tab[] = ['rooms', 'addresses', 'building', 'project'];
   const tabLabel = (x: Tab) => t(`plan.tab${x[0]!.toUpperCase()}${x.slice(1)}`);
-  const leftTab = $derived<Tab>(tab === 'addresses' ? 'positions' : tab);
+  const leftTab = $derived<Tab>(tab === 'addresses' ? 'rooms' : tab);
 </script>
 
 <svelte:window {onkeydown} {onbeforeunload} />
@@ -165,33 +156,16 @@
 
     <div class="layout" class:show-addresses={tab === 'addresses'}>
       <div class="left">
-        {#if leftTab === 'positions'}
-          {#if !editor.readOnly}
-            <section class="card stack">
-              <h2>{t('plan.addPosition')}</h2>
-              {#if fns.functions.length}
-                {#key formKey}
-                  <PositionForm
-                    functions={fns.functions}
-                    plan={editor.plan}
-                    submitLabel={t('plan.add')}
-                    onsubmit={addPosition}
-                  />
-                {/key}
-              {:else}
-                <p class="muted">{t('plan.noFunctions')}</p>
-                <div>
-                  <button class="btn" type="button" onclick={() => (tab = 'project')}
-                    >{t('plan.chooseGuideline')}</button
-                  >
-                </div>
-              {/if}
-            </section>
+        {#if leftTab === 'rooms'}
+          {#if !editor.readOnly && fns.functions.length === 0}
+            <div class="alert alert-warning row">
+              <span>{t('plan.noFunctions')}</span>
+              <button class="btn btn-sm" type="button" onclick={() => (tab = 'project')}
+                >{t('plan.chooseGuideline')}</button
+              >
+            </div>
           {/if}
-          <section class="card stack">
-            <h2>{t('plan.positions', { count: editor.plan.positions.length })}</h2>
-            <PositionList {editor} functions={fns.functions} />
-          </section>
+          <RoomConfigurator {editor} functions={fns.functions} />
         {:else if leftTab === 'building'}
           <section class="card"><BuildingEditor {editor} /></section>
         {:else}

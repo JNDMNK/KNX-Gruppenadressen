@@ -89,18 +89,61 @@ export function compareAddress(a: GroupAddress, b: GroupAddress): number {
 }
 
 /** Beschriftungen der Instanzen: fehlende werden aus der ersten bzw. dem Vorlagennamen nummeriert */
-export function instanceLabels(p: Pick<Position, 'count' | 'labels' | 'template'>): string[] {
+export function instanceLabels(
+  p: Pick<Position, 'count' | 'labels' | 'template'>,
+  fallback?: string,
+): string[] {
   const labels = p.labels.map((l) => l.trim()).filter(Boolean);
   const out: string[] = [];
   for (let i = 0; i < p.count; i++) {
     if (labels.length >= p.count) out.push(labels[i]!);
     else if (labels.length > 1 && i < labels.length) out.push(labels[i]!);
     else {
-      const base = labels[0] ?? p.template.name;
+      const base = labels[0] ?? fallback ?? p.template.name;
       out.push(p.count > 1 ? `${base} ${i + 1}` : base);
     }
   }
   return out;
+}
+
+/** Standard-Beschriftung einer Position: Vorlagenname plus Raum, z. B. „Licht dimmbar Wohnen“ */
+export function defaultLabel(
+  plan: Pick<Plan, 'rooms'>,
+  p: Pick<Position, 'roomId' | 'template'>,
+): string {
+  const room = p.roomId ? plan.rooms.find((r) => r.id === p.roomId) : undefined;
+  return room ? `${p.template.name} ${room.name}` : p.template.name;
+}
+
+/** Beschriftungen der Instanzen einer Position im Plan (mit Raum-Standard) */
+export function positionLabels(plan: Pick<Plan, 'rooms'>, p: Position): string[] {
+  return instanceLabels(p, defaultLabel(plan, p));
+}
+
+/**
+ * Positionen in Gebäudereihenfolge: zuerst Positionen ohne Geschoss/Raum (zentral), dann je
+ * Geschoss die Positionen ohne Raum und die Räume in ihrer Reihenfolge; Räume ohne Geschoss am Ende.
+ * Innerhalb eines Raums bleibt die Reihenfolge der Positionen erhalten.
+ */
+export function orderedPositions(plan: Pick<Plan, 'floors' | 'rooms' | 'positions'>): Position[] {
+  const floorIdx = new Map(plan.floors.map((f, i) => [f.id, i]));
+  const roomIdx = new Map(plan.rooms.map((r, i) => [r.id, i]));
+  const rooms = new Map(plan.rooms.map((r) => [r.id, r]));
+  const nFloors = plan.floors.length;
+  const rank = (p: Position): [number, number] => {
+    const room = p.roomId ? rooms.get(p.roomId) : undefined;
+    if (room)
+      return [
+        room.floorId ? (floorIdx.get(room.floorId) ?? nFloors) : nFloors,
+        roomIdx.get(room.id) ?? 0,
+      ];
+    if (p.floorId && floorIdx.has(p.floorId)) return [floorIdx.get(p.floorId)!, -1];
+    return [-1, -1];
+  };
+  return plan.positions
+    .map((p, i) => ({ p, i, r: rank(p) }))
+    .sort((a, b) => a.r[0] - b.r[0] || a.r[1] - b.r[1] || a.i - b.i)
+    .map((x) => x.p);
 }
 
 interface Block {
@@ -146,7 +189,7 @@ export function generatePlan(plan: Plan): PlanResult {
   const all: PlannedAddress[] = [];
   const mainName = (n: number) => plan.mainGroups.find((m) => m.number === n)?.name ?? '';
 
-  for (const p of plan.positions) {
+  for (const p of orderedPositions(plan)) {
     const t = p.template;
     const floor = p.floorId ? floors.get(p.floorId) : undefined;
     const room = p.roomId ? rooms.get(p.roomId) : undefined;
@@ -189,7 +232,7 @@ export function generatePlan(plan: Plan): PlanResult {
       middleNames.set(`${block.main}/${middle}`, middleName);
     }
 
-    const labels = instanceLabels(p);
+    const labels = instanceLabels(p, room ? `${t.name} ${room.name}` : t.name);
     const base = {
       positionId: p.id,
       functionName: t.name,
@@ -279,7 +322,15 @@ export function generatePlan(plan: Plan): PlanResult {
   }
   const orphans = Object.keys(plan.overrides).filter((k) => !used.has(k));
 
-  for (const f of plan.freeAddresses) all.push(freeToPlanned(f, norm));
+  for (const f of plan.freeAddresses) {
+    const fa = freeToPlanned(f, norm);
+    const room = f.roomId ? rooms.get(f.roomId) : undefined;
+    if (room) {
+      fa.room = room.name;
+      fa.floor = (room.floorId ? floors.get(room.floorId)?.name : '') ?? '';
+    }
+    all.push(fa);
+  }
 
   for (const a of all) a.text = formatAddress(a.address, scheme);
 
@@ -404,4 +455,19 @@ export function freezeAddresses(plan: Plan): Plan {
     overrides[a.key] = { ...overrides[a.key], address: { ...a.address } };
   }
   return { ...plan, overrides };
+}
+
+/** Baut die Gebäudestruktur aus einer einfachen Liste (beim Anlegen eines Projekts) */
+export function buildingFromList(
+  floors: { name: string; short: string; rooms: string[] }[],
+): Pick<Plan, 'floors' | 'rooms'> {
+  const out: Pick<Plan, 'floors' | 'rooms'> = { floors: [], rooms: [] };
+  floors.forEach((f, fi) => {
+    const id = newId();
+    out.floors.push({ id, name: f.name, short: f.short, middleGroup: Math.min(7, fi + 1) });
+    f.rooms.forEach((name, ri) => {
+      out.rooms.push({ id: newId(), floorId: id, name, short: '', middleGroup: Math.min(7, ri) });
+    });
+  });
+  return out;
 }

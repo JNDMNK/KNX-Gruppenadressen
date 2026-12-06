@@ -77,6 +77,8 @@ export const freeAddressSchema = z.object({
   name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
   dpt: dptSchema.default(''),
   description: text(200).default(''),
+  /** Optional einem Raum zugeordnet (eigene Adressen im Raum-Konfigurator) */
+  roomId: shortId.nullable().default(null),
 });
 export type FreeAddress = z.output<typeof freeAddressSchema>;
 
@@ -101,7 +103,22 @@ export const createProjectSchema = z.object({
   customer: text(120).default(''),
   notes: text(5000).default(''),
   guidelineId: z.string().min(1).max(64).nullable().default(null),
+  /** Gebäudestruktur beim Anlegen */
+  floors: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1, { error: 'name_required' }).max(60, { error: 'too_long' }),
+        short: text(12).default(''),
+        rooms: z
+          .array(z.string().trim().min(1).max(60, { error: 'too_long' }))
+          .max(100)
+          .default([]),
+      }),
+    )
+    .max(20)
+    .default([]),
 });
+export type CreateProjectInput = z.input<typeof createProjectSchema>;
 
 export const updateProjectSchema = z.object({
   name: z
