@@ -25,10 +25,86 @@ export interface MeResponse {
 export interface StatusResponse {
   setupRequired: boolean;
   version: string;
+  mailConfigured: boolean;
 }
 
 export interface HealthResponse {
   status: 'ok';
   version: string;
   uptime: number;
+}
+
+export type InvitationStatus = 'open' | 'expired' | 'accepted' | 'revoked';
+
+export interface InvitationView {
+  id: string;
+  email: string;
+  role: SystemRole;
+  companyId: string | null;
+  companyName: string | null;
+  companyRole: CompanyRole | null;
+  status: InvitationStatus;
+  createdAt: number;
+  expiresAt: number;
+  invitedBy: string | null;
+}
+
+/** Antwort beim Anlegen/Erneut-Senden einer Einladung. */
+export interface InvitationCreated {
+  invitation: InvitationView;
+  /** Der Link wird nur hier einmalig ausgegeben (z. B. zum Kopieren, falls kein SMTP konfiguriert ist). */
+  link: string;
+  mailSent: boolean;
+  mailError?: string;
+}
+
+export interface PublicInvitationInfo {
+  email: string;
+  companyName: string | null;
+  role: SystemRole;
+  companyRole: CompanyRole | null;
+  expiresAt: number;
+}
+
+export interface UserView {
+  id: string;
+  email: string;
+  name: string;
+  role: SystemRole;
+  companyId: string | null;
+  companyName: string | null;
+  companyRole: CompanyRole | null;
+  disabled: boolean;
+  totpEnabled: boolean;
+  lockedUntil: number | null;
+  lastLoginAt: number | null;
+  createdAt: number;
+}
+
+export interface CompanyView {
+  id: string;
+  name: string;
+  enforce2fa: boolean;
+  onlyCompanyTemplates: boolean;
+  memberCount: number;
+  adminCount: number;
+  openInvitations: number;
+  createdAt: number;
+}
+
+export interface CompanyDetail {
+  company: CompanyView;
+  members: UserView[];
+  invitations: InvitationView[];
+}
+
+export interface SmtpSettingsView {
+  configured: boolean;
+  host: string;
+  port: number;
+  security: 'none' | 'starttls' | 'ssl';
+  username: string;
+  passwordSet: boolean;
+  fromName: string;
+  fromEmail: string;
 }

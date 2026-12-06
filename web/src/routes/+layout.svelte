@@ -5,6 +5,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import AppShell from '$lib/components/AppShell.svelte';
+  import ConfirmHost from '$lib/components/ConfirmHost.svelte';
   import { errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
   import { session } from '$lib/session.svelte';
@@ -14,8 +15,11 @@
   let loadError = $state('');
 
   /** Seiten, die ohne Anmeldung erreichbar sind. */
-  const PUBLIC_ROUTES = ['/login', '/setup'];
+  const PUBLIC_ROUTES = ['/login', '/setup', '/forgot', '/invite/', '/reset/'];
+  /** Davon: Seiten, von denen angemeldete Nutzer auf die Startseite geleitet werden. */
+  const GUEST_ONLY = ['/login', '/setup', '/forgot'];
   const isPublic = $derived(PUBLIC_ROUTES.some((p) => page.url.pathname.startsWith(p)));
+  const isGuestOnly = $derived(GUEST_ONLY.some((p) => page.url.pathname.startsWith(p)));
 
   onMount(async () => {
     theme.init();
@@ -35,13 +39,15 @@
     } else if (!session.user && !isPublic) {
       const next = path === '/' ? '' : `?next=${encodeURIComponent(path + page.url.search)}`;
       void goto(`/login${next}`, { replaceState: true });
-    } else if (session.user && isPublic) {
+    } else if (session.user && isGuestOnly) {
       void goto('/', { replaceState: true });
     } else if (!session.setupRequired && path === '/setup') {
       void goto('/login', { replaceState: true });
     }
   });
 </script>
+
+<ConfirmHost />
 
 {#if loadError}
   <div class="center"><div class="alert alert-error" role="alert">{loadError}</div></div>

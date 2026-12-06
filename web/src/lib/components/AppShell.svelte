@@ -10,10 +10,16 @@
 
   let { children }: { children: Snippet } = $props();
 
-  const nav = [
+  const nav = $derived([
     { href: '/', label: 'nav.home', icon: 'home' },
+    ...(session.user?.companyRole === 'admin'
+      ? [{ href: '/company', label: 'nav.company', icon: 'building' }]
+      : []),
+    ...(session.user?.role === 'superadmin'
+      ? [{ href: '/admin', label: 'nav.admin', icon: 'shield' }]
+      : []),
     { href: '/profile', label: 'nav.profile', icon: 'user' },
-  ];
+  ]);
 
   function isActive(href: string): boolean {
     const path = page.url.pathname;

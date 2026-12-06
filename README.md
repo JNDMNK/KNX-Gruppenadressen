@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.1:** Grundgerüst mit Setup-Assistent, Login, Profil, Docker-Image und CI. Firmen, Einladungen, Vorlagen, Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.3:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen und „Passwort vergessen“. Vorlagen, Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -65,7 +65,17 @@ docker compose up -d
 | `PUID`/`PGID` | `99`/`100`              | Benutzer/Gruppe, unter der die App läuft und `/data` beschreibt (Unraid: `nobody:users`)                                                                                                                                                                                                                                          |
 | `DATA_DIR`    | `/data`                 | Datenverzeichnis (normalerweise nicht ändern)                                                                                                                                                                                                                                                                                     |
 
-SMTP-Zugangsdaten werden **nicht** über Umgebungsvariablen gesetzt, sondern vom Server-Admin in der Oberfläche gepflegt.
+SMTP-Zugangsdaten werden **nicht** über Umgebungsvariablen gesetzt, sondern vom Server-Admin in der Oberfläche gepflegt (**Administration → E-Mail**, mit Button „Testmail senden“). Ohne SMTP funktioniert die App trotzdem: Einladungslinks werden dann zum Kopieren angezeigt, „Passwort vergessen“ ist aber nicht verfügbar.
+
+## Rollen
+
+| Rolle            | Darf                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Server-Admin** | Firmen anlegen, umbenennen und löschen; alle Nutzer verwalten (Rolle, Firma, sperren, löschen); Einladungen für alle Firmen; SMTP-Einstellungen. Projektinhalte anderer Nutzer sieht er nicht. |
+| **Firmen-Admin** | Mitglieder der eigenen Firma einladen, befördern, herabstufen und entfernen; Firmeneinstellungen; Firmenvorlagen (ab einer späteren Version). Jede Firma behält mindestens einen Firmen-Admin. |
+| **Benutzer**     | Eigene Projekte und Vorlagen; entweder Mitglied einer Firma oder Einzelnutzer ohne Firma.                                                                                                      |
+
+Alle Berechtigungen werden serverseitig geprüft. Ein Mitglied, das aus einer Firma entfernt wird, bleibt mit seinen privaten Daten als Einzelnutzer erhalten.
 
 Ein `APP_SECRET` erzeugen:
 

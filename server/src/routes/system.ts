@@ -17,5 +17,6 @@ export default async function systemRoutes(app: FastifyInstance) {
   app.get('/api/status', async (): Promise<StatusResponse> => ({
     setupRequired: isSetupRequired(app),
     version: APP_VERSION,
+    mailConfigured: app.ctx.mailer.isConfigured(),
   }));
 }

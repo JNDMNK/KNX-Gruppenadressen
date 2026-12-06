@@ -77,6 +77,49 @@ export const auditLog = sqliteTable(
   (t) => [index('audit_created_idx').on(t.createdAt), index('audit_action_idx').on(t.action)],
 );
 
+export const invitations = sqliteTable(
+  'invitations',
+  {
+    id: text('id').primaryKey(),
+    /** SHA-256 des Einladungs-Tokens; das Token steht nur im Link. */
+    tokenHash: text('token_hash').notNull(),
+    email: text('email').notNull(),
+    role: text('role', { enum: ['superadmin', 'user'] })
+      .notNull()
+      .default('user'),
+    companyId: text('company_id').references(() => companies.id, { onDelete: 'cascade' }),
+    companyRole: text('company_role', { enum: ['admin', 'member'] }),
+    invitedByUserId: text('invited_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: integer('created_at').notNull().default(now),
+    expiresAt: integer('expires_at').notNull(),
+    acceptedAt: integer('accepted_at'),
+    acceptedUserId: text('accepted_user_id'),
+    revokedAt: integer('revoked_at'),
+  },
+  (t) => [
+    uniqueIndex('invitations_token_idx').on(t.tokenHash),
+    index('invitations_email_idx').on(t.email),
+    index('invitations_company_idx').on(t.companyId),
+  ],
+);
+
+export const passwordResets = sqliteTable(
+  'password_resets',
+  {
+    id: text('id').primaryKey(),
+    tokenHash: text('token_hash').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at').notNull().default(now),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+  },
+  (t) => [uniqueIndex('password_resets_token_idx').on(t.tokenHash)],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -87,3 +130,4 @@ export const settings = sqliteTable('settings', {
 export type User = typeof users.$inferSelect;
 export type Company = typeof companies.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
+export type Invitation = typeof invitations.$inferSelect;

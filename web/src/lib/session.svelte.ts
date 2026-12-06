@@ -5,6 +5,7 @@ class SessionState {
   user = $state<SessionUser | null>(null);
   setupRequired = $state(false);
   serverVersion = $state('');
+  mailConfigured = $state(false);
   loaded = $state(false);
 
   async refresh(): Promise<void> {
@@ -14,6 +15,7 @@ class SessionState {
     ]);
     this.setupRequired = status.setupRequired;
     this.serverVersion = status.version;
+    this.mailConfigured = status.mailConfigured;
     setCsrfToken(me.csrfToken);
     this.user = me.user;
     this.loaded = true;

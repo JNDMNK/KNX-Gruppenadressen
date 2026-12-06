@@ -52,5 +52,13 @@
     <button class="btn btn-primary btn-block" type="submit" disabled={busy}
       >{t('login.submit')}</button
     >
+    <a class="forgot" href="/forgot">{t('login.forgot')}</a>
   </form>
 </AuthCard>
+
+<style>
+  .forgot {
+    text-align: center;
+    font-size: 0.9rem;
+  }
+</style>

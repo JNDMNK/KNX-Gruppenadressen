@@ -4,16 +4,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { createContext } from '../src/context.js';
+import { createContext, type AppContext } from '../src/context.js';
+import { createMemoryMailer, type MailMessage } from '../src/services/mail.js';
 import { openDatabase, runMigrations } from '../src/db/index.js';
 import { MIGRATIONS_DIR } from '../src/lib/paths.js';
 
 export interface TestApp {
   app: FastifyInstance;
+  ctx: AppContext;
+  outbox: MailMessage[];
   close: () => Promise<void>;
 }
 
-export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
+export async function createTestApp(
+  env: Record<string, string> = {},
+  opts: { mailConfigured?: boolean } = {},
+): Promise<TestApp> {
   const dataDir = mkdtempSync(join(tmpdir(), 'ga-planer-test-'));
   const { config } = loadConfig({
     NODE_ENV: 'test',
@@ -26,10 +32,14 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   config.databaseFile = ':memory:';
   const { db, close } = openDatabase(':memory:');
   runMigrations(db, MIGRATIONS_DIR);
-  const app = await buildApp(createContext(config, db), { webDir: null });
+  const mailer = createMemoryMailer(opts.mailConfigured ?? true);
+  const ctx = createContext(config, db, { mailer });
+  const app = await buildApp(ctx, { webDir: null });
   await app.ready();
   return {
     app,
+    ctx,
+    outbox: mailer.outbox,
     close: async () => {
       await app.close();
       close();
@@ -117,4 +127,59 @@ export async function setupAdmin(app: FastifyInstance): Promise<TestClient> {
   const res = await client.post('/api/setup', ADMIN);
   if (res.statusCode !== 201) throw new Error(`Setup fehlgeschlagen: ${res.body}`);
   return client;
+}
+
+let ipCounter = 10;
+/** Jeder Client bekommt eine eigene IP, damit Rate-Limits Tests nicht beeinflussen. */
+export function nextIp(): string {
+  ipCounter += 1;
+  return `10.1.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`;
+}
+
+/** Extrahiert das Token aus einem Einladungs- oder Reset-Link. */
+export function tokenFromLink(link: string): string {
+  return link.split('/').pop()!;
+}
+
+/** Nimmt eine Einladung an und liefert den angemeldeten Client des neuen Nutzers. */
+export async function acceptInvite(
+  app: FastifyInstance,
+  link: string,
+  name = 'Neuer Nutzer',
+  password = 'nutzer-passwort-1',
+) {
+  const c = await new TestClient(app, nextIp()).init();
+  const res = await c.post(`/api/invitations/${tokenFromLink(link)}/accept`, { name, password });
+  if (res.statusCode !== 201) throw new Error(`Annahme fehlgeschlagen: ${res.body}`);
+  return c;
+}
+
+export interface CompanyFixture {
+  companyId: string;
+  admin: TestClient;
+  adminId: string;
+  member: TestClient;
+  memberId: string;
+}
+
+/** Legt eine Firma mit Firmen-Admin und einem Mitglied an (über die echte API). */
+export async function createCompanyFixture(
+  app: FastifyInstance,
+  superadmin: TestClient,
+  name: string,
+): Promise<CompanyFixture> {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const res = await superadmin.post('/api/admin/companies', {
+    name,
+    adminEmail: `admin@${slug}.test`,
+  });
+  if (res.statusCode !== 201) throw new Error(`Firma anlegen fehlgeschlagen: ${res.body}`);
+  const { company, invitation } = res.json();
+  const admin = await acceptInvite(app, invitation.link, `Admin ${name}`);
+  const adminId = (await admin.get('/api/auth/me')).json().user.id;
+  const inv = await admin.post('/api/company/invitations', { email: `member@${slug}.test` });
+  if (inv.statusCode !== 201) throw new Error(`Einladung fehlgeschlagen: ${inv.body}`);
+  const member = await acceptInvite(app, inv.json().link, `Mitglied ${name}`);
+  const memberId = (await member.get('/api/auth/me')).json().user.id;
+  return { companyId: company.id, admin, adminId, member, memberId };
 }

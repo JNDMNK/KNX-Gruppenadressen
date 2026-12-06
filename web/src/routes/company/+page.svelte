@@ -1,0 +1,173 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { CompanyDetail, UserView } from '@ga-planer/shared';
+  import InvitationList from '$lib/components/InvitationList.svelte';
+  import InviteForm from '$lib/components/InviteForm.svelte';
+  import { apiDelete, apiGet, apiPatch, errorMessage } from '$lib/api';
+  import { confirmDialog } from '$lib/confirm.svelte';
+  import { formatDateTime, roleLabel } from '$lib/format';
+  import { t } from '$lib/i18n';
+  import { session } from '$lib/session.svelte';
+
+  let detail = $state<CompanyDetail | null>(null);
+  let error = $state('');
+  let settingsMsg = $state('');
+
+  async function load() {
+    try {
+      detail = await apiGet<CompanyDetail>('/api/company');
+    } catch (e) {
+      error = errorMessage(e);
+    }
+  }
+  onMount(load);
+
+  async function setRole(m: UserView, companyRole: 'admin' | 'member') {
+    error = '';
+    try {
+      await apiPatch(`/api/company/members/${m.id}`, { companyRole });
+      if (m.id === session.user?.id) await session.refresh();
+      await load();
+    } catch (e) {
+      error = errorMessage(e);
+    }
+  }
+
+  async function remove(m: UserView) {
+    const ok = await confirmDialog({
+      title: t('company.removeTitle'),
+      message: t('company.removeConfirm', { name: m.name }),
+      confirmLabel: t('company.remove'),
+      danger: true,
+    });
+    if (!ok) return;
+    error = '';
+    try {
+      await apiDelete(`/api/company/members/${m.id}`);
+      if (m.id === session.user?.id) {
+        await session.refresh();
+        return;
+      }
+      await load();
+    } catch (e) {
+      error = errorMessage(e);
+    }
+  }
+
+  async function saveSetting(key: 'enforce2fa' | 'onlyCompanyTemplates', value: boolean) {
+    settingsMsg = '';
+    error = '';
+    try {
+      const company = await apiPatch<CompanyDetail['company']>('/api/company/settings', {
+        [key]: value,
+      });
+      if (detail) detail.company = company;
+      settingsMsg = t('common.saved');
+    } catch (e) {
+      error = errorMessage(e);
+      await load();
+    }
+  }
+</script>
+
+<svelte:head><title>{t('company.title')} · {t('app.name')}</title></svelte:head>
+
+<div class="stack">
+  <h1>{detail?.company.name ?? t('company.title')}</h1>
+  {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
+
+  {#if detail}
+    <section class="card stack">
+      <h2>{t('company.members')} ({detail.members.length})</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>{t('fields.name')}</th>
+              <th>{t('fields.email')}</th>
+              <th>{t('roles.role')}</th>
+              <th>{t('company.lastLogin')}</th>
+              <th><span class="sr-only">{t('common.actions')}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each detail.members as m (m.id)}
+              <tr>
+                <td data-label={t('fields.name')}>
+                  <span>
+                    <strong>{m.name}</strong>
+                    {#if m.id === session.user?.id}<span class="muted">({t('company.you')})</span
+                      >{/if}
+                    {#if m.disabled}<span class="badge badge-red">{t('admin.disabled')}</span>{/if}
+                  </span>
+                </td>
+                <td data-label={t('fields.email')}>{m.email}</td>
+                <td data-label={t('roles.role')}>
+                  <span class="badge {m.companyRole === 'admin' ? 'badge-green' : ''}"
+                    >{roleLabel('user', m.companyRole)}</span
+                  >
+                </td>
+                <td data-label={t('company.lastLogin')}>{formatDateTime(m.lastLoginAt)}</td>
+                <td class="actions">
+                  {#if m.companyRole === 'admin'}
+                    <button class="btn btn-sm" type="button" onclick={() => setRole(m, 'member')}
+                      >{t('company.makeMember')}</button
+                    >
+                  {:else}
+                    <button class="btn btn-sm" type="button" onclick={() => setRole(m, 'admin')}
+                      >{t('company.makeAdmin')}</button
+                    >
+                  {/if}
+                  <button class="btn btn-sm btn-danger" type="button" onclick={() => remove(m)}
+                    >{t('company.remove')}</button
+                  >
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card stack">
+      <h2>{t('company.inviteTitle')}</h2>
+      <InviteForm url="/api/company/invitations" mode="company" oninvited={load} />
+      <h3>{t('company.invitations')}</h3>
+      <InvitationList
+        invitations={detail.invitations}
+        baseUrl="/api/company/invitations"
+        onchange={load}
+      />
+    </section>
+
+    <section class="card stack">
+      <h2>{t('company.settings')}</h2>
+      {#if settingsMsg}<div class="alert alert-success" role="status">{settingsMsg}</div>{/if}
+      <label class="switch-row">
+        <input
+          type="checkbox"
+          checked={detail.company.enforce2fa}
+          onchange={(e) => saveSetting('enforce2fa', e.currentTarget.checked)}
+        />
+        <span
+          ><strong>{t('company.enforce2fa')}</strong><span class="hint"
+            >{t('company.enforce2faHint')}</span
+          ></span
+        >
+      </label>
+      <label class="switch-row">
+        <input
+          type="checkbox"
+          checked={detail.company.onlyCompanyTemplates}
+          onchange={(e) => saveSetting('onlyCompanyTemplates', e.currentTarget.checked)}
+        />
+        <span>
+          <strong>{t('company.onlyCompanyTemplates')}</strong>
+          <span class="hint">{t('company.onlyCompanyTemplatesHint')}</span>
+        </span>
+      </label>
+    </section>
+  {:else if !error}
+    <p class="muted">{t('common.loading')}</p>
+  {/if}
+</div>

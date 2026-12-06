@@ -2,6 +2,41 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.3] – 2026-12-06
+
+Firmen, Rollen, Einladungen per E-Mail, SMTP-Einstellungen.
+
+### Neu
+
+- **Firmen (Server-Admin):** anlegen, umbenennen, löschen, Firmeneinstellungen. Beim Anlegen kann direkt der erste Firmen-Admin angegeben werden: Ein bestehender Einzelnutzer wird zugeordnet, sonst wird er eingeladen. Beim Löschen werden die Mitglieder zu Einzelnutzern.
+- **Nutzerverwaltung (Server-Admin):**
+  - alle Nutzer mit Suche, Name, Rolle, Firma und Firmenrolle ändern
+  - sperren und entsperren, wobei beim Sperren alle Sitzungen beendet werden
+  - Login-Sperre aufheben, Nutzer löschen
+  - Schutz vor dem Entfernen des letzten Server-Admins und vor Änderungen am eigenen Konto
+- **Einladungen per E-Mail:**
+  - einmaliger Link, 72 Stunden gültig
+  - Status offen, abgelaufen, angenommen oder widerrufen
+  - erneut senden (neuer Link), widerrufen
+  - Der Server-Admin wählt Firma (oder keine) und Rolle, Firmen-Admins laden nur in die eigene Firma ein.
+  - Ohne SMTP wird der Link zum Kopieren angezeigt.
+- **Einladung annehmen:** Name und Passwort festlegen, danach automatisch angemeldet.
+- **Firmen-Admin-Bereich:**
+  - Mitglieder einladen, zum Firmen-Admin machen oder herabstufen, aus der Firma entfernen; das Konto bleibt als Einzelnutzer bestehen.
+  - Firmeneinstellungen „2FA erzwingen“ und „Nur Firmenvorlagen erlauben“; wirksam werden sie mit den Paketen für 2FA bzw. Vorlagen.
+  - Jede Firma behält mindestens einen Firmen-Admin.
+- **SMTP-Einstellungen (Server-Admin):**
+  - Host, Port, Verschlüsselung (keine, STARTTLS oder SSL/TLS), Benutzer, Passwort, Absendername und -adresse
+  - Button „Testmail senden“
+  - Das Passwort wird mit `APP_SECRET` (AES-256-GCM) verschlüsselt gespeichert und nie an das Frontend gegeben.
+- **Passwort vergessen:** Reset-Link per E-Mail, 1 Stunde gültig und einmalig. Danach werden alle Sitzungen beendet. Die Antwort verrät nicht, ob eine Adresse existiert.
+- Audit-Log-Einträge für Firmen, Einladungen, Rollenänderungen, Sperren, SMTP-Änderungen und Passwort-Resets
+- Tests zur Mandantentrennung: Jede Admin- und Firmen-Route wird mit fremden Rollen und Firmen geprüft.
+
+### Geändert
+
+- GitHub Actions auf aktuelle Versionen aktualisiert (keine Node-20-Warnungen mehr)
+
 ## [0.0.2] – 2026-12-06
 
 ### Geändert
