@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+**/dist
+web/build
+web/.svelte-kit
+data
+.git
+.github
+coverage
+*.md
+!README.md

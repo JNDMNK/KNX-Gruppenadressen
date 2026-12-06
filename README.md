@@ -1,0 +1,199 @@
+# GA-Planer
+
+Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
+
+> **Stand 0.0.1:** Grundgerüst mit Setup-Assistent, Login, Profil, Docker-Image und CI. Firmen, Einladungen, Vorlagen, Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+
+- Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
+- Port `8080`, Daten unter `/data`
+
+---
+
+## Installation auf Unraid
+
+### Variante A: Template (empfohlen)
+
+1. Unraid → **Docker** → unten **Add Container**.
+2. Bei **Template** die URL eintragen und übernehmen:
+   ```
+   https://raw.githubusercontent.com/JNDMNK/knx-gruppenadressen/main/unraid/ga-planer.xml
+   ```
+   Alternativ die Datei `unraid/ga-planer.xml` nach `/boot/config/plugins/dockerMan/templates-user/my-ga-planer.xml` kopieren; dann erscheint „GA-Planer“ in der Template-Auswahl.
+3. Werte prüfen:
+   - **WebUI-Port:** `8080` (oder ein freier Port auf dem Host)
+   - **Daten:** `/mnt/user/appdata/ga-planer`
+   - **PUBLIC_URL:** die externe Adresse, z. B. `https://ga.meinedomain.de`
+   - **APP_SECRET:** langes Zufallsgeheimnis (siehe unten) oder leer lassen; dann wird es beim ersten Start erzeugt
+   - **TRUST_PROXY:** `true`, wenn Nginx Proxy Manager davor sitzt
+4. **Apply**. Danach die WebUI öffnen und im Setup-Assistenten das **Server-Admin-Konto** anlegen.
+
+### Variante B: manuell
+
+**Add Container** ohne Template:
+
+| Feld       | Wert                                                         |
+| ---------- | ------------------------------------------------------------ |
+| Repository | `ghcr.io/jndmnk/knx-gruppenadressen:latest`                  |
+| Port       | Host `8080` → Container `8080` (TCP)                         |
+| Pfad       | Host `/mnt/user/appdata/ga-planer` → Container `/data`       |
+| Variablen  | `PUBLIC_URL`, `APP_SECRET`, `TRUST_PROXY=true` (siehe unten) |
+
+### docker run / docker compose
+
+```bash
+docker run -d --name ga-planer -p 8080:8080 -v /mnt/user/appdata/ga-planer:/data -e PUBLIC_URL=https://ga.meinedomain.de -e APP_SECRET="$(openssl rand -base64 48)" -e TRUST_PROXY=true --restart unless-stopped ghcr.io/jndmnk/knx-gruppenadressen:latest
+```
+
+Oder mit der mitgelieferten [`docker-compose.yml`](docker-compose.yml):
+
+```bash
+docker compose up -d
+```
+
+---
+
+## Umgebungsvariablen
+
+| Variable      | Default                 | Beschreibung                                                                                                                                                                                                                                                                                                                      |
+| ------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_URL`  | `http://localhost:8080` | Externe Adresse, wie sie im Browser steht. Daraus entstehen die Links in E-Mails sowie WebAuthn-RP-ID und -Origin für Passkeys. **Muss** zur Domain im Proxy passen.                                                                                                                                                              |
+| `APP_SECRET`  | –                       | Geheimer Schlüssel, mindestens 32 Zeichen. Damit werden u. a. das SMTP-Passwort und die 2FA-Secrets in der DB verschlüsselt. Ist er nicht gesetzt, wird beim ersten Start einer erzeugt und in `/data/app_secret` gespeichert (Warnung im Log). **Nicht nachträglich ändern**, sonst sind verschlüsselte Daten nicht mehr lesbar. |
+| `TRUST_PROXY` | `false`                 | `true` hinter einem Reverse Proxy: `X-Forwarded-For` (Client-IP für Rate-Limit und Logs) und `X-Forwarded-Proto` (Secure-Cookies) werden ausgewertet. Nur aktivieren, wenn der Container **nicht** direkt aus dem Internet erreichbar ist.                                                                                        |
+| `PORT`        | `8080`                  | Port im Container                                                                                                                                                                                                                                                                                                                 |
+| `TZ`          | `Europe/Berlin`         | Zeitzone (Logs, Backups)                                                                                                                                                                                                                                                                                                          |
+| `LOG_LEVEL`   | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`; die Logs sind JSON                                                                                                                                                                                                                                                            |
+| `PUID`/`PGID` | `99`/`100`              | Benutzer/Gruppe, unter der die App läuft und `/data` beschreibt (Unraid: `nobody:users`)                                                                                                                                                                                                                                          |
+| `DATA_DIR`    | `/data`                 | Datenverzeichnis (normalerweise nicht ändern)                                                                                                                                                                                                                                                                                     |
+
+SMTP-Zugangsdaten werden **nicht** über Umgebungsvariablen gesetzt, sondern vom Server-Admin in der Oberfläche gepflegt.
+
+Ein `APP_SECRET` erzeugen:
+
+```bash
+openssl rand -base64 48
+```
+
+### Inhalt von `/data`
+
+| Datei/Ordner   | Inhalt                                                       |
+| -------------- | ------------------------------------------------------------ |
+| `ga-planer.db` | SQLite-Datenbank (plus `-wal`/`-shm` im laufenden Betrieb)   |
+| `app_secret`   | automatisch erzeugtes `APP_SECRET`, falls keines gesetzt ist |
+| `backups/`     | automatische Backups (ab einer späteren Version)             |
+
+---
+
+## Nginx Proxy Manager
+
+1. **Hosts → Proxy Hosts → Add Proxy Host**
+   - **Domain Names:** `ga.meinedomain.de`
+   - **Scheme:** `http`
+   - **Forward Hostname / IP:** IP des Unraid-Servers (oder Containername, wenn NPM im selben Docker-Netzwerk läuft)
+   - **Forward Port:** `8080` (bzw. der Host-Port aus dem Template)
+   - **Block Common Exploits:** an
+   - **Websockets Support:** an
+2. Reiter **SSL**
+   - **Request a new SSL Certificate** (Let's Encrypt), E-Mail eintragen, Bedingungen akzeptieren
+   - **Force SSL:** an
+   - **HTTP/2 Support:** an
+   - **HSTS Enabled:** an (erst aktivieren, wenn HTTPS sicher funktioniert)
+3. Reiter **Advanced** (optional, empfohlen):
+   ```nginx
+   client_max_body_size 20m;
+   proxy_set_header X-Forwarded-Proto $scheme;
+   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+   proxy_set_header X-Real-IP $remote_addr;
+   ```
+   NPM setzt die `X-Forwarded-*`-Header normalerweise schon selbst; die Zeilen schaden aber nicht.
+4. Im Container `PUBLIC_URL=https://ga.meinedomain.de` und `TRUST_PROXY=true` setzen und den Container neu starten.
+
+Wichtig für **Passkeys**: Sie sind an die Domain aus `PUBLIC_URL` gebunden. Die App muss über genau diese Domain per HTTPS aufgerufen werden. Über die lokale IP funktionieren Passkeys nicht, Passwort-Login dagegen schon.
+
+---
+
+## Updates
+
+- **Unraid:** Docker → beim Container **apply update** (oder „Check for Updates“). Die Datenbank wird beim Start automatisch migriert.
+- **docker compose:**
+  ```bash
+  docker compose pull && docker compose up -d
+  ```
+- Wer eine bestimmte Version möchte, nimmt statt `latest` den Versions-Tag, z. B. `ghcr.io/jndmnk/knx-gruppenadressen:0.0.1`.
+- Vor größeren Updates ein Backup anlegen (siehe unten).
+
+## Backup und Restore
+
+Alle Daten liegen in `/data` (Unraid: `/mnt/user/appdata/ga-planer`).
+
+**Backup (manuell):** Container stoppen und den Ordner kopieren, z. B. mit dem Unraid-Plugin „Appdata Backup“. Ohne Stoppen ginge zwar auch eine Kopie, wegen SQLite-WAL ist das Stoppen aber am sichersten:
+
+```bash
+docker stop ga-planer && tar czf ga-planer-backup-$(date +%F).tar.gz -C /mnt/user/appdata ga-planer && docker start ga-planer
+```
+
+**Restore:** Container stoppen, Inhalt von `/data` durch das Backup ersetzen (inkl. `app_secret`, falls `APP_SECRET` nicht als Variable gesetzt ist), Container starten.
+
+Ein Datenbank-Download im Admin-Bereich und automatische tägliche Backups nach `/data/backups` folgen in einer späteren Version.
+
+---
+
+## Entwicklung
+
+Voraussetzungen: Node.js 22, npm.
+
+```bash
+npm install
+```
+
+```bash
+npm run build -w shared
+```
+
+Server (Port 8080, Daten unter `./data`):
+
+```bash
+DATA_DIR=./data NODE_ENV=development npm run dev:server
+```
+
+Frontend mit Hot-Reload (Port 5173, `/api` wird auf 8080 weitergeleitet):
+
+```bash
+npm run dev:web
+```
+
+Tests, Lint und Typecheck:
+
+```bash
+npm test && npm run lint && npm run typecheck
+```
+
+Nach Änderungen am Datenbankschema (`server/src/db/schema.ts`) eine Migration erzeugen:
+
+```bash
+npm run db:generate
+```
+
+### Projektstruktur
+
+```
+server/   Fastify-API, Datenbank (Drizzle), Auth, Tests
+web/      SvelteKit-PWA (Svelte 5), i18n unter web/src/lib/i18n
+shared/   gemeinsame Schemas (zod), Typen und später die Adress-/CSV-Logik
+unraid/   Unraid-Template und Icon
+docker/   Entrypoint (PUID/PGID)
+```
+
+### Versionen und Releases
+
+- Version in `package.json` (Root), Schema `MAJOR.MINOR.PATCH`, angezeigt im Footer und später im Admin-Dashboard
+- Jeder Push erhöht mindestens die Patch-Version, mit Eintrag in `CHANGELOG.md` und Git-Tag ohne „v“ (z. B. `0.0.1`)
+- Jeder Push auf `main` startet `.github/workflows/docker.yml`: Lint, Typecheck, Tests, Build, danach das Image `ghcr.io/jndmnk/knx-gruppenadressen:{latest,<version>}` und ein GitHub Release
+
+### GHCR-Package öffentlich machen (einmalig)
+
+Damit Unraid das Image ohne Login ziehen kann, muss das Package öffentlich sein:
+
+1. GitHub → Profil → **Packages** → `knx-gruppenadressen`
+2. **Package settings** → **Danger Zone** → **Change visibility** → **Public**
+
+Ist das Repository öffentlich, kann das Package gleich öffentlich sein. Ist es privat, muss es trotzdem einmalig manuell auf „Public“ gestellt werden. Alternativ in Unraid einen Registry-Login mit einem Personal Access Token (`read:packages`) hinterlegen.

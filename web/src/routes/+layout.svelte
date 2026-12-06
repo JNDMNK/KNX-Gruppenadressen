@@ -1,0 +1,65 @@
+<script lang="ts">
+  import '../app.css';
+  import type { Snippet } from 'svelte';
+  import { onMount } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
+  import AppShell from '$lib/components/AppShell.svelte';
+  import { errorMessage } from '$lib/api';
+  import { t } from '$lib/i18n';
+  import { session } from '$lib/session.svelte';
+  import { theme } from '$lib/theme.svelte';
+
+  let { children }: { children: Snippet } = $props();
+  let loadError = $state('');
+
+  /** Seiten, die ohne Anmeldung erreichbar sind. */
+  const PUBLIC_ROUTES = ['/login', '/setup'];
+  const isPublic = $derived(PUBLIC_ROUTES.some((p) => page.url.pathname.startsWith(p)));
+
+  onMount(async () => {
+    theme.init();
+    try {
+      await session.refresh();
+    } catch (e) {
+      loadError = errorMessage(e);
+    }
+  });
+
+  // Weiterleitungen je nach Zustand: Setup nötig → /setup, nicht angemeldet → /login
+  $effect(() => {
+    if (!session.loaded) return;
+    const path = page.url.pathname;
+    if (session.setupRequired) {
+      if (path !== '/setup') void goto('/setup', { replaceState: true });
+    } else if (!session.user && !isPublic) {
+      const next = path === '/' ? '' : `?next=${encodeURIComponent(path + page.url.search)}`;
+      void goto(`/login${next}`, { replaceState: true });
+    } else if (session.user && isPublic) {
+      void goto('/', { replaceState: true });
+    } else if (!session.setupRequired && path === '/setup') {
+      void goto('/login', { replaceState: true });
+    }
+  });
+</script>
+
+{#if loadError}
+  <div class="center"><div class="alert alert-error" role="alert">{loadError}</div></div>
+{:else if !session.loaded}
+  <div class="center muted" aria-live="polite">{t('app.loading')}</div>
+{:else if isPublic}
+  {@render children()}
+{:else if session.user}
+  <AppShell>
+    {@render children()}
+  </AppShell>
+{/if}
+
+<style>
+  .center {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+  }
+</style>

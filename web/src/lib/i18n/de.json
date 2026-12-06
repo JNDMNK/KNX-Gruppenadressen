@@ -1,0 +1,77 @@
+{
+  "app": {
+    "name": "GA-Planer",
+    "tagline": "KNX-Gruppenadressen nach eigenen Richtlinien",
+    "version": "Version {version}",
+    "loading": "Wird geladen …"
+  },
+  "nav": {
+    "home": "Start",
+    "profile": "Profil",
+    "logout": "Abmelden",
+    "menu": "Navigation"
+  },
+  "theme": {
+    "label": "Darstellung",
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "setup": {
+    "title": "Willkommen beim GA-Planer",
+    "intro": "Es ist noch kein Konto vorhanden. Lege jetzt das Server-Admin-Konto an. Dieses Konto verwaltet Firmen, Nutzer und die Server-Einstellungen.",
+    "submit": "Admin-Konto erstellen"
+  },
+  "login": {
+    "title": "Anmelden",
+    "submit": "Anmelden",
+    "forgot": "Passwort vergessen?"
+  },
+  "fields": {
+    "name": "Name",
+    "email": "E-Mail-Adresse",
+    "password": "Passwort",
+    "passwordRepeat": "Passwort wiederholen",
+    "passwordHint": "Mindestens {min} Zeichen",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort"
+  },
+  "home": {
+    "greeting": "Hallo {name}",
+    "intro": "Hier entstehen bald deine Projekte und Vorlagen.",
+    "roleSuperadmin": "Server-Admin",
+    "roleCompanyAdmin": "Firmen-Admin",
+    "roleUser": "Benutzer",
+    "company": "Firma",
+    "noCompany": "Einzelnutzer (keine Firma)"
+  },
+  "profile": {
+    "title": "Profil",
+    "personal": "Persönliche Daten",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "passwordTitle": "Passwort ändern",
+    "passwordSubmit": "Passwort ändern",
+    "passwordChanged": "Passwort geändert. Andere Sitzungen wurden abgemeldet."
+  },
+  "errors": {
+    "generic": "Es ist ein Fehler aufgetreten.",
+    "network": "Der Server ist nicht erreichbar.",
+    "unauthorized": "Bitte melde dich an.",
+    "forbidden": "Dafür fehlt dir die Berechtigung.",
+    "not_found": "Nicht gefunden.",
+    "csrf_invalid": "Sicherheitstoken abgelaufen. Bitte erneut versuchen.",
+    "validation_error": "Bitte prüfe deine Eingaben.",
+    "invalid_credentials": "E-Mail-Adresse oder Passwort ist falsch.",
+    "account_locked": "Zu viele Fehlversuche. Das Konto ist vorübergehend gesperrt, bitte später erneut versuchen.",
+    "account_disabled": "Dieses Konto ist gesperrt.",
+    "rate_limited": "Zu viele Anfragen. Bitte kurz warten.",
+    "setup_already_done": "Die Einrichtung wurde bereits abgeschlossen.",
+    "wrong_current_password": "Das aktuelle Passwort ist falsch.",
+    "password_mismatch": "Die Passwörter stimmen nicht überein.",
+    "password_too_short": "Das Passwort ist zu kurz.",
+    "invalid_email": "Ungültige E-Mail-Adresse.",
+    "name_required": "Bitte einen Namen angeben.",
+    "internal_error": "Interner Serverfehler."
+  }
+}

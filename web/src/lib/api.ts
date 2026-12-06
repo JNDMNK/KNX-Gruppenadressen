@@ -1,0 +1,85 @@
+import type { ApiError, MeResponse } from '@ga-planer/shared';
+import { has, t } from './i18n';
+
+let csrfToken = '';
+
+export function setCsrfToken(token: string): void {
+  csrfToken = token;
+}
+
+export class ApiFailure extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+  }
+
+  /** Deutsche Fehlermeldung für das UI. */
+  get userMessage(): string {
+    if (this.code === 'validation_error' && Array.isArray(this.details)) {
+      const first = (this.details as { message?: string }[]).find(
+        (d) => d.message && has(`errors.${d.message}`),
+      );
+      if (first?.message) return t(`errors.${first.message}`);
+    }
+    return has(`errors.${this.code}`) ? t(`errors.${this.code}`) : t('errors.generic');
+  }
+}
+
+async function refreshCsrf(): Promise<void> {
+  const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+  const data = (await res.json()) as MeResponse;
+  csrfToken = data.csrfToken;
+}
+
+export async function api<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+  retry = true,
+): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(method !== 'GET' ? { 'x-csrf-token': csrfToken } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiFailure(0, 'network', t('errors.network'));
+  }
+
+  if (res.ok) {
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  }
+
+  let err: ApiError = { error: res.statusText, code: 'generic' };
+  try {
+    err = (await res.json()) as ApiError;
+  } catch {
+    /* keine JSON-Antwort */
+  }
+  if (err.code === 'csrf_invalid' && retry) {
+    await refreshCsrf();
+    return api<T>(method, path, body, false);
+  }
+  throw new ApiFailure(res.status, err.code, err.error, err.details);
+}
+
+export const apiGet = <T>(path: string) => api<T>('GET', path);
+export const apiPost = <T>(path: string, body?: unknown) => api<T>('POST', path, body ?? {});
+export const apiPatch = <T>(path: string, body?: unknown) => api<T>('PATCH', path, body ?? {});
+export const apiDelete = <T>(path: string) => api<T>('DELETE', path);
+
+export function errorMessage(e: unknown): string {
+  return e instanceof ApiFailure ? e.userMessage : t('errors.generic');
+}
