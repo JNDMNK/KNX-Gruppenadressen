@@ -5,7 +5,7 @@ Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlage
 > **Stand 0.0.1:** Grundgerüst mit Setup-Assistent, Login, Profil, Docker-Image und CI. Firmen, Einladungen, Vorlagen, Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
-- Port `8080`, Daten unter `/data`
+- Port `8085`, Daten unter `/data`
 
 ---
 
@@ -20,7 +20,7 @@ Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlage
    ```
    Alternativ die Datei `unraid/ga-planer.xml` nach `/boot/config/plugins/dockerMan/templates-user/my-ga-planer.xml` kopieren; dann erscheint „GA-Planer“ in der Template-Auswahl.
 3. Werte prüfen:
-   - **WebUI-Port:** `8080` (oder ein freier Port auf dem Host)
+   - **WebUI-Port:** `8085` (oder ein freier Port auf dem Host)
    - **Daten:** `/mnt/user/appdata/ga-planer`
    - **PUBLIC_URL:** die externe Adresse, z. B. `https://ga.meinedomain.de`
    - **APP_SECRET:** langes Zufallsgeheimnis (siehe unten) oder leer lassen; dann wird es beim ersten Start erzeugt
@@ -34,14 +34,14 @@ Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlage
 | Feld       | Wert                                                         |
 | ---------- | ------------------------------------------------------------ |
 | Repository | `ghcr.io/jndmnk/knx-gruppenadressen:latest`                  |
-| Port       | Host `8080` → Container `8080` (TCP)                         |
+| Port       | Host `8085` → Container `8085` (TCP)                         |
 | Pfad       | Host `/mnt/user/appdata/ga-planer` → Container `/data`       |
 | Variablen  | `PUBLIC_URL`, `APP_SECRET`, `TRUST_PROXY=true` (siehe unten) |
 
 ### docker run / docker compose
 
 ```bash
-docker run -d --name ga-planer -p 8080:8080 -v /mnt/user/appdata/ga-planer:/data -e PUBLIC_URL=https://ga.meinedomain.de -e APP_SECRET="$(openssl rand -base64 48)" -e TRUST_PROXY=true --restart unless-stopped ghcr.io/jndmnk/knx-gruppenadressen:latest
+docker run -d --name ga-planer -p 8085:8085 -v /mnt/user/appdata/ga-planer:/data -e PUBLIC_URL=https://ga.meinedomain.de -e APP_SECRET="$(openssl rand -base64 48)" -e TRUST_PROXY=true --restart unless-stopped ghcr.io/jndmnk/knx-gruppenadressen:latest
 ```
 
 Oder mit der mitgelieferten [`docker-compose.yml`](docker-compose.yml):
@@ -56,10 +56,10 @@ docker compose up -d
 
 | Variable      | Default                 | Beschreibung                                                                                                                                                                                                                                                                                                                      |
 | ------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_URL`  | `http://localhost:8080` | Externe Adresse, wie sie im Browser steht. Daraus entstehen die Links in E-Mails sowie WebAuthn-RP-ID und -Origin für Passkeys. **Muss** zur Domain im Proxy passen.                                                                                                                                                              |
+| `PUBLIC_URL`  | `http://localhost:8085` | Externe Adresse, wie sie im Browser steht. Daraus entstehen die Links in E-Mails sowie WebAuthn-RP-ID und -Origin für Passkeys. **Muss** zur Domain im Proxy passen.                                                                                                                                                              |
 | `APP_SECRET`  | –                       | Geheimer Schlüssel, mindestens 32 Zeichen. Damit werden u. a. das SMTP-Passwort und die 2FA-Secrets in der DB verschlüsselt. Ist er nicht gesetzt, wird beim ersten Start einer erzeugt und in `/data/app_secret` gespeichert (Warnung im Log). **Nicht nachträglich ändern**, sonst sind verschlüsselte Daten nicht mehr lesbar. |
 | `TRUST_PROXY` | `false`                 | `true` hinter einem Reverse Proxy: `X-Forwarded-For` (Client-IP für Rate-Limit und Logs) und `X-Forwarded-Proto` (Secure-Cookies) werden ausgewertet. Nur aktivieren, wenn der Container **nicht** direkt aus dem Internet erreichbar ist.                                                                                        |
-| `PORT`        | `8080`                  | Port im Container                                                                                                                                                                                                                                                                                                                 |
+| `PORT`        | `8085`                  | Port im Container                                                                                                                                                                                                                                                                                                                 |
 | `TZ`          | `Europe/Berlin`         | Zeitzone (Logs, Backups)                                                                                                                                                                                                                                                                                                          |
 | `LOG_LEVEL`   | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`; die Logs sind JSON                                                                                                                                                                                                                                                            |
 | `PUID`/`PGID` | `99`/`100`              | Benutzer/Gruppe, unter der die App läuft und `/data` beschreibt (Unraid: `nobody:users`)                                                                                                                                                                                                                                          |
@@ -89,7 +89,7 @@ openssl rand -base64 48
    - **Domain Names:** `ga.meinedomain.de`
    - **Scheme:** `http`
    - **Forward Hostname / IP:** IP des Unraid-Servers (oder Containername, wenn NPM im selben Docker-Netzwerk läuft)
-   - **Forward Port:** `8080` (bzw. der Host-Port aus dem Template)
+   - **Forward Port:** `8085` (bzw. der Host-Port aus dem Template)
    - **Block Common Exploits:** an
    - **Websockets Support:** an
 2. Reiter **SSL**
@@ -149,13 +149,13 @@ npm install
 npm run build -w shared
 ```
 
-Server (Port 8080, Daten unter `./data`):
+Server (Port 8085, Daten unter `./data`):
 
 ```bash
 DATA_DIR=./data NODE_ENV=development npm run dev:server
 ```
 
-Frontend mit Hot-Reload (Port 5173, `/api` wird auf 8080 weitergeleitet):
+Frontend mit Hot-Reload (Port 5173, `/api` wird auf 8085 weitergeleitet):
 
 ```bash
 npm run dev:web

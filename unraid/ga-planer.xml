@@ -11,7 +11,7 @@
   <Project>https://github.com/JNDMNK/knx-gruppenadressen</Project>
   <Overview>GA-Planer: KNX-Gruppenadressen nach eigenen Richtlinien (Vorlagen) planen, bearbeiten und als ETS-importierbare CSV exportieren. Mehrbenutzerfähig mit Firmen, 2FA und Passkeys.</Overview>
   <Category>Productivity: Tools:</Category>
-  <WebUI>http://[IP]:[PORT:8080]/</WebUI>
+  <WebUI>http://[IP]:[PORT:8085]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JNDMNK/knx-gruppenadressen/main/unraid/ga-planer.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/JNDMNK/knx-gruppenadressen/main/unraid/icon.png</Icon>
   <ExtraParams/>
@@ -21,7 +21,7 @@
   <DonateText/>
   <DonateLink/>
   <Requires/>
-  <Config Name="WebUI-Port" Target="8080" Default="8080" Mode="tcp" Description="Port der Weboberfläche" Type="Port" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="WebUI-Port" Target="8085" Default="8085" Mode="tcp" Description="Port der Weboberfläche" Type="Port" Display="always" Required="true" Mask="false">8085</Config>
   <Config Name="Daten" Target="/data" Default="/mnt/user/appdata/ga-planer" Mode="rw" Description="Datenbank, Backups und APP_SECRET-Datei" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/ga-planer</Config>
   <Config Name="PUBLIC_URL" Target="PUBLIC_URL" Default="https://ga.meinedomain.de" Mode="" Description="Externe Adresse (wie im Browser), z. B. https://ga.meinedomain.de. Wird für E-Mail-Links und Passkeys verwendet." Type="Variable" Display="always" Required="true" Mask="false">https://ga.meinedomain.de</Config>
   <Config Name="APP_SECRET" Target="APP_SECRET" Default="" Mode="" Description="Geheimer Schlüssel (mind. 32 Zeichen, z. B. openssl rand -base64 48). Leer lassen = wird beim ersten Start erzeugt und in /data/app_secret gespeichert." Type="Variable" Display="always" Required="false" Mask="true"></Config>

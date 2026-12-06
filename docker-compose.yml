@@ -4,7 +4,7 @@ services:
     container_name: ga-planer
     restart: unless-stopped
     ports:
-      - '8080:8080'
+      - '8085:8085'
     volumes:
       - ./data:/data
     environment:

@@ -9,10 +9,10 @@ const boolish = z
   .transform((v) => ['1', 'true', 'yes', 'on'].includes((v ?? '').toLowerCase()));
 
 const envSchema = z.object({
-  PUBLIC_URL: z.string().url().default('http://localhost:8080'),
+  PUBLIC_URL: z.string().url().default('http://localhost:8085'),
   APP_SECRET: z.string().optional(),
   TRUST_PROXY: boolish,
-  PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+  PORT: z.coerce.number().int().min(1).max(65535).default(8085),
   HOST: z.string().default('0.0.0.0'),
   DATA_DIR: z.string().default('/data'),
   DATABASE_URL: z.string().optional(),

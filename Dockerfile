@@ -23,13 +23,13 @@ RUN npm run build \
 FROM node:22-bookworm-slim AS runtime
 
 ENV NODE_ENV=production \
-    PORT=8080 \
+    PORT=8085 \
     HOST=0.0.0.0 \
     DATA_DIR=/data \
     TZ=Europe/Berlin \
     LOG_LEVEL=info \
     TRUST_PROXY=false \
-    PUBLIC_URL=http://localhost:8080 \
+    PUBLIC_URL=http://localhost:8085 \
     PUID=99 \
     PGID=100
 
@@ -49,11 +49,11 @@ RUN chmod 0755 /usr/local/bin/entrypoint.sh && mkdir -p /data
 LABEL org.opencontainers.image.title="GA-Planer" \
       org.opencontainers.image.description="KNX-Gruppenadressen nach eigenen Richtlinien planen und als ETS-CSV exportieren"
 
-EXPOSE 8080
+EXPOSE 8085
 VOLUME ["/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8085)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 # Der Entrypoint richtet /data für PUID/PGID ein und startet die App dann als Nicht-Root-User.
 # Node läuft als PID 1 und beendet sich bei SIGTERM sauber (eigene Signal-Handler).
