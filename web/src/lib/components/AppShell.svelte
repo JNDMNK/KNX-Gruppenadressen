@@ -12,6 +12,7 @@
 
   const nav = $derived([
     { href: '/', label: 'nav.home', icon: 'home' },
+    { href: '/templates', label: 'nav.templates', icon: 'layers' },
     ...(session.user?.companyRole === 'admin'
       ? [{ href: '/company', label: 'nav.company', icon: 'building' }]
       : []),

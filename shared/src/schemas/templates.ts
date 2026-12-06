@@ -1,0 +1,153 @@
+import { z } from 'zod';
+import { DPT_PATTERN, normalizeDpt } from '../dpt.js';
+import { DEFAULT_NAME_PATTERN, unknownPlaceholders } from '../naming.js';
+
+export const ADDRESS_SCHEMES = ['three_level', 'two_level'] as const;
+export type AddressScheme = (typeof ADDRESS_SCHEMES)[number];
+
+/** Regel für die Mittelgruppe einer Funktionsvorlage (nur 3-stufig). */
+export const MIDDLE_GROUP_MODES = ['fixed', 'per_floor', 'per_room', 'free'] as const;
+export type MiddleGroupMode = (typeof MIDDLE_GROUP_MODES)[number];
+
+export const TEMPLATE_ICONS = [
+  'light',
+  'dimmer',
+  'blind',
+  'heating',
+  'socket',
+  'sensor',
+  'scene',
+  'window',
+  'fan',
+  'meter',
+  'generic',
+] as const;
+export type TemplateIcon = (typeof TEMPLATE_ICONS)[number];
+
+export const TEMPLATE_SCOPES = ['personal', 'company'] as const;
+export type TemplateScope = (typeof TEMPLATE_SCOPES)[number];
+
+/** Grenzen der KNX-Adressbereiche */
+export const ADDRESS_LIMITS = {
+  main: 31,
+  middle: 7,
+  sub3: 255,
+  sub2: 2047,
+} as const;
+
+export const MAX_FUNCTIONS_PER_GUIDELINE = 200;
+export const MAX_OBJECTS_PER_FUNCTION = 64;
+
+const text = (max: number) => z.string().trim().max(max, { error: 'too_long' });
+
+export const dptSchema = z
+  .string()
+  .trim()
+  .max(20)
+  .transform((v) => normalizeDpt(v))
+  .refine((v) => DPT_PATTERN.test(v), { error: 'invalid_dpt' });
+
+export const objectFlagsSchema = z.object({
+  communication: z.boolean().default(true),
+  read: z.boolean().default(false),
+  write: z.boolean().default(true),
+  transmit: z.boolean().default(false),
+  update: z.boolean().default(false),
+});
+export type ObjectFlags = z.output<typeof objectFlagsSchema>;
+
+export const templateObjectSchema = z.object({
+  suffix: text(30).default(''),
+  description: z
+    .string()
+    .trim()
+    .min(1, { error: 'description_required' })
+    .max(80, { error: 'too_long' }),
+  dpt: dptSchema.default(''),
+  flags: objectFlagsSchema.nullable().default(null),
+  note: text(200).default(''),
+});
+export type TemplateObject = z.output<typeof templateObjectSchema>;
+
+export const namePatternSchema = z
+  .string()
+  .trim()
+  .min(1, { error: 'pattern_required' })
+  .max(120, { error: 'too_long' })
+  .refine((p) => unknownPlaceholders(p).length === 0, { error: 'unknown_placeholder' });
+
+export const mainGroupSchema = z.object({
+  number: z.number().int().min(0).max(ADDRESS_LIMITS.main),
+  name: z.string().trim().min(1, { error: 'name_required' }).max(80, { error: 'too_long' }),
+});
+export type MainGroup = z.output<typeof mainGroupSchema>;
+
+const mainGroupsSchema = z
+  .array(mainGroupSchema)
+  .max(32)
+  .default([])
+  .refine((list) => new Set(list.map((g) => g.number)).size === list.length, {
+    error: 'duplicate_main_group',
+  })
+  .transform((list) => [...list].sort((a, b) => a.number - b.number));
+
+/** Inhalt einer Funktionsvorlage (ohne IDs) – identisch für API und Export. */
+export const functionTemplateDataSchema = z
+  .object({
+    name: z.string().trim().min(1, { error: 'name_required' }).max(80, { error: 'too_long' }),
+    abbreviation: text(12).default(''),
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, { error: 'invalid_color' })
+      .default('#3E8E63'),
+    icon: z.enum(TEMPLATE_ICONS).default('generic'),
+    mainGroup: z.number().int().min(0).max(ADDRESS_LIMITS.main),
+    middleGroupMode: z.enum(MIDDLE_GROUP_MODES).default('fixed'),
+    middleGroup: z.number().int().min(0).max(ADDRESS_LIMITS.middle).nullable().default(null),
+    middleGroupName: text(80).default(''),
+    objects: z
+      .array(templateObjectSchema)
+      .min(1, { error: 'objects_required' })
+      .max(MAX_OBJECTS_PER_FUNCTION, { error: 'too_many_objects' }),
+    reservePerInstance: z.number().int().min(0).max(20).default(0),
+    reserveAtEnd: z.number().int().min(0).max(100).default(0),
+    namePattern: namePatternSchema.default(DEFAULT_NAME_PATTERN),
+  })
+  .refine((f) => f.middleGroupMode !== 'fixed' || f.middleGroup !== null, {
+    error: 'middle_group_required',
+    path: ['middleGroup'],
+  });
+export type FunctionTemplateData = z.output<typeof functionTemplateDataSchema>;
+export type FunctionTemplateInput = z.input<typeof functionTemplateDataSchema>;
+
+export const guidelineBaseSchema = z.object({
+  name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
+  description: text(2000).default(''),
+  addressScheme: z.enum(ADDRESS_SCHEMES).default('three_level'),
+  mainGroups: mainGroupsSchema,
+});
+
+export const createGuidelineSchema = guidelineBaseSchema.extend({
+  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+});
+export type CreateGuidelineInput = z.input<typeof createGuidelineSchema>;
+
+export const updateGuidelineSchema = guidelineBaseSchema.partial();
+export type UpdateGuidelineInput = z.input<typeof updateGuidelineSchema>;
+
+export const copyGuidelineSchema = z.object({
+  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+  name: z.string().trim().min(1).max(120).optional(),
+});
+
+export const copyFunctionSchema = z.object({
+  targetGuidelineId: z.string().min(1).max(64).optional(),
+});
+
+export const reorderSchema = z.object({
+  ids: z.array(z.string().min(1).max(64)).max(MAX_FUNCTIONS_PER_GUIDELINE),
+});
+
+export const exampleGuidelineSchema = z.object({
+  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+});

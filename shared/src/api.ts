@@ -1,3 +1,9 @@
+import type {
+  AddressScheme,
+  FunctionTemplateData,
+  MainGroup,
+  TemplateScope,
+} from './schemas/templates.js';
 import type { CompanyRole, SystemRole } from './roles.js';
 
 /** Fehlerantwort aller API-Routen. `code` wird im UI über i18n übersetzt. */
@@ -107,4 +113,68 @@ export interface SmtpSettingsView {
   passwordSet: boolean;
   fromName: string;
   fromEmail: string;
+}
+
+// ---------- Vorlagen ----------
+
+export interface GuidelineSummary {
+  id: string;
+  name: string;
+  description: string;
+  addressScheme: AddressScheme;
+  scope: TemplateScope;
+  /** Firmenname bei Firmenvorlagen */
+  companyName: string | null;
+  /** Darf der aktuelle Nutzer die Richtlinie ändern? */
+  editable: boolean;
+  /** Darf sie in Projekten verwendet werden? (false bei „nur Firmenvorlagen“) */
+  usable: boolean;
+  functionCount: number;
+  updatedAt: number;
+}
+
+export interface FunctionTemplateView extends FunctionTemplateData {
+  id: string;
+  guidelineId: string;
+  sortOrder: number;
+  updatedAt: number;
+}
+
+export interface GuidelineDetail extends GuidelineSummary {
+  mainGroups: MainGroup[];
+  functions: FunctionTemplateView[];
+}
+
+export interface TemplatesOverview {
+  guidelines: GuidelineSummary[];
+  /** Firma erlaubt nur Firmenvorlagen */
+  onlyCompanyTemplates: boolean;
+  /** Nutzer darf Firmenvorlagen anlegen/ändern */
+  canEditCompany: boolean;
+}
+
+export interface ImportConflict {
+  type: 'guideline' | 'function';
+  name: string;
+  existingId: string;
+}
+
+export interface ImportPreview {
+  kind: 'guideline' | 'function';
+  name: string;
+  schemaVersion: number;
+  appVersion: string | null;
+  exportedAt: string | null;
+  functionCount: number;
+  objectCount: number;
+  functions: { name: string; objects: number; mainGroup: number }[];
+  conflicts: ImportConflict[];
+}
+
+export interface ImportResult {
+  status: 'created' | 'overwritten' | 'skipped';
+  kind: 'guideline' | 'function';
+  guidelineId: string;
+  functionId?: string;
+  name: string;
 }

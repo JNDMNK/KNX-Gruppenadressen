@@ -2,6 +2,38 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.4] – 2026-12-06
+
+Vorlagen: Richtlinien und Funktionsvorlagen, JSON-Export/-Import.
+
+### Neu
+
+- **Richtlinien:** Name, Beschreibung, Adressschema (3-stufig oder 2-stufig) und benannte Hauptgruppen. Sie können persönlich oder als Firmenvorlage abgelegt werden.
+- **Funktionsvorlagen:**
+  - Name, Kürzel, Farbe, Symbol
+  - Hauptgruppe; Mittelgruppe fest, pro Geschoss, pro Raum oder frei
+  - bis zu 64 Objekte mit Suffix, Beschreibung, DPT (mit Suche, `1.001` → `DPST-1-1`), optionalen Flags und Hinweis
+  - Reserve je Instanz und am Blockende
+  - Namensmuster mit Platzhaltern `{name}{suffix}{nr}{raum}{geschoss}{gewerk}{kuerzel}`, Platzhalter-Buttons und Live-Vorschau
+- **Bearbeiten:** Funktionsvorlagen per Drag & Drop oder Pfeiltasten sortieren und duplizieren; Richtlinien kopieren (persönlich oder in die Firma).
+- **Firmenvorlagen:**
+  - Alle Mitglieder sehen sie, nur Firmen-Admins ändern sie.
+  - Mitglieder können eine persönliche Kopie anlegen.
+  - Firmenvorlagen werden zuerst angezeigt.
+  - Die Einstellung „Nur Firmenvorlagen erlauben“ markiert persönliche Vorlagen als in Projekten nicht verwendbar.
+- **Export/Import (JSON, `schemaVersion` 1):**
+  - Richtlinien oder einzelne Funktionsvorlagen
+  - Vorschau vor dem Import
+  - Namenskonflikte: als Kopie anlegen, überschreiben oder überspringen
+  - Verständliche Fehlerliste bei ungültigen Dateien
+- **Beispielrichtlinie** mit Licht schalten, Licht dimmbar, Jalousie, Heizung und Steckdose geschaltet.
+- `npm run seed` legt für die Entwicklung einen Admin und eine Beispielrichtlinie an.
+- Tests für Vorlagen-Berechtigungen und Mandantentrennung, Export/Import-Roundtrip und Konfliktbehandlung.
+
+### Geändert
+
+- README: Abschnitt „Rollen“ steht nicht mehr mitten in den Umgebungsvariablen; neuer Abschnitt „Vorlagen“.
+
 ## [0.0.3] – 2026-12-06
 
 Firmen, Rollen, Einladungen per E-Mail, SMTP-Einstellungen.

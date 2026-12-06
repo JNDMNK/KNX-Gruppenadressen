@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { TemplateObject } from '@ga-planer/shared';
 
 /**
  * Hinweis zur Portierbarkeit (PostgreSQL): IDs sind Text-UUIDs, Zeitstempel sind
@@ -120,6 +121,65 @@ export const passwordResets = sqliteTable(
   (t) => [uniqueIndex('password_resets_token_idx').on(t.tokenHash)],
 );
 
+/**
+ * Richtlinie (Vorlage): gehört entweder einem Nutzer (persönlich) oder einer Firma.
+ * Genau eines von ownerUserId/ownerCompanyId ist gesetzt.
+ */
+export const guidelines = sqliteTable(
+  'guidelines',
+  {
+    id: text('id').primaryKey(),
+    ownerUserId: text('owner_user_id').references(() => users.id, { onDelete: 'cascade' }),
+    ownerCompanyId: text('owner_company_id').references(() => companies.id, {
+      onDelete: 'cascade',
+    }),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    addressScheme: text('address_scheme', { enum: ['three_level', 'two_level'] })
+      .notNull()
+      .default('three_level'),
+    mainGroups: text('main_groups', { mode: 'json' })
+      .$type<{ number: number; name: string }[]>()
+      .notNull(),
+    createdByUserId: text('created_by_user_id'),
+    createdAt: integer('created_at').notNull().default(now),
+    updatedAt: integer('updated_at').notNull().default(now),
+  },
+  (t) => [
+    index('guidelines_user_idx').on(t.ownerUserId),
+    index('guidelines_company_idx').on(t.ownerCompanyId),
+  ],
+);
+
+export const functionTemplates = sqliteTable(
+  'function_templates',
+  {
+    id: text('id').primaryKey(),
+    guidelineId: text('guideline_id')
+      .notNull()
+      .references(() => guidelines.id, { onDelete: 'cascade' }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    name: text('name').notNull(),
+    abbreviation: text('abbreviation').notNull().default(''),
+    color: text('color').notNull().default('#3E8E63'),
+    icon: text('icon').notNull().default('generic'),
+    mainGroup: integer('main_group').notNull(),
+    middleGroupMode: text('middle_group_mode', { enum: ['fixed', 'per_floor', 'per_room', 'free'] })
+      .notNull()
+      .default('fixed'),
+    middleGroup: integer('middle_group'),
+    middleGroupName: text('middle_group_name').notNull().default(''),
+    /** Geordnete Objektliste (JSON) */
+    objects: text('objects', { mode: 'json' }).$type<TemplateObject[]>().notNull(),
+    reservePerInstance: integer('reserve_per_instance').notNull().default(0),
+    reserveAtEnd: integer('reserve_at_end').notNull().default(0),
+    namePattern: text('name_pattern').notNull().default('{name}{suffix}'),
+    createdAt: integer('created_at').notNull().default(now),
+    updatedAt: integer('updated_at').notNull().default(now),
+  },
+  (t) => [index('function_templates_guideline_idx').on(t.guidelineId, t.sortOrder)],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -131,3 +191,5 @@ export type User = typeof users.$inferSelect;
 export type Company = typeof companies.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
+export type Guideline = typeof guidelines.$inferSelect;
+export type FunctionTemplate = typeof functionTemplates.$inferSelect;

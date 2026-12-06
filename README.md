@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.3:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen und „Passwort vergessen“. Vorlagen, Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.4:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“ sowie Vorlagen (Richtlinien und Funktionsvorlagen) mit JSON-Export/-Import. Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -67,16 +67,6 @@ docker compose up -d
 
 SMTP-Zugangsdaten werden **nicht** über Umgebungsvariablen gesetzt, sondern vom Server-Admin in der Oberfläche gepflegt (**Administration → E-Mail**, mit Button „Testmail senden“). Ohne SMTP funktioniert die App trotzdem: Einladungslinks werden dann zum Kopieren angezeigt, „Passwort vergessen“ ist aber nicht verfügbar.
 
-## Rollen
-
-| Rolle            | Darf                                                                                                                                                                                           |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Server-Admin** | Firmen anlegen, umbenennen und löschen; alle Nutzer verwalten (Rolle, Firma, sperren, löschen); Einladungen für alle Firmen; SMTP-Einstellungen. Projektinhalte anderer Nutzer sieht er nicht. |
-| **Firmen-Admin** | Mitglieder der eigenen Firma einladen, befördern, herabstufen und entfernen; Firmeneinstellungen; Firmenvorlagen (ab einer späteren Version). Jede Firma behält mindestens einen Firmen-Admin. |
-| **Benutzer**     | Eigene Projekte und Vorlagen; entweder Mitglied einer Firma oder Einzelnutzer ohne Firma.                                                                                                      |
-
-Alle Berechtigungen werden serverseitig geprüft. Ein Mitglied, das aus einer Firma entfernt wird, bleibt mit seinen privaten Daten als Einzelnutzer erhalten.
-
 Ein `APP_SECRET` erzeugen:
 
 ```bash
@@ -90,6 +80,32 @@ openssl rand -base64 48
 | `ga-planer.db` | SQLite-Datenbank (plus `-wal`/`-shm` im laufenden Betrieb)   |
 | `app_secret`   | automatisch erzeugtes `APP_SECRET`, falls keines gesetzt ist |
 | `backups/`     | automatische Backups (ab einer späteren Version)             |
+
+## Rollen
+
+| Rolle            | Darf                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Server-Admin** | Firmen anlegen, umbenennen und löschen; alle Nutzer verwalten (Rolle, Firma, sperren, löschen); Einladungen für alle Firmen; SMTP-Einstellungen. Projektinhalte anderer Nutzer sieht er nicht. |
+| **Firmen-Admin** | Mitglieder der eigenen Firma einladen, befördern, herabstufen und entfernen; Firmeneinstellungen; Firmenvorlagen anlegen und ändern. Jede Firma behält mindestens einen Firmen-Admin.          |
+| **Benutzer**     | Eigene Projekte und Vorlagen; entweder Mitglied einer Firma oder Einzelnutzer ohne Firma.                                                                                                      |
+
+Alle Berechtigungen werden serverseitig geprüft. Ein Mitglied, das aus einer Firma entfernt wird, bleibt mit seinen privaten Daten als Einzelnutzer erhalten.
+
+## Vorlagen
+
+Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später Gruppenadressen erzeugt.
+
+- **Richtlinie:** Adressschema (3-stufig HG/MG/UG oder 2-stufig HG/UG), Beschreibung und die Namen der Hauptgruppen (z. B. 1 = Licht, 2 = Jalousie). Sie enthält beliebig viele Funktionsvorlagen.
+- **Funktionsvorlage** (z. B. „Licht dimmbar“):
+  - Name, Kürzel, Farbe, Symbol
+  - Hauptgruppe; Mittelgruppe fest, pro Geschoss, pro Raum oder frei wählbar
+  - Objekte mit Suffix, Beschreibung, Datenpunkttyp (Eingabe `1.001` wird zu `DPST-1-1`), optionalen Flags K/L/S/Ü/A und Hinweis
+  - Reserve je Instanz und am Blockende
+  - Namensmuster mit den Platzhaltern `{name}` `{suffix}` `{nr}` `{raum}` `{geschoss}` `{gewerk}` `{kuerzel}` und Live-Vorschau
+- **Persönliche und Firmenvorlagen:** Firmenvorlagen sehen alle Mitglieder, ändern dürfen sie nur Firmen-Admins. Mitglieder können sie als persönliche Kopie übernehmen. Mit der Firmeneinstellung „Nur Firmenvorlagen erlauben“ sind persönliche Vorlagen in Projekten gesperrt.
+- **Kopieren, Duplizieren, Sortieren:** Richtlinien kopieren (persönlich oder in die Firma), Funktionsvorlagen duplizieren und per Ziehen oder Pfeiltasten sortieren.
+- **Export/Import:** Richtlinien und einzelne Funktionsvorlagen als JSON-Datei mit `schemaVersion`. Beim Import gibt es eine Vorschau und bei Namenskonflikten die Wahl zwischen _Als Kopie anlegen_, _Überschreiben_ und _Überspringen_.
+- Der Button **Beispielrichtlinie anlegen** erzeugt eine fertige Richtlinie (Licht, Jalousie, Heizung, Steckdosen) als Ausgangspunkt.
 
 ---
 
@@ -169,6 +185,12 @@ Frontend mit Hot-Reload (Port 5173, `/api` wird auf 8085 weitergeleitet):
 
 ```bash
 npm run dev:web
+```
+
+Testdaten anlegen (Server-Admin `admin@example.com` / `admin-passwort` und eine Beispielrichtlinie; nur für die Entwicklung):
+
+```bash
+DATA_DIR=./data npm run seed
 ```
 
 Tests, Lint und Typecheck:

@@ -21,6 +21,7 @@ import profileRoutes from './routes/profile.js';
 import publicRoutes from './routes/public.js';
 import setupRoutes from './routes/setup.js';
 import systemRoutes from './routes/system.js';
+import templateRoutes from './routes/templates.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -86,6 +87,7 @@ export async function buildApp(
   await app.register(publicRoutes);
   await app.register(companyRoutes);
   await app.register(adminRoutes);
+  await app.register(templateRoutes);
 
   const webDir = opts.webDir === undefined ? WEB_BUILD_DIR : opts.webDir;
   if (webDir && existsSync(join(webDir, 'index.html'))) {
