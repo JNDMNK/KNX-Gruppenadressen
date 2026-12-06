@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.7] – 2026-12-06
+
+### Geändert
+
+- README: Hinweis zur Vorlagen-Kopie an den Raum-Konfigurator angepasst.
+
 ## [0.0.6] – 2026-12-06
 
 Raumorientierter Projekt-Konfigurator: Geschoss → Raum → Funktionen.
