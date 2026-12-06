@@ -413,7 +413,12 @@ table.data td.actions {
   overflow-x: auto;
   margin-bottom: 1rem;
 }
-.tabs a {
+.tabs a,
+.tabs button {
+  background: none;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
   padding: 0.6rem 0.9rem;
   color: var(--text-muted);
   text-decoration: none;
@@ -421,7 +426,8 @@ table.data td.actions {
   white-space: nowrap;
   font-weight: 500;
 }
-.tabs a.active {
+.tabs a.active,
+.tabs button.active {
   color: var(--text);
   border-bottom-color: var(--accent);
   font-weight: 600;

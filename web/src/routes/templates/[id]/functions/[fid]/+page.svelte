@@ -15,8 +15,7 @@
     type ObjectFlags,
     type TemplateIcon as Icon,
   } from '@ga-planer/shared';
-  import DptDatalist from '$lib/components/DptDatalist.svelte';
-  import DptInput from '$lib/components/DptInput.svelte';
+  import DptSelect from '$lib/components/DptSelect.svelte';
   import TemplateIcon from '$lib/components/TemplateIcon.svelte';
   import { apiGet, apiPost, apiPut, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
@@ -192,8 +191,6 @@
 
 <svelte:head><title>{name || t('fn.new')} · {t('app.name')}</title></svelte:head>
 
-<DptDatalist />
-
 <div class="stack">
   <a href="/templates/{gid}">← {g?.name ?? t('templates.back')}</a>
   <div class="row">
@@ -347,10 +344,10 @@
                     {t('fn.description')}
                     <input bind:value={o.description} maxlength="80" required />
                   </label>
-                  <label>
-                    {t('fn.dpt')}
-                    <DptInput bind:value={o.dpt} disabled={!editable} />
-                  </label>
+                  <div class="field">
+                    <span class="flabel" id="dpt-l-{o.key}">{t('fn.dpt')}</span>
+                    <DptSelect bind:value={o.dpt} disabled={!editable} />
+                  </div>
                   <label>
                     {t('fn.note')}
                     <input bind:value={o.note} maxlength="200" />
@@ -484,6 +481,13 @@
     gap: 0.35rem;
     flex: 3 1 16rem;
   }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+  .flabel,
   .label {
     font-weight: 500;
     font-size: 0.9rem;

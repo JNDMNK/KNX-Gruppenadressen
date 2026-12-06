@@ -2,6 +2,45 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.5] – 2026-12-06
+
+Projekte, Planung und automatische Generierung der Gruppenadressen; DPT-Auswahlliste aus den KNX-Stammdaten.
+
+### Neu
+
+- **Projekte:**
+  - anlegen mit Name, Kunde, Notizen, Richtlinie (Firmenvorlagen vorausgewählt)
+  - kopieren inklusive aller Positionen und Adressen, umbenennen, archivieren, löschen
+  - Freigabe für die eigene Firma: lesen oder bearbeiten
+- **Gebäudestruktur:** Geschosse und Räume mit Kürzel und Mittelgruppe.
+- **Planungsansicht:**
+  - Positionen mit Funktion, Anzahl und Beschriftungen, automatische Nummerierung
+  - Zuordnung zu Geschoss/Raum, Mittelgruppe bei „frei wählbar“
+  - Sortieren per Drag & Drop oder Pfeiltasten, Duplizieren, Strg+Enter zum Hinzufügen
+  - Am PC zweispaltig (Positionen links, Adressen rechts), auf dem Handy mit Tabs
+- **Generierung:**
+  - Adressen fortlaufend pro HG/MG, Reserven je Instanz und am Blockende
+  - Namensmuster mit allen Platzhaltern
+  - Konflikte: doppelte Adressen, Überlauf, fehlendes Geschoss/Raum
+- **Adressvorschau** als Baum (HG → MG → UG) und Tabelle, mit Suche und Reserven-Filter.
+- **Nachbearbeitung:**
+  - umbenennen, verschieben, löschen/wiederherstellen, DPT ändern, freie Adressen
+  - Manuelle Änderungen bleiben bei Neuberechnung erhalten; verwaiste Änderungen werden angezeigt
+  - „Adressen fixieren“ schreibt alle aktuellen Adressen fest
+  - Namen der Mittelgruppen überschreibbar, erste Untergruppe einstellbar
+- **Rückgängig/Wiederholen** mit Strg+Z / Strg+Umschalt+Z.
+- **Speichern:** automatisch, mit Revisionsprüfung gegen paralleles Überschreiben.
+- **Vorlagenkopie in Positionen:** Positionen speichern eine Kopie ihrer Funktionsvorlage. „Vorlage aktualisieren“ übernimmt Änderungen aus der Richtlinie.
+- **Datenpunkttypen:**
+  - Auswahlliste mit Suche (Nummer, Name, Einheit, KNX-Name), gruppiert nach Haupttyp, per Tastatur bedienbar, auf dem Handy als Vollbild-Liste
+  - Datenbasis: alle 337 Subtypen und 58 Haupttypen der KNX-Stammdaten, ergänzt um neuere Typen aus xknx 4.1.1, mit deutschen Bezeichnungen
+  - Generator unter `scripts/dpt/`
+- Tests für Generierung, Projektrechte und Mandantentrennung (private Projekte, Freigaben, Firmenwechsel).
+
+### Geändert
+
+- Navigation: „Projekte“ ersetzt „Start“; die Startseite führt zur Projektliste.
+
 ## [0.0.4] – 2026-12-06
 
 Vorlagen: Richtlinien und Funktionsvorlagen, JSON-Export/-Import.

@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.4:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“ sowie Vorlagen (Richtlinien und Funktionsvorlagen) mit JSON-Export/-Import. Projektplanung, CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.5:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Planung und automatischer Adressvergabe. CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -99,13 +99,25 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Funktionsvorlage** (z. B. „Licht dimmbar“):
   - Name, Kürzel, Farbe, Symbol
   - Hauptgruppe; Mittelgruppe fest, pro Geschoss, pro Raum oder frei wählbar
-  - Objekte mit Suffix, Beschreibung, Datenpunkttyp (Eingabe `1.001` wird zu `DPST-1-1`), optionalen Flags K/L/S/Ü/A und Hinweis
+  - Objekte mit Suffix, Beschreibung, Datenpunkttyp (Auswahlliste mit Suche über alle 337 Subtypen der KNX-Stammdaten, deutsche Bezeichnungen), optionalen Flags K/L/S/Ü/A und Hinweis
   - Reserve je Instanz und am Blockende
   - Namensmuster mit den Platzhaltern `{name}` `{suffix}` `{nr}` `{raum}` `{geschoss}` `{gewerk}` `{kuerzel}` und Live-Vorschau
 - **Persönliche und Firmenvorlagen:** Firmenvorlagen sehen alle Mitglieder, ändern dürfen sie nur Firmen-Admins. Mitglieder können sie als persönliche Kopie übernehmen. Mit der Firmeneinstellung „Nur Firmenvorlagen erlauben“ sind persönliche Vorlagen in Projekten gesperrt.
 - **Kopieren, Duplizieren, Sortieren:** Richtlinien kopieren (persönlich oder in die Firma), Funktionsvorlagen duplizieren und per Ziehen oder Pfeiltasten sortieren.
 - **Export/Import:** Richtlinien und einzelne Funktionsvorlagen als JSON-Datei mit `schemaVersion`. Beim Import gibt es eine Vorschau und bei Namenskonflikten die Wahl zwischen _Als Kopie anlegen_, _Überschreiben_ und _Überspringen_.
 - Der Button **Beispielrichtlinie anlegen** erzeugt eine fertige Richtlinie (Licht, Jalousie, Heizung, Steckdosen) als Ausgangspunkt.
+
+## Projekte und Planung
+
+- **Projekt** mit Name, Kunde, Notizen und Richtlinie. Firmenvorlagen sind beim Anlegen vorausgewählt. Projekte lassen sich kopieren (vollständig), umbenennen, archivieren und löschen.
+- **Freigabe:** Projekte sind privat. Der Eigentümer kann sie für seine Firma freigeben, zum Lesen oder zum Bearbeiten. Verwalten (Freigabe, Archiv, Löschen) darf nur der Eigentümer. Verlässt er die Firma, endet die Freigabe.
+- **Gebäude:** Geschosse und Räume mit Kürzel und Mittelgruppe für Funktionen mit „pro Geschoss“ bzw. „pro Raum“.
+- **Positionen:** Funktion, Anzahl und Beschriftungen (eine pro Zeile), z. B. „Licht dimmbar“, Anzahl 3: „Licht Wohnen“, „Licht Essen“, „Licht Küche“. Bei einer Beschriftung und Anzahl > 1 wird nummeriert. Strg+Enter fügt hinzu. Sortieren per Ziehen oder Pfeiltasten.
+- **Adressvergabe:** fortlaufend pro Hauptgruppe/Mittelgruppe ab der ersten Untergruppe (Standard 1). Reserven werden freigehalten, Konflikte (doppelte Adressen, Überlauf, fehlendes Geschoss/Raum) angezeigt.
+- **Vorschau** als Baum (HG → MG → UG) oder Tabelle mit Suche.
+- **Nachbearbeitung:** Adressen umbenennen, verschieben, löschen, DPT ändern, freie Adressen hinzufügen. Manuelle Änderungen hängen an der jeweiligen Adresse und bleiben bei jeder Neuberechnung erhalten. Mit **Adressen fixieren** werden alle aktuellen Adressen festgeschrieben, z. B. nach dem Import in die ETS.
+- **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.
+- Positionen enthalten eine Kopie ihrer Funktionsvorlage. Spätere Änderungen an der Richtlinie wirken erst nach **Vorlage aktualisieren** an der Position.
 
 ---
 

@@ -1,125 +1,126 @@
+import { DPT_MAIN_DATA, DPT_SUB_DATA } from './dpt-data.js';
+
 /**
- * Häufig verwendete KNX-Datenpunkttypen im ETS-Format (DPST-Haupttyp-Untertyp).
- * Die Liste dient der Auswahl mit Suche; andere gültige Werte im Format
- * DPST-x-y bzw. DPT-x sind ebenfalls erlaubt.
+ * KNX-Datenpunkttypen im ETS-Format: `DPST-<Haupttyp>-<Subtyp>` bzw. `DPT-<Haupttyp>`.
+ * Die Liste stammt aus den KNX-Stammdaten (siehe dpt-data.ts).
  */
 export interface DptInfo {
+  /** ETS-ID, z. B. "DPST-1-1" oder "DPT-9" */
   id: string;
+  /** Kurzschreibweise, z. B. "1.001" oder "9.xxx" */
+  number: string;
+  main: number;
+  /** null bei reinem Haupttyp */
+  sub: number | null;
+  /** Deutsche Bezeichnung, z. B. "Schalten" */
   name: string;
-  /** Größe des Datenpunkts, z. B. "1 Bit" */
+  /** KNX-Name, z. B. "DPT_Switch" */
+  knxName: string;
+  /** Größe, z. B. "1 Bit" */
   size: string;
+  unit: string;
 }
 
-const d = (id: string, name: string, size: string): DptInfo => ({ id, name, size });
+export interface DptGroup {
+  main: number;
+  name: string;
+  size: string;
+  items: DptInfo[];
+}
 
-export const DPT_LIST: readonly DptInfo[] = [
-  d('DPST-1-1', 'Schalten (Ein/Aus)', '1 Bit'),
-  d('DPST-1-2', 'Boolesch', '1 Bit'),
-  d('DPST-1-3', 'Freigeben', '1 Bit'),
-  d('DPST-1-5', 'Alarm', '1 Bit'),
-  d('DPST-1-6', 'Binärwert', '1 Bit'),
-  d('DPST-1-7', 'Schritt (Lamellen/Stopp)', '1 Bit'),
-  d('DPST-1-8', 'Auf/Ab', '1 Bit'),
-  d('DPST-1-9', 'Öffnen/Schließen', '1 Bit'),
-  d('DPST-1-10', 'Start/Stopp', '1 Bit'),
-  d('DPST-1-11', 'Zustand', '1 Bit'),
-  d('DPST-1-17', 'Trigger', '1 Bit'),
-  d('DPST-1-18', 'Belegung (Präsenz)', '1 Bit'),
-  d('DPST-1-19', 'Fenster/Tür', '1 Bit'),
-  d('DPST-1-21', 'Logische Funktion (ODER/UND)', '1 Bit'),
-  d('DPST-1-22', 'Szene A/B', '1 Bit'),
-  d('DPST-1-23', 'Jalousie-Modus', '1 Bit'),
-  d('DPST-1-24', 'Tag/Nacht', '1 Bit'),
-  d('DPST-1-100', 'Heizen/Kühlen', '1 Bit'),
-  d('DPST-2-1', 'Schalten mit Zwangsführung', '2 Bit'),
-  d('DPST-2-2', 'Boolesch mit Zwangsführung', '2 Bit'),
-  d('DPST-2-8', 'Auf/Ab mit Zwangsführung', '2 Bit'),
-  d('DPST-3-7', 'Dimmen (relativ)', '4 Bit'),
-  d('DPST-3-8', 'Jalousie (relativ)', '4 Bit'),
-  d('DPST-5-1', 'Prozent (0…100 %)', '1 Byte'),
-  d('DPST-5-3', 'Winkel (0…360°)', '1 Byte'),
-  d('DPST-5-4', 'Prozent (0…255 %)', '1 Byte'),
-  d('DPST-5-5', 'Verhältnis (0…255)', '1 Byte'),
-  d('DPST-5-6', 'Tarif (0…254)', '1 Byte'),
-  d('DPST-5-10', 'Zählimpulse (0…255)', '1 Byte'),
-  d('DPST-6-1', 'Prozent (−128…127 %)', '1 Byte'),
-  d('DPST-6-10', 'Zählimpulse (−128…127)', '1 Byte'),
-  d('DPST-7-1', 'Zählimpulse (16 Bit)', '2 Byte'),
-  d('DPST-7-2', 'Zeitdauer (ms)', '2 Byte'),
-  d('DPST-7-5', 'Zeitdauer (s)', '2 Byte'),
-  d('DPST-7-6', 'Zeitdauer (min)', '2 Byte'),
-  d('DPST-7-7', 'Zeitdauer (h)', '2 Byte'),
-  d('DPST-7-12', 'Strom (mA)', '2 Byte'),
-  d('DPST-7-13', 'Helligkeit (lux)', '2 Byte'),
-  d('DPST-7-600', 'Farbtemperatur (K)', '2 Byte'),
-  d('DPST-8-1', 'Zählimpulse (16 Bit, vorzeichenbehaftet)', '2 Byte'),
-  d('DPST-8-10', 'Prozent (16 Bit, vorzeichenbehaftet)', '2 Byte'),
-  d('DPST-9-1', 'Temperatur (°C)', '2 Byte'),
-  d('DPST-9-2', 'Temperaturdifferenz (K)', '2 Byte'),
-  d('DPST-9-3', 'Kelvin pro Stunde (K/h)', '2 Byte'),
-  d('DPST-9-4', 'Helligkeit (lux)', '2 Byte'),
-  d('DPST-9-5', 'Windgeschwindigkeit (m/s)', '2 Byte'),
-  d('DPST-9-6', 'Luftdruck (Pa)', '2 Byte'),
-  d('DPST-9-7', 'Luftfeuchte (%)', '2 Byte'),
-  d('DPST-9-8', 'Luftqualität (ppm)', '2 Byte'),
-  d('DPST-9-10', 'Zeit (s)', '2 Byte'),
-  d('DPST-9-20', 'Spannung (mV)', '2 Byte'),
-  d('DPST-9-21', 'Strom (mA)', '2 Byte'),
-  d('DPST-9-24', 'Leistung (kW)', '2 Byte'),
-  d('DPST-9-28', 'Windgeschwindigkeit (km/h)', '2 Byte'),
-  d('DPST-9-29', 'Absolute Feuchte (g/m³)', '2 Byte'),
-  d('DPST-10-1', 'Uhrzeit', '3 Byte'),
-  d('DPST-11-1', 'Datum', '3 Byte'),
-  d('DPST-12-1', 'Zählimpulse (32 Bit)', '4 Byte'),
-  d('DPST-13-1', 'Zählimpulse (32 Bit, vorzeichenbehaftet)', '4 Byte'),
-  d('DPST-13-10', 'Wirkenergie (Wh)', '4 Byte'),
-  d('DPST-13-13', 'Wirkenergie (kWh)', '4 Byte'),
-  d('DPST-14-19', 'Strom (A)', '4 Byte'),
-  d('DPST-14-27', 'Spannung (V)', '4 Byte'),
-  d('DPST-14-33', 'Frequenz (Hz)', '4 Byte'),
-  d('DPST-14-56', 'Leistung (W)', '4 Byte'),
-  d('DPST-14-68', 'Temperatur (°C, 4 Byte)', '4 Byte'),
-  d('DPST-14-76', 'Volumen (m³)', '4 Byte'),
-  d('DPST-14-77', 'Volumenstrom (m³/s)', '4 Byte'),
-  d('DPST-16-0', 'Zeichen (ASCII)', '14 Byte'),
-  d('DPST-16-1', 'Zeichen (ISO 8859-1)', '14 Byte'),
-  d('DPST-17-1', 'Szenennummer', '1 Byte'),
-  d('DPST-18-1', 'Szenensteuerung', '1 Byte'),
-  d('DPST-19-1', 'Datum und Uhrzeit', '8 Byte'),
-  d('DPST-20-102', 'HVAC-Betriebsart', '1 Byte'),
-  d('DPST-20-105', 'HVAC-Reglermodus', '1 Byte'),
-  d('DPST-232-600', 'RGB-Farbe', '3 Byte'),
-  d('DPST-251-600', 'RGBW-Farbe', '6 Byte'),
-];
+function sizeLabel(bits: number): string {
+  if (bits === 0) return 'variabel';
+  if (bits < 8) return `${bits} Bit`;
+  return `${bits / 8} Byte`;
+}
 
-const byId = new Map(DPT_LIST.map((x) => [x.id, x]));
+const pad = (n: number) => String(n).padStart(3, '0');
+const mainSize = new Map(DPT_MAIN_DATA.map(([n, bits]) => [n, sizeLabel(bits)]));
 
-/** Gültiges DPT-Format: leer, DPT-x oder DPST-x-y */
+/** Alle Haupttypen (als allgemeiner Typ `DPT-x` wählbar) */
+export const DPT_MAIN_LIST: readonly DptInfo[] = DPT_MAIN_DATA.map(([main, bits, name]) => ({
+  id: `DPT-${main}`,
+  number: `${main}.xxx`,
+  main,
+  sub: null,
+  name,
+  knxName: `${main}.xxx`,
+  size: sizeLabel(bits),
+  unit: '',
+}));
+
+/** Alle Subtypen */
+export const DPT_LIST: readonly DptInfo[] = DPT_SUB_DATA.map(
+  ([main, sub, knxName, name, unit]) => ({
+    id: `DPST-${main}-${sub}`,
+    number: `${main}.${pad(sub)}`,
+    main,
+    sub,
+    name,
+    knxName,
+    size: mainSize.get(main) ?? '',
+    unit,
+  }),
+);
+
+/** Nach Haupttyp gruppiert, für Auswahllisten */
+export const DPT_GROUPS: readonly DptGroup[] = DPT_MAIN_DATA.map(([main, bits, name]) => ({
+  main,
+  name,
+  size: sizeLabel(bits),
+  items: DPT_LIST.filter((d) => d.main === main),
+}));
+
+const byId = new Map<string, DptInfo>([...DPT_MAIN_LIST, ...DPT_LIST].map((d) => [d.id, d]));
+
 export const DPT_PATTERN = /^(DPST-\d{1,3}-\d{1,5}|DPT-\d{1,3})?$/;
 
 export function findDpt(id: string | null | undefined): DptInfo | undefined {
   return id ? byId.get(id) : undefined;
 }
 
+/** Anzeige wie in der ETS: "1.001 Schalten" */
+export function dptLabel(id: string | null | undefined): string {
+  const d = findDpt(id);
+  if (d) return `${d.number} ${d.name}`;
+  return id ?? '';
+}
+
 /** Normalisiert Eingaben wie "1.001", "1.1", "DPT 1.001" oder "dpst-1-1" zu "DPST-1-1". */
 export function normalizeDpt(input: string | null | undefined): string {
   const raw = (input ?? '').trim();
   if (!raw) return '';
-  const m = raw.match(/^(?:DPST|DPT)?[\s-]*(\d{1,3})(?:[.\-\s]+(\d{1,5}))?$/i);
+  const m = raw.match(/^(?:DPST|DPT)?[\s-]*(\d{1,3})(?:[.\-\s]+(\d{1,5}|x{3}))?$/i);
   if (!m) return raw.toUpperCase();
   const main = Number(m[1]);
-  return m[2] !== undefined ? `DPST-${main}-${Number(m[2])}` : `DPT-${main}`;
+  return m[2] !== undefined && !/^x+$/i.test(m[2]) ? `DPST-${main}-${Number(m[2])}` : `DPT-${main}`;
 }
 
-/** Sucht in ID und Bezeichnung (z. B. "temp", "9-1", "9.001", "dimm"). */
-export function searchDpts(query: string): DptInfo[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return [...DPT_LIST];
-  const norm = normalizeDpt(q).toLowerCase();
-  return DPT_LIST.filter(
-    (x) =>
-      x.id.toLowerCase().includes(q) ||
-      x.id.toLowerCase() === norm ||
-      x.name.toLowerCase().includes(q),
-  );
+function fold(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss');
+}
+
+/**
+ * Sucht in Nummer, ID, deutscher Bezeichnung, KNX-Name und Einheit
+ * (z. B. "temp", "9.001", "9-1", "dimm", "kwh"). Alle Wörter müssen vorkommen.
+ */
+export function searchDpts(query: string, includeMain = false): DptInfo[] {
+  const list = includeMain ? [...DPT_MAIN_LIST, ...DPT_LIST] : [...DPT_LIST];
+  const q = query.trim();
+  if (!q) return list;
+  const norm = normalizeDpt(q);
+  const exact = byId.get(norm);
+  const words = fold(q).split(/\s+/).filter(Boolean);
+  const hits = list.filter((d) => {
+    const hay = fold(`${d.number} ${d.id} ${d.name} ${d.knxName} ${d.unit}`);
+    return words.every((w) => hay.includes(w));
+  });
+  if (exact && !hits.includes(exact)) hits.unshift(exact);
+  // Treffer in der Nummer zuerst
+  return hits.sort((a, b) => Number(!a.number.startsWith(q)) - Number(!b.number.startsWith(q)));
 }

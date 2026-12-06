@@ -1,0 +1,127 @@
+import { z } from 'zod';
+import {
+  ADDRESS_LIMITS,
+  ADDRESS_SCHEMES,
+  dptSchema,
+  functionTemplateDataSchema,
+  mainGroupSchema,
+} from './templates.js';
+
+export const PROJECT_SHARING = ['private', 'company_read', 'company_write'] as const;
+export type ProjectSharing = (typeof PROJECT_SHARING)[number];
+
+export const MAX_POSITIONS = 2000;
+export const MAX_INSTANCES = 200;
+
+const text = (max: number) => z.string().trim().max(max, { error: 'too_long' });
+const shortId = z.string().min(1).max(64);
+
+export const groupAddressSchema = z.object({
+  main: z.number().int().min(0).max(ADDRESS_LIMITS.main),
+  middle: z.number().int().min(0).max(ADDRESS_LIMITS.middle).nullable(),
+  sub: z.number().int().min(0).max(ADDRESS_LIMITS.sub2),
+});
+export type GroupAddress = z.output<typeof groupAddressSchema>;
+
+export const floorSchema = z.object({
+  id: shortId,
+  name: z.string().trim().min(1, { error: 'name_required' }).max(60, { error: 'too_long' }),
+  /** Kürzel für Platzhalter, z. B. "EG" */
+  short: text(12).default(''),
+  /** Mittelgruppe bei „pro Geschoss“ */
+  middleGroup: z.number().int().min(0).max(ADDRESS_LIMITS.middle),
+});
+export type Floor = z.output<typeof floorSchema>;
+
+export const roomSchema = z.object({
+  id: shortId,
+  floorId: shortId.nullable().default(null),
+  name: z.string().trim().min(1, { error: 'name_required' }).max(60, { error: 'too_long' }),
+  short: text(12).default(''),
+  /** Mittelgruppe bei „pro Raum“ */
+  middleGroup: z.number().int().min(0).max(ADDRESS_LIMITS.middle),
+});
+export type Room = z.output<typeof roomSchema>;
+
+/** Momentaufnahme der Funktionsvorlage in der Position (Projekt bleibt stabil, wenn sich die Vorlage ändert) */
+export const positionTemplateSchema = z.intersection(
+  functionTemplateDataSchema,
+  z.object({ sourceId: z.string().max(64).nullable().default(null) }),
+);
+
+export const positionSchema = z.object({
+  id: shortId,
+  template: positionTemplateSchema,
+  count: z.number().int().min(1).max(MAX_INSTANCES),
+  labels: z.array(text(80)).max(MAX_INSTANCES).default([]),
+  floorId: shortId.nullable().default(null),
+  roomId: shortId.nullable().default(null),
+  /** Mittelgruppe bei „frei wählbar“ */
+  middleGroup: z.number().int().min(0).max(ADDRESS_LIMITS.middle).nullable().default(null),
+  note: text(500).default(''),
+});
+export type Position = z.output<typeof positionSchema>;
+export type PositionInput = z.input<typeof positionSchema>;
+
+export const addressOverrideSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  address: groupAddressSchema.optional(),
+  dpt: dptSchema.optional(),
+  deleted: z.boolean().optional(),
+});
+export type AddressOverride = z.output<typeof addressOverrideSchema>;
+
+export const freeAddressSchema = z.object({
+  id: shortId,
+  address: groupAddressSchema,
+  name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
+  dpt: dptSchema.default(''),
+  description: text(200).default(''),
+});
+export type FreeAddress = z.output<typeof freeAddressSchema>;
+
+export const planSchema = z.object({
+  addressScheme: z.enum(ADDRESS_SCHEMES).default('three_level'),
+  mainGroups: z.array(mainGroupSchema).max(32).default([]),
+  /** Erste Untergruppe in jedem Block (meist 1) */
+  firstSub: z.number().int().min(0).max(255).default(1),
+  /** Eigene Namen für Haupt-/Mittelgruppen, Schlüssel "1" bzw. "1/2" */
+  groupNames: z.record(z.string().max(8), text(80)).default({}),
+  floors: z.array(floorSchema).max(100).default([]),
+  rooms: z.array(roomSchema).max(1000).default([]),
+  positions: z.array(positionSchema).max(MAX_POSITIONS).default([]),
+  overrides: z.record(z.string().max(160), addressOverrideSchema).default({}),
+  freeAddresses: z.array(freeAddressSchema).max(5000).default([]),
+});
+export type Plan = z.output<typeof planSchema>;
+export type PlanInput = z.input<typeof planSchema>;
+
+export const createProjectSchema = z.object({
+  name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
+  customer: text(120).default(''),
+  notes: text(5000).default(''),
+  guidelineId: z.string().min(1).max(64).nullable().default(null),
+});
+
+export const updateProjectSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: 'name_required' })
+    .max(120, { error: 'too_long' })
+    .optional(),
+  customer: text(120).optional(),
+  notes: text(5000).optional(),
+  sharing: z.enum(PROJECT_SHARING).optional(),
+  archived: z.boolean().optional(),
+  guidelineId: z.string().min(1).max(64).nullable().optional(),
+});
+
+export const copyProjectSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+});
+
+export const savePlanSchema = z.object({
+  revision: z.number().int().min(0),
+  plan: planSchema,
+});

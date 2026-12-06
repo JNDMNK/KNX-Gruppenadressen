@@ -11,7 +11,7 @@
   let { children }: { children: Snippet } = $props();
 
   const nav = $derived([
-    { href: '/', label: 'nav.home', icon: 'home' },
+    { href: '/projects', label: 'nav.projects', icon: 'folder' },
     { href: '/templates', label: 'nav.templates', icon: 'layers' },
     ...(session.user?.companyRole === 'admin'
       ? [{ href: '/company', label: 'nav.company', icon: 'building' }]

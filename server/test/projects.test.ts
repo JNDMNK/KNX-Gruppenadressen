@@ -1,0 +1,228 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { exampleGuideline, generatePlan, planSchema, type Plan } from '@ga-planer/shared';
+import {
+  acceptInvite,
+  createCompanyFixture,
+  createTestApp,
+  setupAdmin,
+  TestClient,
+  type CompanyFixture,
+  type TestApp,
+} from './helpers.js';
+
+let t: TestApp;
+let superadmin: TestClient;
+let a: CompanyFixture;
+let b: CompanyFixture;
+let solo: TestClient;
+
+beforeEach(async () => {
+  t = await createTestApp();
+  superadmin = await setupAdmin(t.app);
+  a = await createCompanyFixture(t.app, superadmin, 'Firma A');
+  b = await createCompanyFixture(t.app, superadmin, 'Firma B');
+  const inv = (
+    await superadmin.post('/api/admin/invitations', { email: 'solo@example.test' })
+  ).json();
+  solo = await acceptInvite(t.app, inv.link, 'Solo');
+});
+afterEach(async () => {
+  await t.close();
+});
+
+async function createProject(c: TestClient, body: Record<string, unknown> = {}) {
+  const res = await c.post('/api/projects', {
+    name: 'EFH Muster',
+    customer: 'Familie Muster',
+    ...body,
+  });
+  expect(res.statusCode, res.body).toBe(201);
+  return res.json();
+}
+
+function samplePlan(base: Plan): Plan {
+  const ex = exampleGuideline();
+  const fn = ex.functions.find((f) => f.name === 'Licht dimmbar')!;
+  return planSchema.parse({
+    ...base,
+    floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
+    positions: [
+      {
+        id: 'p1',
+        template: { ...fn, sourceId: null },
+        count: 3,
+        labels: ['Licht Wohnen', 'Licht Essen', 'Licht Küche'],
+        floorId: 'eg',
+      },
+    ],
+  });
+}
+
+describe('Projekte', () => {
+  it('anlegen mit Richtlinie, Plan speichern, Revision und Konflikt', async () => {
+    const g = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
+    const p = await createProject(a.member, { guidelineId: g.id });
+    expect(p).toMatchObject({
+      access: 'owner',
+      sharing: 'private',
+      guidelineName: 'Beispielrichtlinie',
+      revision: 0,
+    });
+    expect(p.plan.mainGroups).toHaveLength(4);
+
+    const fns = (await a.member.get(`/api/projects/${p.id}/functions`)).json();
+    expect(fns.functions).toHaveLength(5);
+
+    const plan = samplePlan(p.plan);
+    const saved = await a.member.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 0,
+      plan,
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json()).toMatchObject({ revision: 1, addressCount: 18 });
+    expect(generatePlan(plan).addresses).toHaveLength(18);
+
+    const stale = await a.member.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 0,
+      plan,
+    });
+    expect(stale.statusCode).toBe(409);
+    expect(stale.json().code).toBe('plan_conflict');
+
+    const list = (await a.member.get('/api/projects')).json();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ addressCount: 18 });
+  });
+
+  it('validiert den Plan serverseitig', async () => {
+    const p = await createProject(solo);
+    const bad = await solo.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 0,
+      plan: { ...p.plan, positions: [{ id: 'x', count: 0, template: {} }] },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+
+  it('umbenennen, kopieren, archivieren, löschen', async () => {
+    const p = await createProject(solo);
+    await solo.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 0,
+      plan: samplePlan(p.plan),
+    });
+    const renamed = (
+      await solo.patch(`/api/projects/${p.id}`, { name: 'EFH Neu', notes: 'Hinweis' })
+    ).json();
+    expect(renamed).toMatchObject({ name: 'EFH Neu', notes: 'Hinweis' });
+
+    const copy = (await solo.post(`/api/projects/${p.id}/copy`)).json();
+    expect(copy.name).toBe('EFH Neu (Kopie)');
+    expect(copy.plan.positions).toHaveLength(1);
+    expect(copy.addressCount).toBe(18);
+
+    await solo.patch(`/api/projects/${p.id}`, { archived: true });
+    expect((await solo.get('/api/projects')).json().map((x: { id: string }) => x.id)).toEqual([
+      copy.id,
+    ]);
+    expect(
+      (await solo.get('/api/projects?archived=1')).json().map((x: { id: string }) => x.id),
+    ).toEqual([p.id]);
+
+    expect((await solo.delete(`/api/projects/${p.id}`)).statusCode).toBe(204);
+    expect((await solo.get(`/api/projects/${p.id}`)).statusCode).toBe(404);
+  });
+
+  it('„Nur Firmenvorlagen“ verhindert persönliche Richtlinien in Projekten', async () => {
+    const personal = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
+    await a.admin.patch('/api/company/settings', { onlyCompanyTemplates: true });
+    const res = await a.member.post('/api/projects', { name: 'X', guidelineId: personal.id });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().code).toBe('company_templates_only');
+    const company = (await a.admin.post('/api/templates/example', { scope: 'company' })).json();
+    await createProject(a.member, { guidelineId: company.id });
+  });
+
+  it('fremde Richtlinien können nicht verknüpft werden', async () => {
+    const g = (await b.member.post('/api/templates/example', { scope: 'personal' })).json();
+    const res = await a.member.post('/api/projects', { name: 'X', guidelineId: g.id });
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('Projekte: Mandantentrennung und Freigabe', () => {
+  it('private Projekte sind nur für den Eigentümer sichtbar', async () => {
+    const p = await createProject(a.member);
+    for (const c of [a.admin, b.admin, b.member, solo, superadmin]) {
+      expect((await c.get(`/api/projects/${p.id}`)).statusCode).toBe(404);
+      expect((await c.get(`/api/projects/${p.id}/functions`)).statusCode).toBe(404);
+      expect((await c.patch(`/api/projects/${p.id}`, { name: 'x' })).statusCode).toBe(404);
+      expect(
+        (await c.request('PUT', `/api/projects/${p.id}/plan`, { revision: 0, plan: p.plan }))
+          .statusCode,
+      ).toBe(404);
+      expect((await c.post(`/api/projects/${p.id}/copy`)).statusCode).toBe(404);
+      expect((await c.delete(`/api/projects/${p.id}`)).statusCode).toBe(404);
+      expect((await c.get('/api/projects')).json()).toEqual([]);
+    }
+  });
+
+  it('Freigabe „lesen“: Firmenmitglieder sehen und kopieren, ändern nicht', async () => {
+    const p = await createProject(a.member);
+    expect(
+      (await a.member.patch(`/api/projects/${p.id}`, { sharing: 'company_read' })).statusCode,
+    ).toBe(200);
+    const seen = (await a.admin.get(`/api/projects/${p.id}`)).json();
+    expect(seen).toMatchObject({ access: 'read', ownerName: 'Mitglied Firma A' });
+    expect((await a.admin.get('/api/projects')).json()).toHaveLength(1);
+    expect((await a.admin.patch(`/api/projects/${p.id}`, { name: 'x' })).statusCode).toBe(403);
+    expect(
+      (await a.admin.request('PUT', `/api/projects/${p.id}/plan`, { revision: 0, plan: p.plan }))
+        .statusCode,
+    ).toBe(403);
+    const copy = await a.admin.post(`/api/projects/${p.id}/copy`);
+    expect(copy.statusCode).toBe(201);
+    expect(copy.json().access).toBe('owner');
+    // andere Firma, Einzelnutzer und Server-Admin weiterhin ausgeschlossen
+    for (const c of [b.admin, b.member, solo, superadmin]) {
+      expect((await c.get(`/api/projects/${p.id}`)).statusCode).toBe(404);
+    }
+  });
+
+  it('Freigabe „bearbeiten“: Mitglieder speichern den Plan, Verwaltung bleibt beim Eigentümer', async () => {
+    const p = await createProject(a.admin);
+    await a.admin.patch(`/api/projects/${p.id}`, { sharing: 'company_write' });
+    const saved = await a.member.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 0,
+      plan: samplePlan(p.plan),
+    });
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect((await a.member.patch(`/api/projects/${p.id}`, { name: 'Umbenannt' })).statusCode).toBe(
+      200,
+    );
+    for (const body of [{ sharing: 'private' }, { archived: true }, { guidelineId: null }]) {
+      const r = await a.member.patch(`/api/projects/${p.id}`, body);
+      expect(r.statusCode).toBe(403);
+      expect(r.json().code).toBe('project_owner_only');
+    }
+    expect((await a.member.delete(`/api/projects/${p.id}`)).statusCode).toBe(403);
+    expect(
+      (await b.admin.request('PUT', `/api/projects/${p.id}/plan`, { revision: 1, plan: p.plan }))
+        .statusCode,
+    ).toBe(404);
+  });
+
+  it('Freigabe endet, wenn der Eigentümer die Firma verlässt', async () => {
+    const p = await createProject(a.member);
+    await a.member.patch(`/api/projects/${p.id}`, { sharing: 'company_write' });
+    expect((await a.admin.get(`/api/projects/${p.id}`)).statusCode).toBe(200);
+    await a.admin.delete(`/api/company/members/${a.memberId}`);
+    expect((await a.admin.get(`/api/projects/${p.id}`)).statusCode).toBe(404);
+    expect((await a.member.get(`/api/projects/${p.id}`)).statusCode).toBe(200);
+  });
+
+  it('Einzelnutzer können nicht freigeben', async () => {
+    const p = await createProject(solo);
+    const r = await solo.patch(`/api/projects/${p.id}`, { sharing: 'company_read' });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().code).toBe('no_company');
+  });
+});

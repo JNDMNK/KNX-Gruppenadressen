@@ -5,6 +5,7 @@ import type {
   TemplateScope,
 } from './schemas/templates.js';
 import type { CompanyRole, SystemRole } from './roles.js';
+import type { Plan, ProjectSharing } from './schemas/projects.js';
 
 /** Fehlerantwort aller API-Routen. `code` wird im UI über i18n übersetzt. */
 export interface ApiError {
@@ -177,4 +178,47 @@ export interface ImportResult {
   guidelineId: string;
   functionId?: string;
   name: string;
+}
+
+// ---------- Projekte ----------
+
+export type ProjectAccess = 'owner' | 'write' | 'read';
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  customer: string;
+  sharing: ProjectSharing;
+  archived: boolean;
+  access: ProjectAccess;
+  ownerName: string;
+  guidelineId: string | null;
+  guidelineName: string | null;
+  addressCount: number;
+  updatedAt: number;
+  createdAt: number;
+}
+
+export interface ProjectDetail extends ProjectSummary {
+  notes: string;
+  plan: Plan;
+  revision: number;
+  /** Darf das Projekt für die Firma freigegeben werden? (Eigentümer in einer Firma) */
+  canShare: boolean;
+}
+
+export interface ProjectFunctions {
+  guideline: {
+    id: string;
+    name: string;
+    addressScheme: AddressScheme;
+    scope: TemplateScope;
+  } | null;
+  functions: FunctionTemplateView[];
+}
+
+export interface PlanSaved {
+  revision: number;
+  addressCount: number;
+  updatedAt: number;
 }

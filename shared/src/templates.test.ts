@@ -113,3 +113,36 @@ describe('Export-Format', () => {
     expect(templateExportSchema.safeParse({ foo: 1 }).success).toBe(false);
   });
 });
+
+describe('DPT-Stammdaten', () => {
+  it('enthält die Stammdaten mit deutschen Namen', async () => {
+    const { DPT_LIST, DPT_GROUPS, findDpt, dptLabel } = await import('./dpt.js');
+    expect(DPT_LIST.length).toBeGreaterThan(330);
+    expect(new Set(DPT_LIST.map((d) => d.id)).size).toBe(DPT_LIST.length);
+    expect(findDpt('DPST-1-1')).toMatchObject({
+      number: '1.001',
+      name: 'Schalten',
+      knxName: 'DPT_Switch',
+      size: '1 Bit',
+    });
+    expect(findDpt('DPST-9-1')).toMatchObject({ unit: '°C', size: '2 Byte' });
+    expect(findDpt('DPST-13-13')?.name).toBe('Wirkenergie (kWh)');
+    expect(findDpt('DPT-5')).toMatchObject({ number: '5.xxx', sub: null });
+    expect(dptLabel('DPST-3-7')).toBe('3.007 Dimmen (relativ)');
+    expect(DPT_GROUPS.every((g) => g.items.every((d) => d.main === g.main))).toBe(true);
+  });
+
+  it('sucht nach Nummer, Name, Einheit und KNX-Name', async () => {
+    const { searchDpts } = await import('./dpt.js');
+    expect(searchDpts('1.001')[0]?.id).toBe('DPST-1-1');
+    expect(searchDpts('kwh').map((d) => d.id)).toContain('DPST-13-13');
+    expect(searchDpts('DPT_Scaling').map((d) => d.id)).toEqual(['DPST-5-1']);
+    expect(searchDpts('temperatur °C').map((d) => d.id)).toContain('DPST-9-1');
+    expect(searchDpts('schliessen').map((d) => d.id)).toContain('DPST-1-9');
+    expect(searchDpts('9.xxx', true)[0]?.id).toBe('DPT-9');
+  });
+
+  it('normalisiert 9.xxx zum Haupttyp', () => {
+    expect(normalizeDpt('9.xxx')).toBe('DPT-9');
+  });
+});

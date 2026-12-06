@@ -7,3 +7,5 @@ export * from './dpt.js';
 export * from './naming.js';
 export * from './templates-export.js';
 export * from './example-guideline.js';
+export * from './schemas/projects.js';
+export * from './planning.js';

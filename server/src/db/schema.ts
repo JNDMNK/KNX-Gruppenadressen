@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { TemplateObject } from '@ga-planer/shared';
+import type { PlanInput, TemplateObject } from '@ga-planer/shared';
 
 /**
  * Hinweis zur Portierbarkeit (PostgreSQL): IDs sind Text-UUIDs, Zeitstempel sind
@@ -180,6 +180,34 @@ export const functionTemplates = sqliteTable(
   (t) => [index('function_templates_guideline_idx').on(t.guidelineId, t.sortOrder)],
 );
 
+export const projects = sqliteTable(
+  'projects',
+  {
+    id: text('id').primaryKey(),
+    ownerUserId: text('owner_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Richtlinie, aus der neue Positionen gewählt werden (Positionen enthalten eine Kopie der Vorlage) */
+    guidelineId: text('guideline_id').references(() => guidelines.id, { onDelete: 'set null' }),
+    name: text('name').notNull(),
+    customer: text('customer').notNull().default(''),
+    notes: text('notes').notNull().default(''),
+    sharing: text('sharing', { enum: ['private', 'company_read', 'company_write'] })
+      .notNull()
+      .default('private'),
+    archived: integer('archived', { mode: 'boolean' }).notNull().default(false),
+    /** Planungsdokument (Gebäude, Positionen, manuelle Änderungen) als JSON */
+    plan: text('plan', { mode: 'json' }).$type<PlanInput>().notNull(),
+    /** Wird bei jedem Speichern erhöht (Schutz vor parallelem Überschreiben) */
+    revision: integer('revision').notNull().default(0),
+    addressCount: integer('address_count').notNull().default(0),
+    updatedByUserId: text('updated_by_user_id'),
+    createdAt: integer('created_at').notNull().default(now),
+    updatedAt: integer('updated_at').notNull().default(now),
+  },
+  (t) => [index('projects_owner_idx').on(t.ownerUserId)],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -193,3 +221,4 @@ export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type Guideline = typeof guidelines.$inferSelect;
 export type FunctionTemplate = typeof functionTemplates.$inferSelect;
+export type Project = typeof projects.$inferSelect;
