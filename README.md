@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.30:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste und Verteiler-Etiketten, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.31:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste und Verteiler-Etiketten, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -122,7 +122,8 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
   - Namensmuster mit den Platzhaltern `{name}` `{suffix}` `{nr}` `{raum}` `{geschoss}` `{gewerk}` `{kuerzel}` `{beschreibung}` (Objektbeschreibung, z. B. „Schalten“) und Live-Vorschau
 - **Persönliche und Firmenvorlagen:** Firmenvorlagen sehen alle Mitglieder, ändern dürfen sie nur Firmen-Admins. Mitglieder können sie als persönliche Kopie übernehmen. Mit der Firmeneinstellung „Nur Firmenvorlagen erlauben“ sind persönliche Vorlagen in Projekten gesperrt.
 - **Kopieren, Duplizieren, Sortieren:** Richtlinien kopieren (persönlich oder in die Firma), Funktionsvorlagen duplizieren und per Ziehen oder Pfeiltasten sortieren.
-- **Export/Import:** Richtlinien und einzelne Funktionsvorlagen als JSON-Datei mit `schemaVersion`. Beim Import gibt es eine Vorschau und bei Namenskonflikten die Wahl zwischen _Als Kopie anlegen_, _Überschreiben_ und _Überspringen_.
+- **Raumvorlagen:** Raumtypen mit ihren Funktionen (Anzahl, optionale Beschriftungen) je Richtlinie. Sie verweisen über den Namen auf die Funktionsvorlagen und lassen sich im Raum-Konfigurator auf Räume anwenden, beim Anlegen eines Raums wählen oder aus einem fertigen Raum speichern. API: `PUT /api/templates/guidelines/:id/room-templates`.
+- **Export/Import:** Richtlinien (inklusive Raumvorlagen) und einzelne Funktionsvorlagen als JSON-Datei mit `schemaVersion`. Beim Import gibt es eine Vorschau und bei Namenskonflikten die Wahl zwischen _Als Kopie anlegen_, _Überschreiben_ und _Überspringen_.
 - Der Button **Beispielrichtlinie anlegen** erzeugt eine fertige Richtlinie (Licht, Jalousie, Heizung, Steckdosen) als Ausgangspunkt.
 
 ## Projekte und Planung

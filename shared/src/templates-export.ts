@@ -3,7 +3,9 @@ import {
   functionTemplateDataSchema,
   guidelineBaseSchema,
   MAX_FUNCTIONS_PER_GUIDELINE,
+  roomTemplatesSchema,
   TEMPLATE_SCOPES,
+  type RoomTemplate,
   type FunctionTemplateData,
   type MainGroup,
   type AddressScheme,
@@ -28,6 +30,7 @@ export const guidelineExportSchema = metaSchema.extend({
   format: z.literal(GUIDELINE_EXPORT_FORMAT),
   guideline: guidelineBaseSchema.extend({
     functions: z.array(functionTemplateDataSchema).max(MAX_FUNCTIONS_PER_GUIDELINE),
+    roomTemplates: roomTemplatesSchema,
   }),
 });
 
@@ -63,6 +66,8 @@ export interface GuidelineExportData {
   addressScheme: AddressScheme;
   mainGroups: MainGroup[];
   functions: FunctionTemplateData[];
+  /** Raumvorlagen (ältere Exporte haben keine) */
+  roomTemplates?: RoomTemplate[];
 }
 
 export function buildGuidelineExport(g: GuidelineExportData, appVersion: string): GuidelineExport {
@@ -71,7 +76,7 @@ export function buildGuidelineExport(g: GuidelineExportData, appVersion: string)
     schemaVersion: TEMPLATE_EXPORT_SCHEMA_VERSION,
     appVersion,
     exportedAt: new Date().toISOString(),
-    guideline: g,
+    guideline: { ...g, roomTemplates: g.roomTemplates ?? [] },
   };
 }
 

@@ -23,7 +23,13 @@
 
   const id = $derived(page.params.id ?? '');
   let editor = $state<PlanEditor | null>(null);
-  let fns = $state<ProjectFunctions>({ guideline: null, functions: [] });
+  const NO_FNS: ProjectFunctions = {
+    guideline: null,
+    functions: [],
+    roomTemplates: [],
+    guidelineEditable: false,
+  };
+  let fns = $state<ProjectFunctions>(NO_FNS);
   let error = $state('');
   let tab = $state<Tab>('rooms');
   let csvDialog = $state<'export' | 'import' | null>(null);
@@ -43,7 +49,7 @@
     try {
       fns = await apiGet<ProjectFunctions>(`/api/projects/${id}/functions`);
     } catch {
-      fns = { guideline: null, functions: [] };
+      fns = NO_FNS;
     }
   }
 
@@ -292,7 +298,14 @@
               >
             </div>
           {/if}
-          <RoomConfigurator {editor} functions={fns.functions} />
+          <RoomConfigurator
+            {editor}
+            functions={fns.functions}
+            roomTemplates={fns.roomTemplates}
+            guidelineId={fns.guideline?.id ?? null}
+            guidelineEditable={fns.guidelineEditable}
+            onroomtemplates={(list) => (fns.roomTemplates = list)}
+          />
         {:else if leftTab === 'building'}
           <section class="card"><BuildingEditor {editor} /></section>
         {:else if leftTab === 'devices'}

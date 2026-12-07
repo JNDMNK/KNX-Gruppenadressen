@@ -1,0 +1,1 @@
+ALTER TABLE `guidelines` ADD `room_templates` text DEFAULT '[]' NOT NULL;

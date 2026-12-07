@@ -2,6 +2,7 @@ import type {
   AddressScheme,
   FunctionTemplateData,
   MainGroup,
+  RoomTemplate,
   TemplateScope,
 } from './schemas/templates.js';
 import type { CompanyRole, SystemRole } from './roles.js';
@@ -188,6 +189,7 @@ export interface FunctionTemplateView extends FunctionTemplateData {
 export interface GuidelineDetail extends GuidelineSummary {
   mainGroups: MainGroup[];
   functions: FunctionTemplateView[];
+  roomTemplates: RoomTemplate[];
 }
 
 export interface TemplatesOverview {
@@ -260,6 +262,10 @@ export interface ProjectFunctions {
     scope: TemplateScope;
   } | null;
   functions: FunctionTemplateView[];
+  /** Raumvorlagen der Richtlinie (nur mit vorhandenen Funktionen) */
+  roomTemplates: RoomTemplate[];
+  /** Darf der Nutzer Raumvorlagen in der Richtlinie speichern? */
+  guidelineEditable: boolean;
 }
 
 export interface PlanSaved {

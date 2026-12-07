@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
-import { normalizeReserves } from '@ga-planer/shared';
+import { cleanRoomTemplates, normalizeReserves } from '@ga-planer/shared';
 import { randomUUID } from 'node:crypto';
 import type {
   FunctionTemplateData,
@@ -169,6 +169,10 @@ export function toDetail(db: Db, user: SessionUser, g: Guideline): GuidelineDeta
     ...toSummary(db, user, g, companyOnlyTemplates(db, user), fns.length),
     mainGroups: g.mainGroups,
     functions: fns.map(rowToFunctionView),
+    roomTemplates: cleanRoomTemplates(
+      g.roomTemplates,
+      fns.map((f) => f.name),
+    ),
   };
 }
 
@@ -202,12 +206,20 @@ export function listVisibleGuidelines(db: Db, user: SessionUser): GuidelineSumma
 }
 
 export function exportData(db: Db, g: Guideline): GuidelineExportData {
-  return {
+  const data = {
     name: g.name,
     description: g.description,
     addressScheme: g.addressScheme,
     mainGroups: g.mainGroups,
     functions: functionsOf(db, g.id).map(rowToFunctionData),
+  };
+  // Nur Raumvorlagen mit vorhandenen Funktionen exportieren
+  return {
+    ...data,
+    roomTemplates: cleanRoomTemplates(
+      g.roomTemplates,
+      data.functions.map((f) => f.name),
+    ),
   };
 }
 
@@ -301,6 +313,7 @@ export function insertGuideline(
       description: data.description,
       addressScheme: data.addressScheme,
       mainGroups: ensureMainGroups(data.mainGroups, data.functions),
+      roomTemplates: data.roomTemplates ?? [],
       createdByUserId: createdBy,
       createdAt: nowMs,
       updatedAt: nowMs,
@@ -322,6 +335,7 @@ export function replaceGuidelineContent(tx: Tx, g: Guideline, data: GuidelineExp
       description: data.description,
       addressScheme: data.addressScheme,
       mainGroups: ensureMainGroups(data.mainGroups, data.functions),
+      roomTemplates: data.roomTemplates ?? [],
       updatedAt: Date.now(),
     })
     .where(eq(guidelines.id, g.id))

@@ -240,6 +240,72 @@ describe('Richtlinien und Funktionsvorlagen', () => {
   });
 });
 
+describe('Raumvorlagen', () => {
+  it('speichern, Funktion umbenennen, exportieren, im Projekt bereitstellen', async () => {
+    const g = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
+    expect(g.roomTemplates.map((r: { name: string }) => r.name)).toEqual([
+      'Wohnzimmer',
+      'Schlafzimmer',
+      'Bad',
+    ]);
+
+    const bad = await a.member.request('PUT', `/api/templates/guidelines/${g.id}/room-templates`, {
+      roomTemplates: [{ name: 'Küche', items: [{ function: 'Gibt es nicht', count: 1 }] }],
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBe('room_template_unknown_function');
+    const dup = await a.member.request('PUT', `/api/templates/guidelines/${g.id}/room-templates`, {
+      roomTemplates: [
+        { name: 'Küche', items: [{ function: 'Heizung' }] },
+        { name: 'küche', items: [{ function: 'Heizung' }] },
+      ],
+    });
+    expect(dup.statusCode).toBe(400);
+
+    const saved = await a.member.request(
+      'PUT',
+      `/api/templates/guidelines/${g.id}/room-templates`,
+      {
+        roomTemplates: [
+          { name: 'Küche', items: [{ function: 'licht schalten', count: 2, labels: ['Decke'] }] },
+        ],
+      },
+    );
+    expect(saved.statusCode, saved.body).toBe(200);
+    expect(saved.json().roomTemplates[0].items[0]).toMatchObject({ count: 2, labels: ['Decke'] });
+
+    // Umbenennen der Funktion zieht die Raumvorlage mit
+    const fn = g.functions.find((f: { name: string }) => f.name === 'Licht schalten');
+    const { id: _id, guidelineId: _g, sortOrder: _s, updatedAt: _u, ...data } = fn;
+    await a.member.request('PUT', `/api/templates/functions/${fn.id}`, {
+      ...data,
+      name: 'Licht EIN/AUS',
+    });
+    const detail = (await a.member.get(`/api/templates/guidelines/${g.id}`)).json();
+    expect(detail.roomTemplates[0].items[0].function).toBe('Licht EIN/AUS');
+
+    // Export enthält die Raumvorlagen, gelöschte Funktionen fallen heraus
+    await a.member.delete(`/api/templates/functions/${fn.id}`);
+    const exp = (await a.member.get(`/api/templates/guidelines/${g.id}/export`)).json();
+    expect(exp.guideline.roomTemplates).toEqual([]);
+
+    // Projekt erhält die Raumvorlagen seiner Richtlinie
+    const g2 = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
+    const p = (await a.member.post('/api/projects', { name: 'P', guidelineId: g2.id })).json();
+    const fns = (await a.member.get(`/api/projects/${p.id}/functions`)).json();
+    expect(fns.roomTemplates).toHaveLength(3);
+    expect(fns.guidelineEditable).toBe(true);
+
+    // Andere Firma darf nicht speichern
+    const foreign = await b.member.request(
+      'PUT',
+      `/api/templates/guidelines/${g.id}/room-templates`,
+      { roomTemplates: [] },
+    );
+    expect(foreign.statusCode).toBe(404);
+  });
+});
+
 describe('Sichtbarkeit und Rechte', () => {
   it('persönliche Vorlagen sieht nur der Eigentümer', async () => {
     const g = await createGuideline(a.member, 'Privat A');

@@ -127,5 +127,32 @@ export function exampleGuideline(): GuidelineExportData {
         namePattern: '{name}{suffix}',
       },
     ],
+    roomTemplates: [
+      {
+        name: 'Wohnzimmer',
+        items: [
+          { function: 'Licht dimmbar', count: 2, labels: ['Decke', 'Wand'] },
+          { function: 'Jalousie', count: 2, labels: [] },
+          { function: 'Heizung', count: 1, labels: [] },
+          { function: 'Steckdose geschaltet', count: 1, labels: [] },
+        ],
+      },
+      {
+        name: 'Schlafzimmer',
+        items: [
+          { function: 'Licht schalten', count: 1, labels: [] },
+          { function: 'Jalousie', count: 1, labels: [] },
+          { function: 'Heizung', count: 1, labels: [] },
+        ],
+      },
+      {
+        name: 'Bad',
+        items: [
+          { function: 'Licht dimmbar', count: 1, labels: [] },
+          { function: 'Licht schalten', count: 1, labels: ['Spiegel'] },
+          { function: 'Heizung', count: 1, labels: [] },
+        ],
+      },
+    ],
   };
 }

@@ -11,6 +11,8 @@ import {
   exampleGuidelineSchema,
   exportFileName,
   functionTemplateDataSchema,
+  renameInRoomTemplates,
+  saveRoomTemplatesSchema,
   idSchema,
   importRequestSchema,
   reorderSchema,
@@ -226,6 +228,25 @@ export default async function templateRoutes(app: FastifyInstance) {
     return toDetail(db, user, loadGuidelineForRead(db, user, id));
   });
 
+  /** Raumvorlagen der Richtlinie ersetzen */
+  app.put('/api/templates/guidelines/:id/room-templates', async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const { roomTemplates } = parse(saveRoomTemplatesSchema, req.body);
+    const g = loadGuidelineForWrite(db, user, id);
+    const names = new Set(functionNames(db, g.id).map((n) => n.toLowerCase()));
+    const unknown = roomTemplates
+      .flatMap((r) => r.items.map((i) => i.function))
+      .find((n) => !names.has(n.toLowerCase()));
+    if (unknown) throw badRequest('room_template_unknown_function', { name: unknown });
+    db.update(guidelines)
+      .set({ roomTemplates, updatedAt: Date.now() })
+      .where(eq(guidelines.id, g.id))
+      .run();
+    log(user, 'template.room_templates_updated', id, req.ip, { count: roomTemplates.length });
+    return toDetail(db, user, loadGuidelineForRead(db, user, id));
+  });
+
   // ---------- Funktionsvorlagen ----------
   app.post('/api/templates/guidelines/:id/functions', async (req, reply) => {
     const user = currentUser(req);
@@ -256,6 +277,14 @@ export default async function templateRoutes(app: FastifyInstance) {
       const clash = findFunctionByName(tx, guideline.id, data.name);
       if (clash && clash.id !== fn.id) throw new AppError(409, 'function_name_exists');
       updateFunction(tx, guideline, fn.id, data);
+      if (data.name !== fn.name) {
+        // Raumvorlagen verweisen über den Namen auf die Funktion
+        const g = tx.select().from(guidelines).where(eq(guidelines.id, guideline.id)).get()!;
+        tx.update(guidelines)
+          .set({ roomTemplates: renameInRoomTemplates(g.roomTemplates, fn.name, data.name) })
+          .where(eq(guidelines.id, guideline.id))
+          .run();
+      }
     });
     log(user, 'template.function_updated', guideline.id, req.ip, { functionId: fn.id });
     return rowToFunctionView(

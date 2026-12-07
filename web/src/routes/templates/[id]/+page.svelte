@@ -8,6 +8,7 @@
     MainGroup,
     TemplatesOverview,
   } from '@ga-planer/shared';
+  import RoomTemplatesEditor from '$lib/components/RoomTemplatesEditor.svelte';
   import TemplateIcon from '$lib/components/TemplateIcon.svelte';
   import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
@@ -331,6 +332,8 @@
         </ul>
       {/if}
     </section>
+
+    <RoomTemplatesEditor guideline={g} onsaved={apply} />
 
     <form class="card stack" onsubmit={saveGeneral}>
       <h2>{t('templates.general')}</h2>

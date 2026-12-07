@@ -2,6 +2,7 @@
   import {
     channelAssignments,
     channelLabel,
+    defaultLabel,
     instanceKey,
     newId,
     positionLabels,
@@ -10,7 +11,9 @@
     type PlannedAddress,
     type Position,
     type Room,
+    type RoomTemplate,
   } from '@ga-planer/shared';
+  import { apiPut, errorMessage } from '$lib/api';
   import TemplateIcon from '$lib/components/TemplateIcon.svelte';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { t } from '$lib/i18n';
@@ -18,7 +21,28 @@
   import type { PlanEditor } from './editor.svelte';
   import PositionForm, { type PositionData } from './PositionForm.svelte';
 
-  let { editor, functions }: { editor: PlanEditor; functions: FunctionTemplateView[] } = $props();
+  let {
+    editor,
+    functions,
+    roomTemplates = [],
+    guidelineId = null,
+    guidelineEditable = false,
+    onroomtemplates,
+  }: {
+    editor: PlanEditor;
+    functions: FunctionTemplateView[];
+    roomTemplates?: RoomTemplate[];
+    guidelineId?: string | null;
+    guidelineEditable?: boolean;
+    onroomtemplates?: (list: RoomTemplate[]) => void;
+  } = $props();
+
+  /** Raum mit geöffnetem Vorlagen-Menü */
+  let tplFor = $state<string | null>(null);
+  let tplName = $state('');
+  let tplMsg = $state<{ kind: 'success' | 'error'; text: string } | null>(null);
+  /** Beim Anlegen eines Raums gewählte Vorlage je Geschoss */
+  let newRoomTpl = $state<Record<string, string>>({});
 
   const CENTRAL = '__central__';
   let picker = $state<string | null>(null);
@@ -226,9 +250,110 @@
     });
   }
 
+  /** Positionen einer Raumvorlage im Plan-Entwurf hinzufügen (ohne eigenen Undo-Schritt) */
+  function insertTemplate(d: typeof editor.plan, room: Room, rt: RoomTemplate): number {
+    let added = 0;
+    for (const item of rt.items) {
+      const f = functions.find((x) => x.name.toLowerCase() === item.function.toLowerCase());
+      if (!f) continue;
+      const template = templateOf($state.snapshot(f) as FunctionTemplateView);
+      const base = defaultLabel({ rooms: [room] }, { roomId: room.id, template });
+      const pos: Position = {
+        id: newId(),
+        template,
+        count: item.count,
+        labels: item.labels.filter((l) => l.trim()).map((l) => `${base} ${l.trim()}`),
+        floorId: room.floorId,
+        roomId: room.id,
+        middleGroup: null,
+        note: '',
+      };
+      const lastIdx = d.positions.findLastIndex((p) => p.roomId === room.id);
+      d.positions.splice(lastIdx >= 0 ? lastIdx + 1 : d.positions.length, 0, pos);
+      added++;
+    }
+    return added;
+  }
+
+  function applyTemplate(roomId: string, rt: RoomTemplate) {
+    const room = plan.rooms.find((r) => r.id === roomId);
+    if (!room) return;
+    let added = 0;
+    editor.change((d) => {
+      added = insertTemplate(d, $state.snapshot(room) as Room, rt);
+    });
+    tplMsg = {
+      kind: 'success',
+      text: t('roomTpl.applied', { name: rt.name, count: added }),
+    };
+  }
+
+  /** Funktionen eines Raums als Raumvorlage (Beschriftungen ohne Raum-Präfix) */
+  function templateFromRoom(roomId: string, name: string): RoomTemplate | null {
+    const room = plan.rooms.find((r) => r.id === roomId);
+    if (!room) return null;
+    const items = plan.positions
+      .filter((p) => p.roomId === roomId && p.template.sourceId && fnById.has(p.template.sourceId))
+      .map((p) => {
+        const f = fnById.get(p.template.sourceId!)!;
+        const base = defaultLabel(plan, p);
+        const labels = p.labels
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .map((l) => (l.startsWith(`${base} `) ? l.slice(base.length + 1) : l))
+          .slice(0, 50);
+        return { function: f.name, count: Math.min(p.count, 50), labels };
+      })
+      .slice(0, 40);
+    return items.length ? { name: name.trim(), items } : null;
+  }
+
+  async function saveAsTemplate(e: SubmitEvent, roomId: string) {
+    e.preventDefault();
+    if (!guidelineId) return;
+    const rt = templateFromRoom(roomId, tplName);
+    if (!rt) {
+      tplMsg = { kind: 'error', text: t('roomTpl.nothingToSave') };
+      return;
+    }
+    const exists = roomTemplates.some((r) => r.name.toLowerCase() === rt.name.toLowerCase());
+    if (exists) {
+      const ok = await confirmDialog({
+        title: t('roomTpl.overwriteTitle'),
+        message: t('roomTpl.overwriteMessage', { name: rt.name }),
+        confirmLabel: t('roomTpl.overwrite'),
+      });
+      if (!ok) return;
+    }
+    const list = [
+      ...roomTemplates.filter((r) => r.name.toLowerCase() !== rt.name.toLowerCase()),
+      rt,
+    ];
+    try {
+      const g = await apiPut<{ roomTemplates: RoomTemplate[] }>(
+        `/api/templates/guidelines/${guidelineId}/room-templates`,
+        { roomTemplates: list },
+      );
+      onroomtemplates?.(g.roomTemplates);
+      tplMsg = { kind: 'success', text: t('roomTpl.saved', { name: rt.name }) };
+      tplName = '';
+    } catch (err) {
+      tplMsg = { kind: 'error', text: errorMessage(err) };
+    }
+  }
+
+  function openTemplates(key: string) {
+    tplFor = tplFor === key ? null : key;
+    tplMsg = null;
+    picker = null;
+    const room = plan.rooms.find((r) => r.id === key);
+    tplName = room?.name ?? '';
+  }
+
   function addRoom(floorId: string | null, key: string) {
     const name = (newRoom[key] ?? '').trim();
     if (!name) return;
+    const rt = roomTemplates.find((r) => r.name === newRoomTpl[key]);
     editor.change((d) => {
       const inFloor = d.rooms.filter((r) => r.floorId === floorId).length;
       const lastIdx = d.rooms.findLastIndex((r) => r.floorId === floorId);
@@ -240,12 +365,14 @@
         middleGroup: Math.min(7, inFloor),
       };
       d.rooms.splice(lastIdx >= 0 ? lastIdx + 1 : d.rooms.length, 0, room);
+      if (rt) insertTemplate(d, room, rt);
     });
     newRoom[key] = '';
   }
 
   function openPicker(key: string) {
     picker = picker === key ? null : key;
+    tplFor = null;
     editingId = null;
   }
 </script>
@@ -380,9 +507,63 @@
           >
             + {t('plan.customAddress')}
           </button>
+          {#if key !== CENTRAL && (roomTemplates.length || (guidelineEditable && guidelineId))}
+            <button
+              class="btn btn-sm"
+              type="button"
+              aria-expanded={tplFor === key}
+              onclick={() => openTemplates(key)}
+            >
+              {tplFor === key ? t('plan.done') : t('roomTpl.button')}
+            </button>
+          {/if}
         </div>
       {/if}
     </header>
+
+    {#if tplFor === key}
+      <div class="tplbox">
+        {#if roomTemplates.length}
+          <span class="hint">{t('roomTpl.applyHint')}</span>
+          <div class="chips" role="group" aria-label={t('roomTpl.apply')}>
+            {#each roomTemplates as rt (rt.name)}
+              <button
+                class="chip"
+                type="button"
+                title={rt.items.map((i) => `${i.count}× ${i.function}`).join(', ')}
+                onclick={() => applyTemplate(key, rt)}
+              >
+                <span>{rt.name}</span>
+                <span class="muted small"
+                  >{t('roomTpl.fnCount', {
+                    count: rt.items.reduce((n, i) => n + i.count, 0),
+                  })}</span
+                >
+              </button>
+            {/each}
+          </div>
+        {:else}
+          <span class="hint">{t('roomTpl.none')}</span>
+        {/if}
+        {#if guidelineEditable && guidelineId && list.length}
+          <form class="tplsave" onsubmit={(e) => saveAsTemplate(e, key)}>
+            <input
+              bind:value={tplName}
+              maxlength="60"
+              required
+              aria-label={t('roomTpl.name')}
+              placeholder={t('roomTpl.name')}
+            />
+            <button class="btn btn-sm" type="submit" disabled={!tplName.trim()}
+              >{t('roomTpl.saveAs')}</button
+            >
+          </form>
+        {/if}
+        {#if tplMsg}
+          <div class="alert alert-{tplMsg.kind} small" role="status">{tplMsg.text}</div>
+        {/if}
+      </div>
+    {/if}
 
     {#if picker === key}
       {#if functions.length === 0}
@@ -479,6 +660,14 @@
                 maxlength="60"
                 aria-label={t('plan.addRoom')}
               />
+              {#if roomTemplates.length}
+                <select bind:value={newRoomTpl[g.id]} aria-label={t('roomTpl.forNewRoom')}>
+                  <option value="">{t('roomTpl.noTemplate')}</option>
+                  {#each roomTemplates as rt (rt.name)}
+                    <option value={rt.name}>{rt.name}</option>
+                  {/each}
+                </select>
+              {/if}
               <button class="btn btn-sm" type="submit" disabled={!newRoom[g.id]?.trim()}
                 >+ {t('plan.addRoom')}</button
               >
@@ -714,8 +903,13 @@
   }
   .addroom {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.4rem;
-    max-width: 30rem;
+    max-width: 38rem;
+  }
+  .addroom select {
+    width: auto;
+    max-width: 12rem;
   }
   .addroom input {
     flex: 1;
@@ -729,5 +923,20 @@
   }
   .chan {
     color: var(--text-muted);
+  }
+  .tplbox {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.5rem 0 0.25rem;
+  }
+  .tplsave {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .tplsave input {
+    flex: 1;
+    min-width: 10rem;
   }
 </style>

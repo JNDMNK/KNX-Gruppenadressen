@@ -145,6 +145,53 @@ export const functionTemplateDataSchema = z
 export type FunctionTemplateData = z.output<typeof functionTemplateDataSchema>;
 export type FunctionTemplateInput = z.input<typeof functionTemplateDataSchema>;
 
+// ---------- Raumvorlagen ----------
+
+export const MAX_ROOM_TEMPLATES = 50;
+
+/** Eine Funktion in einer Raumvorlage; Bezug über den Namen der Funktionsvorlage */
+export const roomTemplateItemSchema = z.object({
+  function: z.string().trim().min(1).max(80),
+  count: z.number().int().min(1).max(50).default(1),
+  /** Eigene Beschriftungen je Instanz (leer = Standard) */
+  labels: z.array(text(80)).max(50).default([]),
+});
+
+/** Raumtyp mit seinen Funktionen, z. B. „Wohnzimmer“: 2× Licht dimmbar, 2× Jalousie … */
+export const roomTemplateSchema = z.object({
+  name: z.string().trim().min(1, { error: 'name_required' }).max(60, { error: 'too_long' }),
+  items: z.array(roomTemplateItemSchema).min(1, { error: 'items_required' }).max(40),
+});
+export type RoomTemplate = z.output<typeof roomTemplateSchema>;
+export type RoomTemplateItem = z.output<typeof roomTemplateItemSchema>;
+
+export const roomTemplatesSchema = z
+  .array(roomTemplateSchema)
+  .max(MAX_ROOM_TEMPLATES)
+  .default([])
+  .refine((list) => new Set(list.map((r) => r.name.toLowerCase())).size === list.length, {
+    error: 'duplicate_room_template',
+  });
+
+/** Entfernt Einträge mit nicht (mehr) vorhandenen Funktionen und leere Vorlagen */
+export function cleanRoomTemplates(list: RoomTemplate[], functionNames: string[]): RoomTemplate[] {
+  const known = new Set(functionNames.map((n) => n.toLowerCase()));
+  return list
+    .map((r) => ({ ...r, items: r.items.filter((i) => known.has(i.function.toLowerCase())) }))
+    .filter((r) => r.items.length > 0);
+}
+
+/** Benennt eine Funktion in allen Raumvorlagen um */
+export function renameInRoomTemplates(list: RoomTemplate[], from: string, to: string) {
+  const f = from.toLowerCase();
+  return list.map((r) => ({
+    ...r,
+    items: r.items.map((i) => (i.function.toLowerCase() === f ? { ...i, function: to } : i)),
+  }));
+}
+
+export const saveRoomTemplatesSchema = z.object({ roomTemplates: roomTemplatesSchema });
+
 export const guidelineBaseSchema = z.object({
   name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
   description: text(2000).default(''),

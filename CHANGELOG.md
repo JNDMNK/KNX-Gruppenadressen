@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.31] – 2026-12-07
+
+### Neu
+
+- **Raumvorlagen:** Raumtypen mit ihren Funktionen in der Richtlinie speichern, z. B. „Wohnzimmer: 2× Licht dimmbar, 2× Jalousie, 1× Heizung“.
+  - Im Raum-Konfigurator gibt es je Raum den Button „Raumvorlage“: Eine Vorlage anklicken fügt ihre Funktionen dem Raum hinzu. „Raum als Vorlage speichern“ übernimmt die Funktionen eines fertig geplanten Raums in die Richtlinie.
+  - Beim Anlegen eines Raums lässt sich direkt eine Raumvorlage wählen.
+  - Auf der Seite der Richtlinie werden Raumvorlagen angelegt, bearbeitet und gelöscht. Je Funktion lassen sich Anzahl und Beschriftungen festlegen, z. B. „Decke, Wand“. Im Projekt wird daraus „Licht dimmbar Wohnen Decke“.
+  - Raumvorlagen sind Teil des JSON-Exports und -Imports von Richtlinien und werden beim Kopieren mitgenommen. Wird eine Funktion umbenannt, ziehen die Raumvorlagen mit.
+  - Die Beispielrichtlinie enthält die Raumvorlagen Wohnzimmer, Schlafzimmer und Bad.
+
+### Behoben
+
+- Fehlermeldungen mit Platzhaltern zeigen jetzt die Werte an, z. B. „höchstens 20 Kunden-Links“.
+
 ## [0.0.30] – 2026-12-07
 
 ### Neu

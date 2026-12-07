@@ -3,6 +3,7 @@ import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   buildEtsCsv,
+  cleanRoomTemplates,
   buildingFromList,
   CSV_DELIMITERS,
   csvFileName,
@@ -35,6 +36,7 @@ import {
   toDetail,
 } from '../services/projects.js';
 import {
+  canEdit,
   canSee,
   companyOnlyTemplates,
   loadGuidelineForRead,
@@ -297,7 +299,7 @@ export default async function projectRoutes(app: FastifyInstance) {
     const { row } = loadProject(db, user, id);
     const gid = row.project.guidelineId;
     const g = gid ? db.select().from(guidelines).where(eq(guidelines.id, gid)).get() : undefined;
-    if (!g) return { guideline: null, functions: [] };
+    if (!g) return { guideline: null, functions: [], roomTemplates: [], guidelineEditable: false };
     const fns = db
       .select()
       .from(functionTemplates)
@@ -313,6 +315,11 @@ export default async function projectRoutes(app: FastifyInstance) {
         scope: g.ownerCompanyId ? 'company' : 'personal',
       },
       functions: fns,
+      roomTemplates: cleanRoomTemplates(
+        g.roomTemplates,
+        fns.map((f) => f.name),
+      ),
+      guidelineEditable: canEdit(user, g),
     };
   });
 }

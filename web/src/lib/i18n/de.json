@@ -155,7 +155,10 @@
     "share_comments_disabled": "Anmerkungen sind für diesen Link abgeschaltet.",
     "comment_limit": "Für diesen Link sind keine weiteren Anmerkungen möglich.",
     "room_not_found": "Der Raum existiert nicht mehr. Bitte die Seite neu laden.",
-    "version_not_found": "Die Version wurde nicht gefunden."
+    "version_not_found": "Die Version wurde nicht gefunden.",
+    "room_template_unknown_function": "Die Funktion „{name}“ gibt es in dieser Richtlinie nicht.",
+    "duplicate_room_template": "Raumvorlagen müssen unterschiedliche Namen haben.",
+    "items_required": "Eine Raumvorlage braucht mindestens eine Funktion."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -922,7 +925,8 @@
     "project_version_deleted": "Version gelöscht",
     "project_version_restored": "Version wiederhergestellt",
     "project_share_created": "Kunden-Link erstellt",
-    "project_share_revoked": "Kunden-Link widerrufen"
+    "project_share_revoked": "Kunden-Link widerrufen",
+    "template_room_templates_updated": "Raumvorlagen geändert"
   },
   "pwa": {
     "offline": "Keine Verbindung zum Server. Änderungen können gerade nicht gespeichert werden.",
@@ -1191,5 +1195,34 @@
     "invalidTitle": "Link nicht gültig",
     "invalidText": "Dieser Link ist abgelaufen oder wurde widerrufen. Bitte wenden Sie sich an Ihren Elektroplaner.",
     "footer": "Erstellt mit GA-Planer · Nur zur Ansicht"
+  },
+  "roomTpl": {
+    "button": "Raumvorlage",
+    "apply": "Raumvorlage anwenden",
+    "applyHint": "Vorlage anklicken, um ihre Funktionen zu diesem Raum hinzuzufügen.",
+    "none": "Die Richtlinie hat noch keine Raumvorlagen. Speichern Sie diesen Raum als erste Vorlage.",
+    "fnCount": "Funktionen: {count}",
+    "applied": "„{name}“ angewendet. Hinzugefügte Funktionen: {count}.",
+    "name": "Name der Raumvorlage",
+    "saveAs": "Raum als Vorlage speichern",
+    "saved": "Raumvorlage „{name}“ in der Richtlinie gespeichert.",
+    "nothingToSave": "Dieser Raum enthält keine Funktionen aus der Richtlinie.",
+    "overwriteTitle": "Raumvorlage ersetzen?",
+    "overwriteMessage": "Es gibt bereits eine Raumvorlage „{name}“. Soll sie durch die Funktionen dieses Raums ersetzt werden?",
+    "overwrite": "Ersetzen",
+    "forNewRoom": "Raumvorlage für den neuen Raum",
+    "noTemplate": "ohne Vorlage",
+    "title": "Raumvorlagen",
+    "hint": "Raumtypen mit ihren Funktionen, z. B. „Wohnzimmer: 2× Licht dimmbar, 2× Jalousie, 1× Heizung“. Im Projekt lassen sie sich auf Räume anwenden oder beim Anlegen eines Raums wählen.",
+    "add": "Raumvorlage hinzufügen",
+    "addItem": "Funktion hinzufügen",
+    "count": "Anzahl",
+    "labels": "Beschriftungen (optional, mit Komma getrennt)",
+    "function": "Funktion",
+    "empty": "Noch keine Raumvorlagen.",
+    "newName": "Neue Raumvorlage",
+    "deleteTitle": "Raumvorlage löschen?",
+    "deleteMessage": "Die Raumvorlage „{name}“ wird gelöscht. Bereits geplante Räume bleiben unverändert.",
+    "savedAll": "Raumvorlagen gespeichert."
   }
 }
