@@ -445,3 +445,25 @@ describe('Vorlagen aus älteren Versionen', () => {
     expect(n.objects[0]).toMatchObject({ suffix: '_S', description: 'Schalten' });
   });
 });
+
+describe('Gruppierung nach Räumen', () => {
+  it('ordnet Zentral, Geschoss und Räume in Planreihenfolge', async () => {
+    const { groupByRoom } = await import('./planning.js');
+    const p = plan(
+      [
+        { id: 'a', template: fn('Licht schalten'), count: 1, roomId: 'wz' },
+        { id: 'b', template: fn('Licht schalten'), count: 1, floorId: 'eg' },
+      ],
+      {
+        freeAddresses: [{ id: 'f', address: { main: 0, middle: 0, sub: 1 }, name: 'Alles aus' }],
+      },
+    );
+    const groups = groupByRoom(p, generatePlan(p).addresses);
+    expect(groups.map((g) => `${g.floor}|${g.room}`)).toEqual([
+      '|',
+      'Erdgeschoss|',
+      'Erdgeschoss|Wohnen',
+    ]);
+    expect(groups[0]!.addresses[0]!.name).toBe('Alles aus');
+  });
+});

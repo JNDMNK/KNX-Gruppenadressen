@@ -542,3 +542,44 @@ export function buildingFromList(
   });
   return out;
 }
+
+export interface RoomGroup {
+  /** Geschossname ('' = zentral) */
+  floor: string;
+  /** Raumname ('' = Geschoss allgemein bzw. zentral) */
+  room: string;
+  addresses: PlannedAddress[];
+}
+
+/**
+ * Gruppiert Adressen nach Gebäude: zuerst Zentral, dann Geschoss für Geschoss
+ * (allgemein, dann Raum für Raum) in der Reihenfolge des Plans; innerhalb nach Adresse.
+ */
+export function groupByRoom(
+  plan: Pick<Plan, 'floors' | 'rooms'>,
+  addresses: PlannedAddress[],
+): RoomGroup[] {
+  const order: RoomGroup[] = [{ floor: '', room: '', addresses: [] }];
+  const index = new Map<string, RoomGroup>([['|', order[0]!]]);
+  const add = (floor: string, room: string) => {
+    const k = `${floor}|${room}`;
+    if (!index.has(k)) {
+      const g = { floor, room, addresses: [] };
+      index.set(k, g);
+      order.push(g);
+    }
+  };
+  for (const f of plan.floors) {
+    add(f.name, '');
+    for (const r of plan.rooms) if (r.floorId === f.id) add(f.name, r.name);
+  }
+  // Räume ohne Geschoss
+  for (const r of plan.rooms) if (!r.floorId) add('', r.name);
+  for (const a of addresses) {
+    const k = `${a.floor}|${a.room}`;
+    if (!index.has(k)) add(a.floor, a.room);
+    index.get(k)!.addresses.push(a);
+  }
+  for (const g of order) g.addresses.sort((x, y) => compareAddress(x.address, y.address));
+  return order.filter((g) => g.addresses.length > 0);
+}

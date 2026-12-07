@@ -138,6 +138,14 @@
         >
           <Icon name="download" size={18} /><span class="lbl">{t('csv.exportShort')}</span>
         </button>
+        <a
+          class="btn btn-sm"
+          href={`/projects/${p.id}/print`}
+          title={t('print.title')}
+          onclick={() => editor?.flush()}
+        >
+          <Icon name="print" size={18} /><span class="lbl">{t('print.button')}</span>
+        </a>
         {#if !editor.readOnly}
           <span class="save {editor.saveState}" role="status" aria-live="polite">{stateLabel}</span>
           <button

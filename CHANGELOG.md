@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.22] – 2026-12-07
+
+### Neu
+
+- **Drucken / PDF der Adressliste:** Über den Button „Drucken“ im Projekt öffnet sich eine Druckansicht, z. B. für den Elektriker oder die Kundendokumentation. Ein PDF entsteht über „Als PDF speichern“ im Druckdialog.
+  - Gliederung nach Gebäude (Zentral, dann Geschoss und Raum) oder nach Gruppenadressen (Haupt- und Mittelgruppe).
+  - Spalten Funktion, Datenpunkttyp und Beschreibung lassen sich abwählen. Reserven und Projektnotizen können mitgedruckt werden.
+  - Kopf mit Kunde, Planungsstand, Umfang und Richtlinie, dazu ein Hinweis, falls noch Konflikte bestehen.
+  - Ausgabe auf A4 ohne Navigation, Tabellenköpfe wiederholen sich auf jeder Seite. Die gewählten Optionen bleiben im Browser gespeichert.
+
 ## [0.0.21] – 2026-12-07
 
 ### Neu

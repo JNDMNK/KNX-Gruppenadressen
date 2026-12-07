@@ -478,3 +478,29 @@ input[type='radio'] {
   accent-color: var(--accent);
   flex: none;
 }
+
+/* Druck: nur der Seiteninhalt (z. B. Adressliste), ohne Navigation */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .sidebar,
+  .topbar,
+  .bottomnav,
+  .footer,
+  .netbar,
+  .no-print {
+    display: none !important;
+  }
+  .content {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+}
