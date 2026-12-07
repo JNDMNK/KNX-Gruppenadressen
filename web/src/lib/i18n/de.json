@@ -991,5 +991,18 @@
     "empty": "Keine Adressen vorhanden.",
     "footer": "Erstellt mit GA-Planer {version}",
     "button": "Drucken"
+  },
+  "presence": {
+    "editing": "{names} bearbeitet dieses Projekt gerade.",
+    "editingMany": "{names} bearbeiten dieses Projekt gerade.",
+    "viewing": "{names} sieht sich dieses Projekt an.",
+    "viewingMany": "{names} sehen sich dieses Projekt an.",
+    "self": "Du hast dieses Projekt auch in einem anderen Tab oder auf einem anderen Gerät geöffnet.",
+    "hint": "Änderungen werden nicht zusammengeführt – sprecht euch ab, wer gerade plant.",
+    "and": "und",
+    "since": "seit {time}",
+    "changed": "{name} hat das Projekt um {time} geändert.",
+    "changedUnknown": "Das Projekt wurde um {time} an anderer Stelle geändert.",
+    "reload": "Neu laden"
   }
 }

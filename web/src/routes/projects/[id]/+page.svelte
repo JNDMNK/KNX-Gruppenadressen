@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { ProjectDetail, ProjectFunctions } from '@ga-planer/shared';
@@ -9,6 +9,7 @@
   import AddressView from '$lib/planning/AddressView.svelte';
   import BuildingEditor from '$lib/planning/BuildingEditor.svelte';
   import { PlanEditor } from '$lib/planning/editor.svelte';
+  import { ProjectPresence } from '$lib/planning/presence.svelte';
   import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
   import VersionsPanel from '$lib/planning/VersionsPanel.svelte';
@@ -25,6 +26,7 @@
   let tab = $state<Tab>('rooms');
   let csvDialog = $state<'export' | 'import' | null>(null);
   let importMsg = $state('');
+  let presence = $state<ProjectPresence | null>(null);
 
   function imported(s: CsvImportSummary) {
     importMsg = t('csv.importDone', {
@@ -51,11 +53,34 @@
         loadFunctions(),
       ]);
       editor = new PlanEditor(p);
+      if (!presence) {
+        presence = new ProjectPresence(id);
+        presence.start();
+      } else void presence.ping();
     } catch (e) {
       error = errorMessage(e);
     }
   }
   onMount(load);
+  onDestroy(() => presence?.stop());
+
+  const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
+  function joinNames(names: string[]): string {
+    const u = [...new Set(names)];
+    return u.length > 1
+      ? `${u.slice(0, -1).join(', ')} ${t('presence.and')} ${u.at(-1)}`
+      : (u[0] ?? '');
+  }
+  const editors = $derived(presence?.others.filter((o) => !o.self && o.editing) ?? []);
+  const viewers = $derived(presence?.others.filter((o) => !o.self && !o.editing) ?? []);
+  const selfElsewhere = $derived(presence?.others.some((o) => o.self) ?? false);
+  // Jemand anderes hat gespeichert, während hier nichts Ungespeichertes ansteht
+  const remoteChanged = $derived(
+    !!editor &&
+      !!presence?.remote &&
+      presence.remote.revision > editor.revision &&
+      editor.saveState === 'saved',
+  );
 
   function isEditable(el: EventTarget | null): boolean {
     const e = el as HTMLElement | null;
@@ -187,6 +212,49 @@
       <EtsImportDialog {editor} onclose={() => (csvDialog = null)} ondone={imported} />
     {/if}
 
+    {#if remoteChanged && presence?.remote}
+      <div class="alert alert-warning row" role="status">
+        <span
+          >{presence.remote.updatedByName
+            ? t('presence.changed', {
+                name: presence.remote.updatedByName,
+                time: timeFmt.format(presence.remote.updatedAt),
+              })
+            : t('presence.changedUnknown', {
+                time: timeFmt.format(presence.remote.updatedAt),
+              })}</span
+        >
+        <button class="btn btn-sm" type="button" onclick={load}>{t('presence.reload')}</button>
+      </div>
+    {/if}
+    {#if editors.length || (selfElsewhere && !editor.readOnly)}
+      <div class="presence alert alert-warning" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <div>
+          {#if editors.length}
+            <strong
+              >{t(editors.length > 1 ? 'presence.editingMany' : 'presence.editing', {
+                names: joinNames(editors.map((o) => o.name)),
+              })}</strong
+            >
+            <span class="muted"
+              >({t('presence.since', { time: timeFmt.format(editors[0]!.since) })})</span
+            >
+          {:else}
+            <strong>{t('presence.self')}</strong>
+          {/if}
+          {#if !editor.readOnly}<div class="small">{t('presence.hint')}</div>{/if}
+        </div>
+      </div>
+    {/if}
+    {#if viewers.length}
+      <p class="muted small viewers">
+        {t(viewers.length > 1 ? 'presence.viewingMany' : 'presence.viewing', {
+          names: joinNames(viewers.map((o) => o.name)),
+        })}
+      </p>
+    {/if}
+
     {#if editor.saveState === 'conflict'}
       <div class="alert alert-error row" role="alert">
         <span>{t('plan.conflict')}</span>
@@ -244,6 +312,33 @@
 </div>
 
 <style>
+  .presence {
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+  }
+  .presence .dot {
+    flex: none;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-top: 0.45rem;
+    border-radius: 50%;
+    background: var(--warning-text);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .presence .dot {
+      animation: none;
+    }
+  }
+  .viewers {
+    margin: 0;
+  }
   .titles {
     display: flex;
     flex-direction: column;

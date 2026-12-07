@@ -265,6 +265,23 @@ export interface PlanSaved {
   updatedAt: number;
 }
 
+/** Jemand anderes hat das Projekt gerade geöffnet */
+export interface PresenceView {
+  name: string;
+  /** Derselbe Nutzer in einem anderen Tab/Gerät */
+  self: boolean;
+  editing: boolean;
+  since: number;
+}
+
+export interface PresenceResponse {
+  others: PresenceView[];
+  /** Aktuelle Revision des Plans (zum Erkennen fremder Änderungen) */
+  revision: number;
+  updatedAt: number;
+  updatedByName: string | null;
+}
+
 export interface ProjectVersionView {
   id: string;
   name: string;

@@ -7,6 +7,7 @@ import { SecretBox } from './lib/crypto.js';
 import { createSmtpMailer, type Mailer } from './services/mail.js';
 import { createSettings, type Settings } from './services/settings.js';
 import { createBackupService, type BackupService } from './services/backup.js';
+import { createPresence, type Presence } from './services/presence.js';
 
 /** Gemeinsame Abhängigkeiten aller Routen. */
 export interface AppContext {
@@ -19,6 +20,8 @@ export interface AppContext {
   settings: Settings;
   mailer: Mailer;
   backups: BackupService;
+  /** Wer hat welches Projekt gerade geöffnet (nur im Speicher) */
+  presence: Presence;
   /** Beendet den Prozess für einen Neustart (Docker startet ihn neu) */
   restart: () => void;
   startedAt: number;
@@ -41,6 +44,7 @@ export function createContext(
     settings,
     mailer: overrides.mailer ?? createSmtpMailer(settings, secretBox),
     backups: createBackupService(config, db),
+    presence: createPresence(),
     restart:
       overrides.restart ??
       (() => {

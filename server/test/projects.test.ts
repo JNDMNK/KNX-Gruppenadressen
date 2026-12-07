@@ -377,3 +377,53 @@ describe('Projekt-Versionen', () => {
     expect(n.n).toBe(0);
   });
 });
+
+describe('Gleichzeitige Bearbeitung', () => {
+  it('meldet andere Nutzer und Tabs im selben Projekt', async () => {
+    const p = await createProject(a.member);
+    await a.member.patch(`/api/projects/${p.id}`, { sharing: 'company_read' });
+    const url = `/api/projects/${p.id}/presence`;
+
+    const first = (await a.member.post(url, { tabId: 'tab-member-1' })).json();
+    expect(first.others).toEqual([]);
+    expect(first.revision).toBe(0);
+
+    const viewer = (await a.admin.post(url, { tabId: 'tab-admin-1' })).json();
+    expect(viewer.others).toEqual([
+      expect.objectContaining({ name: 'Mitglied Firma A', self: false, editing: true }),
+    ]);
+
+    // Zweiter Tab desselben Nutzers
+    const again = (await a.member.post(url, { tabId: 'tab-member-2' })).json();
+    expect(again.others).toEqual([
+      expect.objectContaining({ self: true, editing: true }),
+      expect.objectContaining({ name: 'Admin Firma A', self: false, editing: false }),
+    ]);
+
+    // Fremde Änderung wird über die Revision sichtbar
+    await a.member.request('PUT', `/api/projects/${p.id}/plan`, { revision: 0, plan: p.plan });
+    const seen = (await a.admin.post(url, { tabId: 'tab-admin-1' })).json();
+    expect(seen).toMatchObject({ revision: 1, updatedByName: 'Mitglied Firma A' });
+
+    expect((await a.member.delete(`${url}?tabId=tab-member-2`)).statusCode).toBe(204);
+    expect((await a.admin.post(url, { tabId: 'tab-admin-1' })).json().others).toHaveLength(1);
+
+    // Ohne Zugriff: 404, ungültige Tab-ID: 400
+    expect((await b.member.post(url, { tabId: 'tab-fremd-1' })).statusCode).toBe(404);
+    expect((await a.member.post(url, { tabId: 'x' })).statusCode).toBe(400);
+  });
+
+  it('vergisst Tabs ohne Lebenszeichen', async () => {
+    const { createPresence } = await import('../src/services/presence.js');
+    const pr = createPresence(1000);
+    pr.touch('p', { tabId: 'a', userId: 'u1', name: 'A', editing: true }, 0);
+    expect(pr.touch('p', { tabId: 'b', userId: 'u2', name: 'B', editing: true }, 500)).toHaveLength(
+      1,
+    );
+    expect(pr.others('p', 'b', 1800)).toHaveLength(0);
+    // Fremde Tab-ID kann nicht übernommen werden
+    pr.touch('p', { tabId: 'c', userId: 'u1', name: 'A', editing: true }, 2000);
+    pr.touch('p', { tabId: 'c', userId: 'u2', name: 'B', editing: false }, 2100);
+    expect(pr.others('p', 'x', 2200)[0]).toMatchObject({ userId: 'u1', name: 'A' });
+  });
+});

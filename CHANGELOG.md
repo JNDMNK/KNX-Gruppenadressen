@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.24] – 2026-12-07
+
+### Neu
+
+- **Hinweis bei gleichzeitiger Bearbeitung:** Hat jemand anderes dasselbe Projekt geöffnet, erscheint oben ein Hinweis, z. B. „Max Mustermann bearbeitet dieses Projekt gerade (seit 10:12)“.
+  - Wer nur Leserechte hat, wird dezent als „sieht sich dieses Projekt an“ angezeigt.
+  - Auch das eigene Konto in einem zweiten Tab oder auf einem anderen Gerät wird erkannt.
+- **Fremde Änderungen fallen sofort auf:** Hat jemand anderes inzwischen gespeichert, erscheint „Erika hat das Projekt um 10:15 geändert“ mit „Neu laden“, noch bevor es beim eigenen Speichern zum Konflikt kommt.
+- Die Seite meldet sich etwa alle 20 Sekunden beim Server. Nach 45 Sekunden ohne Lebenszeichen verschwindet der Eintrag, beim Schließen der Seite sofort.
+
 ## [0.0.23] – 2026-12-07
 
 ### Neu

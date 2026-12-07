@@ -12,14 +12,16 @@ import {
   idSchema,
   planForCopy,
   planSchema,
+  presenceSchema,
   savePlanSchema,
   updateProjectSchema,
   type PlanSaved,
+  type PresenceResponse,
   type ProjectFunctions,
   type SessionUser,
 } from '@ga-planer/shared';
 import type { AppContext } from '../context.js';
-import { functionTemplates, guidelines, projects } from '../db/schema.js';
+import { functionTemplates, guidelines, projects, users } from '../db/schema.js';
 import { AppError, badRequest } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
@@ -171,6 +173,7 @@ export default async function projectRoutes(app: FastifyInstance) {
     const { id } = parse(idParams, req.params);
     loadProject(db, user, id, 'owner');
     db.delete(projects).where(eq(projects.id, id)).run();
+    ctx.presence.drop(id);
     log(user, 'project.deleted', id, req.ip);
     return reply.code(204).send();
   });
@@ -227,6 +230,46 @@ export default async function projectRoutes(app: FastifyInstance) {
       return { revision, ...stats, updatedAt };
     },
   );
+
+  /**
+   * Lebenszeichen einer geöffneten Projektseite (etwa alle 20 s). Liefert, wer das Projekt
+   * sonst noch geöffnet hat, und den aktuellen Stand, damit fremde Änderungen auffallen.
+   */
+  app.post('/api/projects/:id/presence', async (req): Promise<PresenceResponse> => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const { row, access } = loadProject(db, user, id);
+    const { tabId } = parse(presenceSchema, req.body);
+    const others = ctx.presence.touch(id, {
+      tabId,
+      userId: user.id,
+      name: user.name,
+      editing: access !== 'read',
+    });
+    const p = row.project;
+    const by = p.updatedByUserId
+      ? db.select({ name: users.name }).from(users).where(eq(users.id, p.updatedByUserId)).get()
+      : undefined;
+    return {
+      others: others.map((e) => ({
+        name: e.name,
+        self: e.userId === user.id,
+        editing: e.editing,
+        since: e.since,
+      })),
+      revision: p.revision,
+      updatedAt: p.updatedAt,
+      updatedByName: by?.name ?? null,
+    };
+  });
+
+  app.delete('/api/projects/:id/presence', async (req, reply) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const { tabId } = parse(presenceSchema, req.query);
+    ctx.presence.leave(id, tabId, user.id);
+    return reply.code(204).send();
+  });
 
   /** Gruppenadressen als CSV für den Import in die ETS */
   app.get('/api/projects/:id/export/ets.csv', async (req, reply) => {

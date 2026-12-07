@@ -174,3 +174,8 @@ export const restoreVersionSchema = z.object({
   /** Revision des aktuellen Stands (Schutz vor parallelem Überschreiben) */
   revision: z.number().int().min(0),
 });
+
+export const presenceSchema = z.object({
+  /** Zufällige ID des Browser-Tabs */
+  tabId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+});

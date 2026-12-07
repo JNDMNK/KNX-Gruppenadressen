@@ -75,6 +75,20 @@ export async function api<T>(
   throw new ApiFailure(res.status, err.code, err.error, err.details);
 }
 
+/** Anfrage, die auch beim Schließen der Seite noch abgeschickt wird (Antwort egal) */
+export function apiFireAndForget(method: 'POST' | 'DELETE', path: string): void {
+  try {
+    void fetch(path, {
+      method,
+      credentials: 'same-origin',
+      keepalive: true,
+      headers: { 'x-csrf-token': csrfToken },
+    }).catch(() => {});
+  } catch {
+    /* egal */
+  }
+}
+
 export const apiGet = <T>(path: string) => api<T>('GET', path);
 export const apiPost = <T>(path: string, body?: unknown) => api<T>('POST', path, body ?? {});
 export const apiPatch = <T>(path: string, body?: unknown) => api<T>('PATCH', path, body ?? {});
