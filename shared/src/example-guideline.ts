@@ -2,6 +2,7 @@ import type { GuidelineExportData } from './templates-export.js';
 import type { TemplateObject } from './schemas/templates.js';
 
 const o = (suffix: string, description: string, dpt: string): TemplateObject => ({
+  kind: 'object',
   suffix,
   description,
   dpt,

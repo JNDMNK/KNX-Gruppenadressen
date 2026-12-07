@@ -7,12 +7,14 @@
     MIDDLE_GROUP_MODES,
     NAME_PLACEHOLDERS,
     TEMPLATE_ICONS,
+    normalizeReserves,
     renderName,
     unknownPlaceholders,
     type FunctionTemplateView,
     type GuidelineDetail,
     type MiddleGroupMode,
     type ObjectFlags,
+    type TemplateObjectKind,
     type TemplateIcon as Icon,
   } from '@ga-planer/shared';
   import DptSelect from '$lib/components/DptSelect.svelte';
@@ -22,6 +24,7 @@
 
   interface EditObject {
     key: number;
+    kind: TemplateObjectKind;
     suffix: string;
     description: string;
     dpt: string;
@@ -58,9 +61,7 @@
   let middleGroup = $state<number | null>(0);
   let middleGroupName = $state('');
   let objects = $state<EditObject[]>([]);
-  let reservePerInstance = $state(0);
   let reserveAtEnd = $state(0);
-  let reserveNames = $state<string[]>([]);
   let reserveEndNames = $state<string[]>([]);
   let namePattern = $state(DEFAULT_NAME_PATTERN);
   let patternInput = $state<HTMLInputElement | null>(null);
@@ -71,22 +72,27 @@
   const badPlaceholders = $derived(unknownPlaceholders(namePattern));
 
   const preview = $derived(
-    objects.slice(0, 4).map((o) =>
-      renderName(namePattern, {
-        name: t('fn.previewName'),
-        suffix: o.suffix,
-        nr: 1,
-        raum: 'Wohnen',
-        geschoss: 'EG',
-        gewerk,
-        kuerzel: abbreviation,
-        beschreibung: o.description,
-      }),
+    objects.slice(0, 6).map((o) =>
+      o.kind === 'reserve'
+        ? o.description.trim() || `Reserve ${t('fn.previewName')}`
+        : renderName(namePattern, {
+            name: t('fn.previewName'),
+            suffix: o.suffix,
+            nr: 1,
+            raum: 'Wohnen',
+            geschoss: 'EG',
+            gewerk,
+            kuerzel: abbreviation,
+            beschreibung: o.description,
+          }),
     ),
   );
+  const objectCount = $derived(objects.filter((o) => o.kind === 'object').length);
+  const reserveCount = $derived(objects.length - objectCount);
 
-  const newObject = (): EditObject => ({
+  const newObject = (kind: TemplateObjectKind = 'object'): EditObject => ({
     key: keySeq++,
+    kind,
     suffix: '',
     description: '',
     dpt: '',
@@ -94,7 +100,9 @@
     note: '',
   });
 
-  function apply(f: FunctionTemplateView) {
+  function apply(view: FunctionTemplateView) {
+    // Altformat (Reserven je Instanz) als Reserve-Zeilen anzeigen
+    const f = normalizeReserves(view);
     name = f.name;
     abbreviation = f.abbreviation;
     color = f.color;
@@ -108,9 +116,7 @@
       ...o,
       flags: o.flags ? { ...o.flags } : null,
     }));
-    reservePerInstance = f.reservePerInstance;
     reserveAtEnd = f.reserveAtEnd;
-    reserveNames = [...f.reserveNames];
     reserveEndNames = [...f.reserveEndNames];
     namePattern = f.namePattern;
   }
@@ -163,7 +169,6 @@
     return out;
   }
   const clampCount = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
-  const perCount = $derived(clampCount(reservePerInstance, 20));
   const endCount = $derived(clampCount(reserveAtEnd, 100));
 
   async function save(e: SubmitEvent) {
@@ -179,10 +184,14 @@
       middleGroupMode: threeLevel ? middleGroupMode : 'fixed',
       middleGroup: threeLevel && middleGroupMode !== 'fixed' ? null : (middleGroup ?? 0),
       middleGroupName: threeLevel && middleGroupMode === 'fixed' ? middleGroupName : '',
-      objects: objects.map(({ key: _key, ...o }) => o),
-      reservePerInstance: Number(reservePerInstance) || 0,
+      objects: objects.map(({ key: _key, ...o }) =>
+        o.kind === 'reserve'
+          ? { ...o, suffix: '', dpt: '', flags: null, note: '', description: o.description.trim() }
+          : o,
+      ),
+      reservePerInstance: 0,
       reserveAtEnd: Number(reserveAtEnd) || 0,
-      reserveNames: cleanNames(reserveNames, perCount),
+      reserveNames: [],
       reserveEndNames: cleanNames(reserveEndNames, endCount),
       namePattern,
     };
@@ -322,12 +331,27 @@
         </section>
 
         <section class="card stack">
-          <h2>{t('fn.objects')} ({objects.length})</h2>
+          <h2>
+            {t('fn.objects')} ({objectCount}){#if reserveCount}<span class="muted small-h">
+                + {t('fn.reserveCount', { count: reserveCount })}</span
+              >{/if}
+          </h2>
+          <p class="hint rhint">{t('fn.objectsHint')}</p>
           <div class="objs">
             {#each objects as o, i (o.key)}
-              <div class="obj">
+              <div class="obj" class:res={o.kind === 'reserve'}>
                 <div class="obj-head">
                   <span class="mono muted">#{i + 1}</span>
+                  {#if o.kind === 'reserve'}
+                    <span class="badge">{t('fn.reserveBadge')}</span>
+                    <input
+                      class="rinput"
+                      bind:value={o.description}
+                      maxlength="120"
+                      placeholder={t('fn.reserveDefaultPer')}
+                      aria-label={t('fn.reserveNameLabel', { n: i + 1 })}
+                    />
+                  {/if}
                   <span class="spacer"></span>
                   <button
                     class="btn btn-sm btn-ghost"
@@ -348,46 +372,49 @@
                     type="button"
                     aria-label={t('fn.removeObject')}
                     title={t('fn.removeObject')}
-                    disabled={objects.length <= 1}
+                    disabled={o.kind === 'object' && objectCount <= 1}
                     onclick={() => (objects = objects.filter((x) => x.key !== o.key))}>✕</button
                   >
                 </div>
-                <div class="obj-grid">
-                  <label>
-                    {t('fn.suffix')}
-                    <input bind:value={o.suffix} maxlength="30" placeholder=" Schalten" />
-                  </label>
-                  <label>
-                    {t('fn.description')}
-                    <input bind:value={o.description} maxlength="80" required />
-                  </label>
-                  <div class="field">
-                    <span class="flabel" id="dpt-l-{o.key}">{t('fn.dpt')}</span>
-                    <DptSelect bind:value={o.dpt} disabled={!editable} />
+                {#if o.kind === 'object'}
+                  <div class="obj-grid">
+                    <label>
+                      {t('fn.suffix')}
+                      <input bind:value={o.suffix} maxlength="30" placeholder=" Schalten" />
+                    </label>
+                    <label>
+                      {t('fn.description')}
+                      <input bind:value={o.description} maxlength="80" required />
+                    </label>
+                    <div class="field">
+                      <span class="flabel" id="dpt-l-{o.key}">{t('fn.dpt')}</span>
+                      <DptSelect bind:value={o.dpt} disabled={!editable} />
+                    </div>
+                    <label>
+                      {t('fn.note')}
+                      <input bind:value={o.note} maxlength="200" />
+                    </label>
                   </div>
-                  <label>
-                    {t('fn.note')}
-                    <input bind:value={o.note} maxlength="200" />
-                  </label>
-                </div>
-                <div class="flags">
-                  <label class="check">
-                    <input
-                      type="checkbox"
-                      checked={o.flags !== null}
-                      onchange={(e) => (o.flags = e.currentTarget.checked ? defaultFlags() : null)}
-                    />
-                    {t('fn.useFlags')}
-                  </label>
-                  {#if o.flags}
-                    {#each FLAG_KEYS as k (k)}
-                      <label class="check flag" title={t(`fn.flagTitle_${k}`)}>
-                        <input type="checkbox" bind:checked={o.flags[k]} />
-                        <span class="mono">{t(`fn.flag_${k}`)}</span>
-                      </label>
-                    {/each}
-                  {/if}
-                </div>
+                  <div class="flags">
+                    <label class="check">
+                      <input
+                        type="checkbox"
+                        checked={o.flags !== null}
+                        onchange={(e) =>
+                          (o.flags = e.currentTarget.checked ? defaultFlags() : null)}
+                      />
+                      {t('fn.useFlags')}
+                    </label>
+                    {#if o.flags}
+                      {#each FLAG_KEYS as k (k)}
+                        <label class="check flag" title={t(`fn.flagTitle_${k}`)}>
+                          <input type="checkbox" bind:checked={o.flags[k]} />
+                          <span class="mono">{t(`fn.flag_${k}`)}</span>
+                        </label>
+                      {/each}
+                    {/if}
+                  </div>
+                {/if}
               </div>
             {/each}
           </div>
@@ -398,43 +425,23 @@
               disabled={objects.length >= 64}
               onclick={() => (objects = [...objects, newObject()])}>+ {t('fn.addObject')}</button
             >
+            <button
+              class="btn btn-sm"
+              type="button"
+              disabled={objects.length >= 64}
+              onclick={() => (objects = [...objects, newObject('reserve')])}
+              >+ {t('fn.addReserve')}</button
+            >
           </div>
         </section>
 
         <section class="card stack">
-          <h2>{t('fn.reserves')}</h2>
-          <div class="form-row">
-            <label>
-              {t('fn.reservePerInstance')}
-              <input type="number" min="0" max="20" bind:value={reservePerInstance} />
-              <span class="hint">{t('fn.reservePerInstanceHint')}</span>
-            </label>
-            <label>
-              {t('fn.reserveAtEnd')}
-              <input type="number" min="0" max="100" bind:value={reserveAtEnd} />
-              <span class="hint">{t('fn.reserveAtEndHint')}</span>
-            </label>
-          </div>
-          {#if perCount || endCount}
-            <p class="hint rhint">{t('fn.reserveNamesHint')}</p>
-          {/if}
-          {#if perCount}
-            <div class="rnames">
-              <span class="flabel">{t('fn.reserveNamesPer')}</span>
-              {#each { length: perCount } as _, i (i)}
-                <label class="rname">
-                  <span class="rnum mono">{i + 1}</span>
-                  <input
-                    value={reserveNames[i] ?? ''}
-                    oninput={(e) => (reserveNames[i] = e.currentTarget.value)}
-                    maxlength="120"
-                    placeholder={t('fn.reserveDefaultPer')}
-                    aria-label={t('fn.reserveNameLabel', { n: i + 1 })}
-                  />
-                </label>
-              {/each}
-            </div>
-          {/if}
+          <h2>{t('fn.reserveAtEnd')}</h2>
+          <label>
+            {t('fn.reserveAtEndCount')}
+            <input type="number" min="0" max="100" bind:value={reserveAtEnd} class="short" />
+            <span class="hint">{t('fn.reserveAtEndHint')}</span>
+          </label>
           {#if endCount}
             <div class="rnames">
               <span class="flabel">{t('fn.reserveNamesEnd')}</span>
@@ -488,7 +495,7 @@
             <span class="hint">{t('fn.previewHint', { name: t('fn.previewName') })}</span>
             <ul>
               {#each preview as p, i (i)}<li class="mono">{p || '–'}</li>{/each}
-              {#if objects.length > 4}<li class="muted">…</li>{/if}
+              {#if objects.length > 6}<li class="muted">…</li>{/if}
             </ul>
           </div>
         </section>
@@ -587,6 +594,24 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
+  }
+  .obj.res {
+    border-style: dashed;
+    background: color-mix(in srgb, var(--text-muted) 6%, transparent);
+    padding: 0.4rem 0.75rem;
+  }
+  .rinput {
+    flex: 1 1 12rem;
+    min-width: 0;
+    margin: 0 0.25rem 0 0.4rem;
+  }
+  .small-h {
+    font-size: 0.9rem;
+    font-weight: 400;
+    margin-left: 0.4rem;
+  }
+  .short {
+    max-width: 10rem;
   }
   .spacer {
     flex: 1;

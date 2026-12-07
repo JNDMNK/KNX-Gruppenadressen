@@ -365,3 +365,68 @@ describe('Namensmuster', () => {
     ]);
   });
 });
+
+describe('Reserve-Zeilen in der Objektliste', () => {
+  const base = fn('Licht schalten');
+  const obj = base.objects;
+  const t = {
+    ...base,
+    reservePerInstance: 0,
+    objects: [
+      obj[0]!,
+      { kind: 'reserve' as const, suffix: '', description: '', dpt: '', flags: null, note: '' },
+      obj[1]!,
+      {
+        kind: 'reserve' as const,
+        suffix: '',
+        description: 'Frei für Szene',
+        dpt: '',
+        flags: null,
+        note: '',
+      },
+    ],
+  };
+
+  it('vergibt Reserven an ihrer Position zwischen und nach den Objekten', () => {
+    const r = generatePlan(
+      plan([{ id: 'p1', template: t, count: 2, labels: ['Licht Bad'], floorId: 'eg' }]),
+    );
+    expect(r.addresses.map((a) => `${a.text} ${a.name} ${a.kind}`)).toEqual([
+      '1/1/1 Licht Bad 1_S object',
+      '1/1/2 Reserve Licht Bad 1 reserve',
+      '1/1/3 Licht Bad 1_RM_S object',
+      '1/1/4 Frei für Szene reserve',
+      '1/1/5 Licht Bad 2_S object',
+      '1/1/6 Reserve Licht Bad 2 reserve',
+      '1/1/7 Licht Bad 2_RM_S object',
+      '1/1/8 Frei für Szene reserve',
+    ]);
+    // Schlüssel je Art fortlaufend: Objekte o0/o1, Reserven r0/r1
+    expect(r.addresses.slice(0, 4).map((a) => a.key)).toEqual([
+      'p1:1:o0',
+      'p1:1:r0',
+      'p1:1:o1',
+      'p1:1:r1',
+    ]);
+  });
+
+  it('Altformat ergibt dieselben Adressen und gilt nicht als geänderte Vorlage', async () => {
+    const { normalizeReserves } = await import('./schemas/templates.js');
+    const legacy = { ...base, reservePerInstance: 2, reserveNames: ['', 'Frei für Szene'] };
+    const converted = normalizeReserves(legacy);
+    expect(converted.reservePerInstance).toBe(0);
+    expect(converted.objects.map((o) => o.kind)).toEqual([
+      'object',
+      'object',
+      'reserve',
+      'reserve',
+    ]);
+    const gen = (tpl: typeof legacy) =>
+      generatePlan(
+        plan([{ id: 'p1', template: tpl, count: 1, labels: ['Licht Bad'], floorId: 'eg' }]),
+      ).addresses.map((a) => `${a.key} ${a.text} ${a.name}`);
+    expect(gen(converted)).toEqual(gen(legacy));
+    expect(templateDiffers(legacy, converted)).toBe(false);
+    expect(templateDiffers(legacy, t)).toBe(true);
+  });
+});

@@ -85,7 +85,9 @@ describe('Richtlinien und Funktionsvorlagen', () => {
       'function_name_exists',
     );
 
-    // Bearbeiten
+    // Bearbeiten: Altformat (Reserven je Instanz) wird in Reserve-Zeilen umgewandelt
+    const reserveRows = (f: { objects: { kind: string; description: string }[] }) =>
+      f.objects.map((o) => `${o.kind}:${o.description}`);
     const upd = await solo.request('PUT', `/api/templates/functions/${f1.id}`, {
       ...FN,
       reservePerInstance: 2,
@@ -95,27 +97,65 @@ describe('Richtlinien und Funktionsvorlagen', () => {
       namePattern: '{raum} {name}{suffix}',
     });
     expect(upd.json()).toMatchObject({
-      reservePerInstance: 2,
-      reserveNames: ['Reserve Szene', ''],
+      reservePerInstance: 0,
+      reserveNames: [],
       reserveEndNames: ['Erweiterung'],
       namePattern: '{raum} {name}{suffix}',
     });
-    expect((await solo.get(`/api/templates/functions/${f1.id}`)).json().reserveNames).toEqual([
-      'Reserve Szene',
-      '',
+    expect(reserveRows(upd.json())).toEqual([
+      'object:Schalten',
+      'object:Rückmeldung Schalten',
+      'reserve:Reserve Szene',
+      'reserve:',
     ]);
-    // Export enthält die Namen, Kopie übernimmt sie
-    const exp = (await solo.get(`/api/templates/guidelines/${g.id}/export`)).json();
+
+    // Neues Format: Reserve zwischen zwei Objekten
+    const mid = await solo.request('PUT', `/api/templates/functions/${f1.id}`, {
+      ...FN,
+      reservePerInstance: 0,
+      objects: [
+        FN.objects[0],
+        { kind: 'reserve', description: 'Reserve Szene' },
+        FN.objects[1],
+        { kind: 'reserve' },
+      ],
+      reserveAtEnd: 1,
+      reserveEndNames: ['Erweiterung'],
+      namePattern: '{raum} {name}{suffix}',
+    });
+    expect(mid.statusCode, mid.body).toBe(200);
+    expect(reserveRows(mid.json())).toEqual([
+      'object:Schalten',
+      'reserve:Reserve Szene',
+      'object:Rückmeldung Schalten',
+      'reserve:',
+    ]);
+    // Objekte brauchen weiter eine Beschreibung, eine Vorlage nur aus Reserven ist ungültig
     expect(
-      exp.guideline.functions.find((f: { name: string }) => f.name === 'Licht dimmbar')
-        .reserveEndNames,
-    ).toEqual(['Erweiterung']);
-    expect((await solo.post(`/api/templates/functions/${f1.id}/copy`)).json().reserveNames).toEqual(
-      ['Reserve Szene', ''],
-    );
-    await solo.delete(
-      `/api/templates/functions/${(await solo.get(`/api/templates/guidelines/${g.id}`)).json().functions.find((f: { name: string }) => f.name.includes('Kopie')).id}`,
-    );
+      (
+        await solo.request('PUT', `/api/templates/functions/${f1.id}`, {
+          ...FN,
+          objects: [{ kind: 'object', suffix: '_S' }],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (
+        await solo.request('PUT', `/api/templates/functions/${f1.id}`, {
+          ...FN,
+          objects: [{ kind: 'reserve' }],
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    // Export enthält die Reserven, Kopie übernimmt sie
+    const exp = (await solo.get(`/api/templates/guidelines/${g.id}/export`)).json();
+    const expFn = exp.guideline.functions.find((f: { name: string }) => f.name === 'Licht dimmbar');
+    expect(expFn.reserveEndNames).toEqual(['Erweiterung']);
+    expect(reserveRows(expFn)[1]).toBe('reserve:Reserve Szene');
+    const copy = (await solo.post(`/api/templates/functions/${f1.id}/copy`)).json();
+    expect(reserveRows(copy)).toEqual(reserveRows(mid.json()));
+    await solo.delete(`/api/templates/functions/${copy.id}`);
 
     // Sortieren
     detail = (
@@ -166,7 +206,9 @@ describe('Richtlinien und Funktionsvorlagen', () => {
       'Heizung',
       'Steckdose geschaltet',
     ]);
-    expect(g.functions[1].objects).toHaveLength(5);
+    // 5 Objekte + 1 Reserve (Altformat der Beispielrichtlinie, als Reserve-Zeile)
+    expect(g.functions[1].objects).toHaveLength(6);
+    expect(g.functions[1].objects[5]).toMatchObject({ kind: 'reserve', description: '' });
   });
 });
 

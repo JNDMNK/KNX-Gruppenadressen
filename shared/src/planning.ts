@@ -1,6 +1,11 @@
 import { renderName } from './naming.js';
 import type { FreeAddress, GroupAddress, Plan, Position } from './schemas/projects.js';
-import { ADDRESS_LIMITS, type AddressScheme } from './schemas/templates.js';
+import {
+  ADDRESS_LIMITS,
+  normalizeReserves,
+  type AddressScheme,
+  type FunctionTemplateData,
+} from './schemas/templates.js';
 
 export type AddressKind = 'object' | 'reserve' | 'free';
 
@@ -249,10 +254,35 @@ export function generatePlan(plan: Plan): PlanResult {
 
     labels.forEach((label, i) => {
       const instance = i + 1;
-      t.objects.forEach((o, oi) => {
+      // Schlüssel je Art fortlaufend (o0, o1 … / r0, r1 …), damit manuelle Änderungen beim
+      // Verschieben von Reserven innerhalb der Liste an ihren Objekten hängen bleiben
+      let oi = 0;
+      let ri = 0;
+      const reserve = (name: string) => {
         all.push({
           ...base,
-          key: `${p.id}:${instance}:o${oi}`,
+          key: `${p.id}:${instance}:r${ri++}`,
+          kind: 'reserve',
+          instance,
+          address: next(block),
+          text: '',
+          name,
+          dpt: '',
+          description: '',
+          label,
+          overridden: { name: false, address: false, dpt: false },
+          deleted: false,
+        });
+      };
+      for (const o of t.objects) {
+        if (o.kind === 'reserve') {
+          // Eigene Namen werden unverändert übernommen (ohne Namensmuster, Suffix oder Nummer)
+          reserve(o.description.trim() || `Reserve ${label}`);
+          continue;
+        }
+        all.push({
+          ...base,
+          key: `${p.id}:${instance}:o${oi++}`,
           kind: 'object',
           instance,
           address: next(block),
@@ -270,23 +300,10 @@ export function generatePlan(plan: Plan): PlanResult {
           overridden: { name: false, address: false, dpt: false },
           deleted: false,
         });
-      });
+      }
+      // Altformat: Reserven je Instanz am Ende
       for (let r = 0; r < t.reservePerInstance; r++) {
-        all.push({
-          ...base,
-          key: `${p.id}:${instance}:r${r}`,
-          kind: 'reserve',
-          instance,
-          address: next(block),
-          text: '',
-          // Eigene Namen werden unverändert übernommen (ohne Namensmuster, Suffix oder Nummer)
-          name: reserveName(t.reserveNames, r, `Reserve ${label}`),
-          dpt: '',
-          description: '',
-          label,
-          overridden: { name: false, address: false, dpt: false },
-          deleted: false,
-        });
+        reserve(reserveName(t.reserveNames, r, `Reserve ${label}`));
       }
     });
     for (let r = 0; r < t.reserveAtEnd; r++) {
@@ -413,11 +430,17 @@ export function templateDiffers(snapshot: object, current: object): boolean {
       updatedAt: _u,
       ...rest
     } = t as Record<string, unknown>;
-    return {
+    const full = {
+      reservePerInstance: 0,
       reserveNames: [],
       reserveEndNames: [],
       ...rest,
-    };
+      objects: ((rest.objects as Record<string, unknown>[] | undefined) ?? []).map((o) => ({
+        kind: 'object',
+        ...o,
+      })),
+    } as unknown as FunctionTemplateData;
+    return normalizeReserves(full);
   };
   return JSON.stringify(canonical(pick(snapshot))) !== JSON.stringify(canonical(pick(current)));
 }

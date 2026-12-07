@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { FunctionTemplateView, Plan, Position } from '@ga-planer/shared';
+  import { reservesPerInstance } from '@ga-planer/shared';
   import TemplateIcon from '$lib/components/TemplateIcon.svelte';
   import { t } from '$lib/i18n';
 
@@ -132,8 +133,8 @@
     <div class="tinfo muted">
       <span style="color: {template.color}"><TemplateIcon name={template.icon} size={18} /></span>
       <span class="mono">{template.objects.map((o) => o.suffix || '–').join(' ')}</span>
-      {#if template.reservePerInstance}<span
-          >· +{template.reservePerInstance} {t('plan.reserve')}</span
+      {#if reservesPerInstance(template)}<span
+          >· +{reservesPerInstance(template)} {t('plan.reserve')}</span
         >{/if}
     </div>
   {/if}

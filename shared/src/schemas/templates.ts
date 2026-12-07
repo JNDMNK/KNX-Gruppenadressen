@@ -56,13 +56,17 @@ export const objectFlagsSchema = z.object({
 });
 export type ObjectFlags = z.output<typeof objectFlagsSchema>;
 
+export const TEMPLATE_OBJECT_KINDS = ['object', 'reserve'] as const;
+export type TemplateObjectKind = (typeof TEMPLATE_OBJECT_KINDS)[number];
+
+/**
+ * Zeile einer Funktionsvorlage: Objekt (Gruppenadresse mit Suffix/DPT) oder Reserve.
+ * Bei Reserven ist `description` der eigene Name (wörtlich übernommen, leer = Standardname).
+ */
 export const templateObjectSchema = z.object({
+  kind: z.enum(TEMPLATE_OBJECT_KINDS).default('object'),
   suffix: text(30).default(''),
-  description: z
-    .string()
-    .trim()
-    .min(1, { error: 'description_required' })
-    .max(80, { error: 'too_long' }),
+  description: text(120).default(''),
   dpt: dptSchema.default(''),
   flags: objectFlagsSchema.nullable().default(null),
   note: text(200).default(''),
@@ -120,6 +124,23 @@ export const functionTemplateDataSchema = z
   .refine((f) => f.middleGroupMode !== 'fixed' || f.middleGroup !== null, {
     error: 'middle_group_required',
     path: ['middleGroup'],
+  })
+  .superRefine((f, ctx) => {
+    if (!f.objects.some((o) => o.kind === 'object')) {
+      ctx.addIssue({ code: 'custom', message: 'objects_required', path: ['objects'] });
+    }
+    f.objects.forEach((o, i) => {
+      if (o.kind !== 'object') return;
+      if (!o.description) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'description_required',
+          path: ['objects', i, 'description'],
+        });
+      } else if (o.description.length > 80) {
+        ctx.addIssue({ code: 'custom', message: 'too_long', path: ['objects', i, 'description'] });
+      }
+    });
   });
 export type FunctionTemplateData = z.output<typeof functionTemplateDataSchema>;
 export type FunctionTemplateInput = z.input<typeof functionTemplateDataSchema>;
@@ -155,3 +176,28 @@ export const reorderSchema = z.object({
 export const exampleGuidelineSchema = z.object({
   scope: z.enum(TEMPLATE_SCOPES).default('personal'),
 });
+
+/** Anzahl der Reserven je Instanz (Reserve-Zeilen plus Altformat `reservePerInstance`) */
+export function reservesPerInstance(
+  f: Pick<FunctionTemplateData, 'objects' | 'reservePerInstance'>,
+): number {
+  return f.objects.filter((o) => o.kind === 'reserve').length + (f.reservePerInstance ?? 0);
+}
+
+/**
+ * Wandelt Reserven im Altformat (`reservePerInstance` + `reserveNames`) in Reserve-Zeilen am Ende
+ * der Objektliste um. Die erzeugten Adressen und ihre Schlüssel bleiben dabei gleich.
+ */
+export function normalizeReserves<T extends FunctionTemplateData>(f: T): T {
+  const n = f.reservePerInstance ?? 0;
+  if (!n && !(f.reserveNames ?? []).length) return f;
+  const rows: TemplateObject[] = Array.from({ length: n }, (_, i) => ({
+    kind: 'reserve',
+    suffix: '',
+    description: (f.reserveNames?.[i] ?? '').trim().slice(0, 120),
+    dpt: '',
+    flags: null,
+    note: '',
+  }));
+  return { ...f, objects: [...f.objects, ...rows], reservePerInstance: 0, reserveNames: [] };
+}

@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.14] – 2026-12-07
+
+### Geändert
+
+- **Reserven frei platzierbar:** Reserven sind jetzt eigene Zeilen in der Objektliste einer Funktionsvorlage (Button „+ Reserve“). Mit ↑↓ lassen sie sich zwischen zwei Objekte oder dahinter schieben. Die Reihenfolge der Liste bestimmt die Reihenfolge der Adressen je Instanz. Jede Reserve kann einen eigenen Namen haben (wörtlich übernommen).
+- Das Feld „Reserve je Instanz“ entfällt. Bestehende Vorlagen werden automatisch umgewandelt: Ihre Reserven stehen als Zeilen am Ende der Liste. Die erzeugten Adressen bleiben gleich, bestehende Projekte gelten nicht als geändert.
+- „Reserve am Blockende“ (einmal nach der letzten Instanz) bleibt unverändert.
+
 ## [0.0.13] – 2026-12-07
 
 ### Neu

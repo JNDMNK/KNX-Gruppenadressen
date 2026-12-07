@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { normalizeReserves } from '@ga-planer/shared';
 import { randomUUID } from 'node:crypto';
 import type {
   FunctionTemplateData,
@@ -94,7 +95,8 @@ export function companyOnlyTemplates(db: Db, user: SessionUser): boolean {
 // ---------- Abbildung ----------
 
 export function rowToFunctionData(r: FunctionTemplate): FunctionTemplateData {
-  return {
+  // Reserven im Altformat werden als Reserve-Zeilen der Objektliste ausgeliefert
+  return normalizeReserves({
     name: r.name,
     abbreviation: r.abbreviation,
     color: r.color,
@@ -109,7 +111,7 @@ export function rowToFunctionData(r: FunctionTemplate): FunctionTemplateData {
     reserveNames: r.reserveNames ?? [],
     reserveEndNames: r.reserveEndNames ?? [],
     namePattern: r.namePattern,
-  };
+  });
 }
 
 export function rowToFunctionView(r: FunctionTemplate): FunctionTemplateView {
@@ -276,7 +278,7 @@ function fnValues(guidelineId: string, f: FunctionTemplateData, sortOrder: numbe
     id: randomUUID(),
     guidelineId,
     sortOrder,
-    ...f,
+    ...normalizeReserves(f),
     createdAt: nowMs,
     updatedAt: nowMs,
   };
@@ -347,7 +349,7 @@ export function insertFunction(tx: Tx, g: Guideline, f: FunctionTemplateData): s
 
 export function updateFunction(tx: Tx, g: Guideline, fnId: string, f: FunctionTemplateData): void {
   tx.update(functionTemplates)
-    .set({ ...f, updatedAt: Date.now() })
+    .set({ ...normalizeReserves(f), updatedAt: Date.now() })
     .where(eq(functionTemplates.id, fnId))
     .run();
   touchGuideline(tx, g, [f]);
