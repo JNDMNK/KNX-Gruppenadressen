@@ -80,6 +80,7 @@
         geschoss: 'EG',
         gewerk,
         kuerzel: abbreviation,
+        beschreibung: o.description,
       }),
     ),
   );

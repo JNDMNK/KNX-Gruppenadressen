@@ -316,8 +316,8 @@ describe('Raum-Konfigurator', () => {
       { name: 'Obergeschoss', short: 'OG', rooms: ['Bad'] },
     ]);
     expect(b.floors.map((f) => [f.name, f.middleGroup])).toEqual([
-      ['Erdgeschoss', 1],
-      ['Obergeschoss', 2],
+      ['Erdgeschoss', 0],
+      ['Obergeschoss', 1],
     ]);
     expect(b.rooms.map((r) => [r.name, r.floorId === b.floors[0]!.id, r.middleGroup])).toEqual([
       ['Wohnen', true, 0],
@@ -350,5 +350,18 @@ describe('Erste Untergruppe', () => {
     expect(fresh.firstSub).toBe(0);
     expect(generatePlan(fresh).addresses[0]?.text).toBe('1/1/0');
     expect(generatePlan({ ...fresh, firstSub: 1 }).addresses[0]?.text).toBe('1/1/1');
+  });
+});
+
+describe('Namensmuster', () => {
+  it('setzt die Objektbeschreibung über {beschreibung} ein', () => {
+    const t = { ...fn('Licht dimmbar'), namePattern: '{name} {beschreibung}' };
+    const r = generatePlan(
+      plan([{ id: 'p1', template: t, count: 1, labels: ['Licht Bad'], floorId: 'eg' }]),
+    );
+    expect(r.addresses.slice(0, 2).map((a) => a.name)).toEqual([
+      'Licht Bad Schalten',
+      'Licht Bad Rückmeldung Schalten',
+    ]);
   });
 });

@@ -24,7 +24,7 @@
       '',
     ];
     editor.change((d) => {
-      d.floors.push({ id: newId(), name: name!, short: short!, middleGroup: Math.min(7, n + 1) });
+      d.floors.push({ id: newId(), name: name!, short: short!, middleGroup: Math.min(7, n) });
     });
   }
 

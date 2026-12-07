@@ -257,7 +257,13 @@ export function generatePlan(plan: Plan): PlanResult {
           instance,
           address: next(block),
           text: '',
-          name: renderName(t.namePattern, { ...vars, name: label, suffix: o.suffix, nr: instance }),
+          name: renderName(t.namePattern, {
+            ...vars,
+            name: label,
+            suffix: o.suffix,
+            nr: instance,
+            beschreibung: o.description,
+          }),
           dpt: o.dpt,
           description: o.description,
           label,
@@ -506,7 +512,7 @@ export function buildingFromList(
   const out: Pick<Plan, 'floors' | 'rooms'> = { floors: [], rooms: [] };
   floors.forEach((f, fi) => {
     const id = newId();
-    out.floors.push({ id, name: f.name, short: f.short, middleGroup: Math.min(7, fi + 1) });
+    out.floors.push({ id, name: f.name, short: f.short, middleGroup: Math.min(7, fi) });
     f.rooms.forEach((name, ri) => {
       out.rooms.push({ id: newId(), floorId: id, name, short: '', middleGroup: Math.min(7, ri) });
     });

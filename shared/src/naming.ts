@@ -7,6 +7,7 @@ export const NAME_PLACEHOLDERS = [
   'geschoss',
   'gewerk',
   'kuerzel',
+  'beschreibung',
 ] as const;
 export type NamePlaceholder = (typeof NAME_PLACEHOLDERS)[number];
 export type NameVars = Partial<Record<NamePlaceholder, string | number>>;

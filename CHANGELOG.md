@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.13] – 2026-12-07
+
+### Neu
+
+- Platzhalter **`{beschreibung}`** im Namensmuster der Funktionsvorlagen: setzt die Objektbeschreibung ein (z. B. „{name} {beschreibung}“ → „Licht Bad Schalten“).
+
+### Geändert
+
+- Mittelgruppen der Geschosse beginnen bei 0: das erste Geschoss bekommt Mittelgruppe 0, das zweite 1 usw. (beim Anlegen eines Projekts und bei „Geschoss hinzufügen“). Räume beginnen wie bisher bei 0. Bestehende Projekte bleiben unverändert; die Mittelgruppe lässt sich im Reiter „Gebäude“ anpassen.
+
 ## [0.0.12] – 2026-12-07
 
 ### Geändert
