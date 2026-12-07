@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.11:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.12:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -114,7 +114,7 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Gebäude beim Anlegen:** Geschosse (KG, EG, OG, DG, Außen …) mit ihren Räumen gleich im Anlegen-Dialog erfassen; Räume per Vorschlag-Chips oder als Liste (Komma/Zeile). Im Reiter **Gebäude** lassen sich Kürzel, Reihenfolge und Mittelgruppen später anpassen.
 - **Raum-Konfigurator:** Pro Raum nur noch die Funktionen anklicken (Licht, Jalousie, Heizung, Steckdose …). Die Gruppenadressen jeder Funktion kommen aus der Funktionsvorlage der gewählten Richtlinie. Mehrfaches Anklicken oder +/− erhöht die Anzahl (z. B. zwei Lichtkreise). Beschriftungen entstehen automatisch aus Funktion und Raum („Licht dimmbar Wohnen 1“) und lassen sich unter **Bearbeiten** ändern.
 - **Eigene Adressen:** Mit **+ Eigene Adresse** freie Adressen mit Name und DPT anlegen, direkt im Raum oder im Bereich **Zentral / ohne Raum** (Zentralfunktionen, Szenen, Wetterstation).
-- **Adressvergabe:** fortlaufend pro Hauptgruppe/Mittelgruppe ab der ersten Untergruppe (Standard 1), in Gebäudereihenfolge: Zentral, dann Geschoss für Geschoss Raum für Raum. Reserven werden freigehalten, Konflikte (doppelte Adressen, Überlauf, fehlendes Geschoss/Raum) angezeigt.
+- **Adressvergabe:** fortlaufend pro Hauptgruppe/Mittelgruppe ab der ersten Untergruppe (Standard 0, im Reiter „Projekt“ änderbar), in Gebäudereihenfolge: Zentral, dann Geschoss für Geschoss Raum für Raum. Reserven werden freigehalten, Konflikte (doppelte Adressen, Überlauf, fehlendes Geschoss/Raum) angezeigt.
 - **Vorschau** als Baum (HG → MG → UG) oder Tabelle mit Suche.
 - **Nachbearbeitung:** Adressen umbenennen, verschieben, löschen, DPT ändern, freie Adressen hinzufügen. Manuelle Änderungen hängen an der jeweiligen Adresse und bleiben bei jeder Neuberechnung erhalten. Mit **Adressen fixieren** werden alle aktuellen Adressen festgeschrieben, z. B. nach dem Import in die ETS.
 - **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.

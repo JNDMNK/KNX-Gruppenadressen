@@ -125,7 +125,7 @@ describe('Projekte', () => {
       .trim()
       .split('\r\n');
     expect(lines[0]).toContain('"Main";"Middle";"Sub";"Address"');
-    expect(lines).toContain('"";"";"Licht Wohnen_S";"1/1/1";"";"";"Schalten";"DPST-1-1";"Auto"');
+    expect(lines).toContain('"";"";"Licht Wohnen_S";"1/1/0";"";"";"Schalten";"DPST-1-1";"Auto"');
     expect(res.body).not.toContain('Reserve');
 
     const flat = await a.member.get(

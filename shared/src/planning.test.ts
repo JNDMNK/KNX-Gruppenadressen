@@ -21,6 +21,8 @@ function plan(positions: PositionInput[], extra: Partial<Plan> = {}): Plan {
   return planSchema.parse({
     addressScheme: 'three_level',
     mainGroups: ex.mainGroups,
+    // Tests rechnen mit Nummerierung ab 1 (Standard ist 0)
+    firstSub: 1,
     floors: [
       { id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 },
       { id: 'og', name: 'Obergeschoss', short: 'OG', middleGroup: 2 },
@@ -334,5 +336,19 @@ describe('Vorlagenvergleich', () => {
     expect(templateDiffers({ ...t, sourceId: 'x' }, view)).toBe(false);
     expect(templateDiffers(t, { ...view, reserveNames: ['Reserve Szene'] })).toBe(true);
     expect(templateDiffers(t, { ...view, objects: t.objects.slice(1) })).toBe(true);
+  });
+});
+
+describe('Erste Untergruppe', () => {
+  it('beginnt standardmäßig bei 0, ältere Projekte behalten ihren gespeicherten Wert', () => {
+    const t = fn('Licht schalten');
+    const fresh = planSchema.parse({
+      mainGroups: ex.mainGroups,
+      floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
+      positions: [{ id: 'p1', template: t, count: 1, labels: ['Bad'], floorId: 'eg' }],
+    });
+    expect(fresh.firstSub).toBe(0);
+    expect(generatePlan(fresh).addresses[0]?.text).toBe('1/1/0');
+    expect(generatePlan({ ...fresh, firstSub: 1 }).addresses[0]?.text).toBe('1/1/1');
   });
 });

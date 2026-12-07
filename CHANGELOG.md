@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.12] – 2026-12-07
+
+### Geändert
+
+- Untergruppen beginnen in neuen Projekten bei 0 (z. B. 1/1/0). Bestehende Projekte behalten ihren gespeicherten Wert, damit sich bereits in die ETS übernommene Adressen nicht verschieben. Umstellen lässt sich das im Reiter „Projekt“ unter „Erste Untergruppe“.
+- Vorschlag für neue eigene Adressen in leeren Projekten beginnt ebenfalls bei der ersten Untergruppe.
+
 ## [0.0.11] – 2026-12-07
 
 ### Neu

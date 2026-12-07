@@ -54,7 +54,7 @@
     const last = editor.result.addresses.at(-1);
     const base = last
       ? { ...last.address, sub: last.address.sub + 1 }
-      : { main: 0, middle: 0, sub: 1 };
+      : { main: 0, middle: 0, sub: editor.plan.firstSub };
     return formatAddress(base, editor.plan.addressScheme);
   }
 

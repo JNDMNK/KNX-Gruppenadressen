@@ -85,8 +85,8 @@ export type FreeAddress = z.output<typeof freeAddressSchema>;
 export const planSchema = z.object({
   addressScheme: z.enum(ADDRESS_SCHEMES).default('three_level'),
   mainGroups: z.array(mainGroupSchema).max(32).default([]),
-  /** Erste Untergruppe in jedem Block (meist 1) */
-  firstSub: z.number().int().min(0).max(255).default(1),
+  /** Erste Untergruppe in jedem Block (Standard 0) */
+  firstSub: z.number().int().min(0).max(255).default(0),
   /** Eigene Namen für Haupt-/Mittelgruppen, Schlüssel "1" bzw. "1/2" */
   groupNames: z.record(z.string().max(8), text(80)).default({}),
   floors: z.array(floorSchema).max(100).default([]),

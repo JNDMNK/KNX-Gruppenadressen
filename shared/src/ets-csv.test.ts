@@ -23,6 +23,8 @@ function plan(positions: PositionInput[], extra: Partial<Plan> = {}): Plan {
   return planSchema.parse({
     addressScheme: 'three_level',
     mainGroups: ex.mainGroups,
+    // Tests rechnen mit Nummerierung ab 1 (Standard ist 0)
+    firstSub: 1,
     floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
     rooms: [{ id: 'wz', floorId: 'eg', name: 'Wohnen', short: 'WZ', middleGroup: 3 }],
     positions,

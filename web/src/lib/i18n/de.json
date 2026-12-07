@@ -568,7 +568,7 @@
     "schemeLocked": "Das Adressschema kann nur ohne manuell verschobene Adressen geändert werden.",
     "mainGroups": "Hauptgruppen",
     "firstSub": "Erste Untergruppe",
-    "firstSubHint": "Ab dieser Untergruppe wird in jedem Block nummeriert (meist 1).",
+    "firstSubHint": "Ab dieser Untergruppe wird in jedem Block nummeriert (Standard 0). Eine Änderung verschiebt alle nicht fixierten Adressen.",
     "groupNames": "Namen der Mittelgruppen",
     "groupNamesHint": "Überschreibt die automatisch vergebenen Namen (Geschoss, Raum, Vorlage) für Baumansicht und Export.",
     "metaSaved": "Projektdaten gespeichert.",
