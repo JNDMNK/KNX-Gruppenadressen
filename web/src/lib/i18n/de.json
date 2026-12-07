@@ -743,9 +743,9 @@
     "check_orphan_channel": "{count} Aktorkanal/-kanäle verweisen auf entfernte Funktionen (Reiter „Aktoren“ → Bereinigen)."
   },
   "csv": {
-    "exportShort": "ETS-Export",
+    "exportShort": "Export",
     "importShort": "Import",
-    "exportTitle": "Export für die ETS (CSV)",
+    "exportTitle": "Export (ETS oder Home Assistant)",
     "exportHint": "Die Datei lässt sich in der ETS 5/6 unter „Gruppenadressen → Importieren“ einlesen. Gelöschte Adressen werden nicht exportiert.",
     "format": "Format",
     "format31": "Haupt-, Mittel- und Untergruppe in eigenen Spalten (empfohlen)",
@@ -794,7 +794,10 @@
     "err_csv_scheme_mismatch": "Die Datei nutzt ein anderes Adressschema als das Projekt. Das Schema lässt sich nur in leeren Projekten umstellen.",
     "err_csv_too_many": "Zu viele eigene Adressen (max. 5000).",
     "import": "Importieren",
-    "importDone": "Import abgeschlossen: {added} neu, {updated} aktualisiert, {skipped} übersprungen."
+    "importDone": "Import abgeschlossen: {added} neu, {updated} aktualisiert, {skipped} übersprungen.",
+    "target": "Exportziel",
+    "targetEts": "ETS (CSV)",
+    "exportDialogTitle": "Export"
   },
   "security": {
     "title": "Sicherheit",
@@ -1097,5 +1100,27 @@
     "prefix_heating": "HA",
     "prefix_input": "BE",
     "prefix_other": "GE"
+  },
+  "ha": {
+    "target": "Home Assistant (YAML)",
+    "hint": "Erzeugt den Abschnitt „knx:“ für die configuration.yaml der KNX-Integration. Lichter, Schalter, Jalousien, Heizungen und Sensoren werden anhand von DPT und Objektbezeichnung zugeordnet.",
+    "appendRoom": "Raum an den Namen anhängen, falls nicht enthalten",
+    "count": "{count} Entitäten",
+    "platform_light": "Licht",
+    "platform_switch": "Schalter",
+    "platform_fan": "Lüfter",
+    "platform_cover": "Jalousie/Rollladen",
+    "platform_climate": "Heizung",
+    "platform_binary_sensor": "Binärsensor",
+    "platform_sensor": "Sensor",
+    "skipped": "{count} Funktionen ließen sich nicht zuordnen und fehlen im Export: {list}",
+    "preview": "Vorschau",
+    "howtoTitle": "So binden Sie die Datei in Home Assistant ein",
+    "howto1": "Datei als knx.yaml in den Konfigurationsordner von Home Assistant kopieren.",
+    "howto2": "In der configuration.yaml die Zeile „knx:“ durch „knx: !include knx.yaml“ ersetzen und in der Datei die erste Zeile „knx:“ entfernen, oder den Inhalt direkt einfügen.",
+    "howto3": "Konfiguration prüfen und Home Assistant neu starten. Zuordnungen bei Bedarf anpassen.",
+    "copy": "Kopieren",
+    "copied": "Kopiert ✓",
+    "download": "YAML herunterladen"
   }
 }

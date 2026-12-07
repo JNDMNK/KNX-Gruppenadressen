@@ -2,7 +2,9 @@
   import { onMount } from 'svelte';
   import {
     buildEtsCsv,
+    buildHomeAssistantYaml,
     csvFileName,
+    haFileName,
     type CsvDelimiterName,
     type EtsCsvFormat,
   } from '@ga-planer/shared';
@@ -12,7 +14,14 @@
   let { editor, onclose }: { editor: PlanEditor; onclose: () => void } = $props();
 
   const PREF_KEY = 'ga-planer.csvExport';
-  type Prefs = { format: EtsCsvFormat; delimiter: CsvDelimiterName; reserves: boolean };
+  type Target = 'ets' | 'ha';
+  type Prefs = {
+    format: EtsCsvFormat;
+    delimiter: CsvDelimiterName;
+    reserves: boolean;
+    target: Target;
+    appendRoom: boolean;
+  };
   function loadPrefs(): Prefs {
     try {
       const p = JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') as Partial<Prefs>;
@@ -20,34 +29,76 @@
         format: p.format === '1/1' ? '1/1' : '3/1',
         delimiter: p.delimiter === 'comma' || p.delimiter === 'tab' ? p.delimiter : 'semicolon',
         reserves: p.reserves === true,
+        target: p.target === 'ha' ? 'ha' : 'ets',
+        appendRoom: p.appendRoom === true,
       };
     } catch {
-      return { format: '3/1', delimiter: 'semicolon', reserves: false };
+      return {
+        format: '3/1',
+        delimiter: 'semicolon',
+        reserves: false,
+        target: 'ets',
+        appendRoom: false,
+      };
     }
   }
   const init = loadPrefs();
   let format = $state<EtsCsvFormat>(init.format);
   let delimiter = $state<CsvDelimiterName>(init.delimiter);
   let reserves = $state(init.reserves);
+  let target = $state<Target>(init.target);
+  let appendRoom = $state(init.appendRoom);
+  let copied = $state(false);
   let dialog = $state<HTMLDialogElement | null>(null);
 
   const out = $derived(buildEtsCsv(editor.plan, { format, delimiter, reserves }, editor.result));
+  const ha = $derived(
+    target === 'ha'
+      ? buildHomeAssistantYaml(editor.plan, editor.result, {
+          appendRoom,
+          projectName: editor.project.name,
+        })
+      : null,
+  );
+  const haCounts = $derived.by(() => {
+    const m = new Map<string, number>();
+    for (const e of ha?.entities ?? []) m.set(e.platform, (m.get(e.platform) ?? 0) + 1);
+    return [...m.entries()];
+  });
   const conflicts = $derived(editor.result.conflicts.length);
 
   onMount(() => dialog?.showModal());
 
   function download() {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ format, delimiter, reserves }));
-    const blob = new Blob([out.csv], { type: 'text/csv;charset=utf-8' });
+    localStorage.setItem(
+      PREF_KEY,
+      JSON.stringify({ format, delimiter, reserves, target, appendRoom }),
+    );
+    const blob =
+      target === 'ha' && ha
+        ? new Blob([ha.yaml], { type: 'text/yaml;charset=utf-8' })
+        : new Blob([out.csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = csvFileName(editor.project.name);
+    a.download =
+      target === 'ha' ? haFileName(editor.project.name) : csvFileName(editor.project.name);
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     dialog?.close();
+  }
+
+  async function copy() {
+    if (!ha) return;
+    try {
+      await navigator.clipboard.writeText(ha.yaml);
+      copied = true;
+      setTimeout(() => (copied = false), 2000);
+    } catch {
+      copied = false;
+    }
   }
 </script>
 
@@ -60,66 +111,122 @@
       download();
     }}
   >
-    <h2 id="csv-exp-title">{t('csv.exportTitle')}</h2>
-    <p class="muted small">{t('csv.exportHint')}</p>
-
-    <fieldset>
-      <legend>{t('csv.format')}</legend>
-      <label class="check"
-        ><input type="radio" bind:group={format} value="3/1" />
-        <span><strong>3/1</strong> – {t('csv.format31')}</span></label
+    <h2 id="csv-exp-title">{t('csv.exportDialogTitle')}</h2>
+    <div class="seg" role="radiogroup" aria-label={t('csv.target')}>
+      <label class:on={target === 'ets'}
+        ><input type="radio" bind:group={target} value="ets" />{t('csv.targetEts')}</label
       >
-      <label class="check"
-        ><input type="radio" bind:group={format} value="1/1" />
-        <span><strong>1/1</strong> – {t('csv.format11')}</span></label
+      <label class:on={target === 'ha'}
+        ><input type="radio" bind:group={target} value="ha" />{t('ha.target')}</label
       >
-    </fieldset>
-
-    <label>
-      {t('csv.delimiter')}
-      <select bind:value={delimiter}>
-        <option value="semicolon">{t('csv.delimiter_semicolon')}</option>
-        <option value="comma">{t('csv.delimiter_comma')}</option>
-        <option value="tab">{t('csv.delimiter_tab')}</option>
-      </select>
-    </label>
-
-    <label class="check"
-      ><input type="checkbox" bind:checked={reserves} /> {t('csv.includeReserves')}</label
-    >
-
-    <div class="col">
-      <strong>{t('csv.exportCount', { count: out.count })}</strong>
     </div>
-    {#if conflicts || out.duplicates.length || out.skipped.length}
-      <div class="alert alert-warning" role="alert">
-        {#if conflicts}<div>{t('csv.exportConflicts', { count: conflicts })}</div>{/if}
-        {#if out.duplicates.length}<div>
-            {t('csv.exportDuplicates', { list: out.duplicates.slice(0, 5).join(', ') })}
-          </div>{/if}
-        {#if out.skipped.length}<div>
-            {t('csv.exportSkipped', { list: out.skipped.slice(0, 5).join(', ') })}
-          </div>{/if}
+    {#if target === 'ha' && ha}
+      <p class="muted small">{t('ha.hint')}</p>
+      <label class="check"
+        ><input type="checkbox" bind:checked={appendRoom} /> {t('ha.appendRoom')}</label
+      >
+      <div class="col">
+        <strong>{t('ha.count', { count: ha.entities.length })}</strong>
+        {#if haCounts.length}
+          <span class="muted small"
+            >{haCounts.map(([p, n]) => `${n}× ${t(`ha.platform_${p}`)}`).join(' · ')}</span
+          >
+        {/if}
+      </div>
+      {#if ha.skipped.length}
+        <div class="alert alert-warning" role="alert">
+          {t('ha.skipped', {
+            count: ha.skipped.length,
+            list: ha.skipped.slice(0, 5).join(', ') + (ha.skipped.length > 5 ? ' …' : ''),
+          })}
+        </div>
+      {/if}
+      <details class="howto">
+        <summary>{t('ha.preview')}</summary>
+        <pre class="yaml">{ha.yaml}</pre>
+      </details>
+      <details class="howto">
+        <summary>{t('ha.howtoTitle')}</summary>
+        <ol>
+          <li>{t('ha.howto1')}</li>
+          <li>{t('ha.howto2')}</li>
+          <li>{t('ha.howto3')}</li>
+        </ol>
+      </details>
+      <div class="row buttons">
+        <button class="btn" type="button" onclick={copy} disabled={!ha.entities.length}
+          >{copied ? t('ha.copied') : t('ha.copy')}</button
+        >
+        <span class="spacer"></span>
+        <button class="btn" type="button" onclick={() => dialog?.close()}
+          >{t('common.cancel')}</button
+        >
+        <button class="btn btn-primary" type="submit" disabled={!ha.entities.length}
+          >{t('ha.download')}</button
+        >
+      </div>
+    {:else}
+      <p class="muted small">{t('csv.exportHint')}</p>
+
+      <fieldset>
+        <legend>{t('csv.format')}</legend>
+        <label class="check"
+          ><input type="radio" bind:group={format} value="3/1" />
+          <span><strong>3/1</strong> – {t('csv.format31')}</span></label
+        >
+        <label class="check"
+          ><input type="radio" bind:group={format} value="1/1" />
+          <span><strong>1/1</strong> – {t('csv.format11')}</span></label
+        >
+      </fieldset>
+
+      <label>
+        {t('csv.delimiter')}
+        <select bind:value={delimiter}>
+          <option value="semicolon">{t('csv.delimiter_semicolon')}</option>
+          <option value="comma">{t('csv.delimiter_comma')}</option>
+          <option value="tab">{t('csv.delimiter_tab')}</option>
+        </select>
+      </label>
+
+      <label class="check"
+        ><input type="checkbox" bind:checked={reserves} /> {t('csv.includeReserves')}</label
+      >
+
+      <div class="col">
+        <strong>{t('csv.exportCount', { count: out.count })}</strong>
+      </div>
+      {#if conflicts || out.duplicates.length || out.skipped.length}
+        <div class="alert alert-warning" role="alert">
+          {#if conflicts}<div>{t('csv.exportConflicts', { count: conflicts })}</div>{/if}
+          {#if out.duplicates.length}<div>
+              {t('csv.exportDuplicates', { list: out.duplicates.slice(0, 5).join(', ') })}
+            </div>{/if}
+          {#if out.skipped.length}<div>
+              {t('csv.exportSkipped', { list: out.skipped.slice(0, 5).join(', ') })}
+            </div>{/if}
+        </div>
+      {/if}
+
+      <details class="howto">
+        <summary>{t('csv.etsHowtoTitle')}</summary>
+        <ol>
+          <li>{t('csv.etsHowto1')}</li>
+          <li>{t('csv.etsHowto2')}</li>
+          <li>{t('csv.etsHowto3')}</li>
+        </ol>
+      </details>
+
+      <div class="row buttons">
+        <span class="spacer"></span>
+        <button class="btn" type="button" onclick={() => dialog?.close()}
+          >{t('common.cancel')}</button
+        >
+        <button class="btn btn-primary" type="submit" disabled={out.count === 0}
+          >{t('csv.download')}</button
+        >
       </div>
     {/if}
-
-    <details class="howto">
-      <summary>{t('csv.etsHowtoTitle')}</summary>
-      <ol>
-        <li>{t('csv.etsHowto1')}</li>
-        <li>{t('csv.etsHowto2')}</li>
-        <li>{t('csv.etsHowto3')}</li>
-      </ol>
-    </details>
-
-    <div class="row buttons">
-      <span class="spacer"></span>
-      <button class="btn" type="button" onclick={() => dialog?.close()}>{t('common.cancel')}</button
-      >
-      <button class="btn btn-primary" type="submit" disabled={out.count === 0}
-        >{t('csv.download')}</button
-      >
-    </div>
   </form>
 </dialog>
 
@@ -180,5 +287,47 @@
   }
   .spacer {
     flex: 1;
+  }
+  .seg {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .seg label {
+    flex: 1;
+    text-align: center;
+    padding: 0.45rem 0.5rem;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 0.92rem;
+  }
+  .seg label + label {
+    border-left: 1px solid var(--border);
+  }
+  .seg label.on {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .seg input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .seg label:has(input:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: -3px;
+  }
+  .yaml {
+    margin: 0.5rem 0 0;
+    max-height: 16rem;
+    overflow: auto;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem;
+    white-space: pre;
   }
 </style>

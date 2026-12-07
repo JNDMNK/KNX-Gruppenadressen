@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.29] – 2026-12-07
+
+### Neu
+
+- **Home-Assistant-Export:** Der Export-Dialog hat neben „ETS (CSV)“ jetzt „Home Assistant (YAML)“. Er erzeugt den Abschnitt `knx:` für die KNX-Integration:
+  - Lichter mit Schalten, Status und Helligkeit, Steckdosen als Schalter, Jalousien mit Auf/Ab, Stopp/Schritt, Position und Lamelle, Heizungen mit Ist-Temperatur, Sollwert und Betriebsart.
+  - Sensoren und Binärsensoren für Messwerte und eigene Adressen.
+  - Die Zuordnung erfolgt über den DPT und die Objektbezeichnung (z. B. „Rückmeldung“ oder „_RM“ für Statusadressen).
+  - Nicht zuordenbare Funktionen werden genannt. Mit Vorschau, Kopieren in die Zwischenablage und Anleitung zum Einbinden. Optional wird der Raum an den Namen angehängt.
+
+### Geändert
+
+- Der Button in der Projektleiste heißt jetzt „Export“.
+
 ## [0.0.28] – 2026-12-07
 
 ### Neu
