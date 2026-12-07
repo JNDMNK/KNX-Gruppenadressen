@@ -10,14 +10,15 @@
 
   let { children }: { children: Snippet } = $props();
 
-  const nav = $derived([
+  type NavItem = { href: string; label: string; short?: string; icon: string };
+  const nav = $derived<NavItem[]>([
     { href: '/projects', label: 'nav.projects', icon: 'folder' },
     { href: '/templates', label: 'nav.templates', icon: 'layers' },
     ...(session.user?.companyRole === 'admin'
       ? [{ href: '/company', label: 'nav.company', icon: 'building' }]
       : []),
     ...(session.user?.role === 'superadmin'
-      ? [{ href: '/admin', label: 'nav.admin', icon: 'shield' }]
+      ? [{ href: '/admin', label: 'nav.admin', short: 'nav.adminShort', icon: 'shield' }]
       : []),
     { href: '/profile', label: 'nav.profile', icon: 'user' },
   ]);
@@ -77,7 +78,18 @@
       <img src="/icons/icon.svg" alt="" width="28" height="28" />
       <span>{t('app.name')}</span>
     </a>
-    <ThemeSwitcher />
+    <div class="top-actions">
+      <ThemeSwitcher />
+      <button
+        class="top-logout"
+        type="button"
+        onclick={logout}
+        title={t('nav.logout')}
+        aria-label={t('nav.logout')}
+      >
+        <Icon name="logout" size={20} />
+      </button>
+    </div>
   </header>
 
   <main class="content">
@@ -95,13 +107,9 @@
         aria-current={isActive(item.href) ? 'page' : undefined}
       >
         <Icon name={item.icon} />
-        <span>{t(item.label)}</span>
+        <span class="lbl">{t(item.short ?? item.label)}</span>
       </a>
     {/each}
-    <button type="button" onclick={logout}>
-      <Icon name="logout" />
-      <span>{t('nav.logout')}</span>
-    </button>
   </nav>
 </div>
 
@@ -156,26 +164,63 @@
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid color-mix(in srgb, var(--nav-text) 15%, transparent);
   }
-  .bottomnav a,
-  .bottomnav button {
-    flex: 1;
+  .bottomnav a {
+    /* gleich breit, dürfen unter ihre Textbreite schrumpfen */
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     min-height: var(--bottomnav-h);
-    font: inherit;
-    font-size: 0.75rem;
+    padding: 6px 2px 4px;
+    font-size: 0.72rem;
+    line-height: 1.1;
     color: inherit;
+    opacity: 0.8;
     text-decoration: none;
-    background: none;
-    border: 0;
-    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottomnav .lbl {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .bottomnav .active {
     color: var(--nav-active);
     font-weight: 600;
+    opacity: 1;
+  }
+  .brand span {
+    white-space: nowrap;
+  }
+  /* sehr schmale Geräte: nur das Logo */
+  @media (max-width: 360px) {
+    .topbar .brand span {
+      display: none;
+    }
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .top-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .content {
+    min-width: 0;
   }
 
   @media (min-width: 900px) {

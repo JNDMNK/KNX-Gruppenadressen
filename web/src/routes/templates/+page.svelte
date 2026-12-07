@@ -142,10 +142,13 @@
     {#if company.length > 0 || overview.canEditCompany}
       <section class="stack">
         <h2>{t('templates.company')}</h2>
-        {#if company.length === 0}<p class="empty">{t('templates.noneCompany')}</p>{/if}
-        <div class="grid">
-          {#each company as g (g.id)}{@render card(g)}{/each}
-        </div>
+        {#if company.length === 0}
+          <p class="empty">{t('templates.noneCompany')}</p>
+        {:else}
+          <div class="grid">
+            {#each company as g (g.id)}{@render card(g)}{/each}
+          </div>
+        {/if}
       </section>
     {/if}
     {#if personal.length > 0}
@@ -158,7 +161,7 @@
     {/if}
     {#if overview.guidelines.length > 0}
       <div>
-        <button class="btn btn-ghost btn-sm" type="button" onclick={() => createExample('personal')}
+        <button class="btn btn-sm" type="button" onclick={() => createExample('personal')}
           >+ {t('templates.example')}</button
         >
       </div>
@@ -170,7 +173,7 @@
   .grid {
     display: grid;
     gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   }
   .gcard {
     display: flex;

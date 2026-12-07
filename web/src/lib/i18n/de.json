@@ -13,7 +13,8 @@
     "company": "Firma",
     "admin": "Administration",
     "templates": "Vorlagen",
-    "projects": "Projekte"
+    "projects": "Projekte",
+    "adminShort": "Admin"
   },
   "theme": {
     "label": "Darstellung",

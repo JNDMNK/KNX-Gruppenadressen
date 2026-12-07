@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.9] – 2026-12-07
+
+### Behoben
+
+- Handy: Die untere Menüleiste war mit sechs Einträgen breiter als der Bildschirm, dadurch ließ sich die ganze Seite seitlich verschieben.
+  - Abmelden sitzt jetzt als Symbol oben rechts, unten bleiben höchstens fünf Einträge
+  - Einträge gleich breit, kurze Beschriftung „Admin“, lange Texte werden gekürzt statt die Leiste zu verbreitern
+- Kartenraster laufen auf sehr schmalen Geräten (320 px) nicht mehr über den Rand.
+- Vorlagen: kleinerer Abstand bei „Keine Firmenvorlagen“, Button „+ Beispielrichtlinie anlegen“ bündig ausgerichtet.
+- Auf sehr schmalen Geräten zeigt die Kopfzeile nur das Logo, damit nichts umbricht.
+
 ## [0.0.8] – 2026-12-07
 
 CSV-Export und -Import für die ETS.
