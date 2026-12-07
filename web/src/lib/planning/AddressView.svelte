@@ -433,9 +433,14 @@
                 class:clickable={!ro}
                 class:picked={selecting && selected.has(a.key)}
                 tabindex={ro ? undefined : 0}
-                onclick={() => (selecting ? toggleSelect(a.key) : open(a))}
+                onclick={() => {
+                  if (selecting) toggleSelect(a.key);
+                  else open(a);
+                }}
                 onkeydown={(e) => {
-                  if (e.key === 'Enter') selecting ? toggleSelect(a.key) : open(a);
+                  if (e.key !== 'Enter') return;
+                  if (selecting) toggleSelect(a.key);
+                  else open(a);
                 }}
               >
                 {#if selecting}
