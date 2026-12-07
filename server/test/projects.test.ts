@@ -164,6 +164,28 @@ describe('Projekte', () => {
     expect(copy.name).toBe('EFH Neu (Kopie)');
     expect(copy.plan.positions).toHaveLength(1);
     expect(copy.addressCount).toBe(18);
+    expect(copy.notes).toBe('Hinweis');
+
+    // Neues Projekt aus bestehendem: nur Gebäude, anderer Kunde, ohne Notizen
+    const fresh = (
+      await solo.post(`/api/projects/${p.id}/copy`, {
+        name: 'EFH Schmidt',
+        customer: 'Familie Schmidt',
+        content: 'building',
+        includeNotes: false,
+      })
+    ).json();
+    expect(fresh).toMatchObject({ name: 'EFH Schmidt', customer: 'Familie Schmidt', notes: '' });
+    expect(fresh.plan.positions).toEqual([]);
+    expect(fresh.plan.floors).toEqual(copy.plan.floors);
+    expect(fresh.addressCount).toBe(0);
+    const fn = (
+      await solo.post(`/api/projects/${p.id}/copy`, { name: 'EFH Meier', content: 'functions' })
+    ).json();
+    expect(fn.plan.positions).toHaveLength(1);
+    expect(fn.plan.overrides).toEqual({});
+    await solo.delete(`/api/projects/${fresh.id}`);
+    await solo.delete(`/api/projects/${fn.id}`);
 
     await solo.patch(`/api/projects/${p.id}`, { archived: true });
     expect((await solo.get('/api/projects')).json().map((x: { id: string }) => x.id)).toEqual([

@@ -2,11 +2,13 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type {
-    GuidelineSummary,
-    ProjectDetail,
-    ProjectSummary,
-    TemplatesOverview,
+  import {
+    COPY_CONTENTS,
+    type CopyContent,
+    type GuidelineSummary,
+    type ProjectDetail,
+    type ProjectSummary,
+    type TemplatesOverview,
   } from '@ga-planer/shared';
   import { apiGet, apiPost, errorMessage } from '$lib/api';
   import { formatDateTime } from '$lib/format';
@@ -22,6 +24,9 @@
   let name = $state('');
   let customer = $state('');
   let guidelineId = $state('');
+  /** Startpunkt: leer oder ein bestehendes Projekt als Vorlage */
+  let sourceId = $state('');
+  let copyContent = $state<CopyContent>('functions');
 
   interface FloorDraft {
     name: string;
@@ -118,6 +123,16 @@
     busy = true;
     error = '';
     try {
+      if (sourceId) {
+        const c = await apiPost<ProjectDetail>(`/api/projects/${sourceId}/copy`, {
+          name,
+          customer,
+          content: copyContent,
+          includeNotes: false,
+        });
+        await goto(`/projects/${c.id}`);
+        return;
+      }
       const p = await apiPost<ProjectDetail>('/api/projects', {
         name,
         customer,
@@ -184,70 +199,94 @@
           <input bind:value={customer} maxlength="120" />
         </label>
       </div>
-      <label>
-        {t('projects.guideline')}
-        <select bind:value={guidelineId}>
-          {#if companyGl.length}
-            <optgroup label={t('projects.companyFirst')}>
-              {#each companyGl as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
-            </optgroup>
-          {/if}
-          {#if personalGl.length}
-            <optgroup label={t('projects.personalGroup')}>
-              {#each personalGl as g (g.id)}<option value={g.id}
-                  >{g.name} ({t('templates.badgePersonal')})</option
-                >{/each}
-            </optgroup>
-          {/if}
-          <option value="">{t('projects.noGuideline')}</option>
-        </select>
-        <span class="hint">{t('projects.guidelineHint')}</span>
-      </label>
-      <h3>{t('projects.building')}</h3>
-      <span class="hint">{t('projects.buildingHint')}</span>
-      {#each floors as f, i (i)}
-        <div class="floor stack">
-          <div class="form-row">
-            <label class="fname">
-              {t('projects.floorName')}
-              <input bind:value={f.name} maxlength="60" />
-            </label>
-            <label class="fshort">
-              {t('projects.floorShort')}
-              <input bind:value={f.short} maxlength="12" />
-            </label>
-            {#if floors.length > 1}
-              <button
-                class="btn btn-sm btn-ghost fdel"
-                type="button"
-                aria-label={t('projects.removeFloor')}
-                title={t('projects.removeFloor')}
-                onclick={() => (floors = floors.filter((_, j) => j !== i))}>✕</button
-              >
-            {/if}
-          </div>
-          <label>
-            {t('projects.roomsLabel')}
-            <textarea bind:value={f.rooms} rows="2" placeholder="Wohnen, Küche, Bad"></textarea>
-          </label>
-          <div class="sugg">
-            <span class="hint">{t('projects.roomsHint')}</span>
-            {#each ROOM_SUGGESTIONS as r (r)}
-              <button
-                class="chip"
-                class:on={splitRooms(f.rooms).includes(r)}
-                type="button"
-                onclick={() => suggest(f, r)}>{r}</button
-              >
+      {#if projects && projects.length && !archived}
+        <label>
+          {t('projects.startFrom')}
+          <select bind:value={sourceId}>
+            <option value="">{t('projects.startEmpty')}</option>
+            {#each projects as sp (sp.id)}
+              <option value={sp.id}>{t('projects.startFromProject', { name: sp.name })}</option>
             {/each}
+          </select>
+          <span class="hint">{t('projects.startHint')}</span>
+        </label>
+      {/if}
+      {#if sourceId}
+        <fieldset class="opts">
+          <legend>{t('projects.copyContent')}</legend>
+          {#each COPY_CONTENTS as c (c)}
+            <label class="check">
+              <input type="radio" bind:group={copyContent} value={c} />
+              <span>{t(`projects.copy_${c}`)}</span>
+            </label>
+          {/each}
+        </fieldset>
+      {:else}
+        <label>
+          {t('projects.guideline')}
+          <select bind:value={guidelineId}>
+            {#if companyGl.length}
+              <optgroup label={t('projects.companyFirst')}>
+                {#each companyGl as g (g.id)}<option value={g.id}>{g.name}</option>{/each}
+              </optgroup>
+            {/if}
+            {#if personalGl.length}
+              <optgroup label={t('projects.personalGroup')}>
+                {#each personalGl as g (g.id)}<option value={g.id}
+                    >{g.name} ({t('templates.badgePersonal')})</option
+                  >{/each}
+              </optgroup>
+            {/if}
+            <option value="">{t('projects.noGuideline')}</option>
+          </select>
+          <span class="hint">{t('projects.guidelineHint')}</span>
+        </label>
+        <h3>{t('projects.building')}</h3>
+        <span class="hint">{t('projects.buildingHint')}</span>
+        {#each floors as f, i (i)}
+          <div class="floor stack">
+            <div class="form-row">
+              <label class="fname">
+                {t('projects.floorName')}
+                <input bind:value={f.name} maxlength="60" />
+              </label>
+              <label class="fshort">
+                {t('projects.floorShort')}
+                <input bind:value={f.short} maxlength="12" />
+              </label>
+              {#if floors.length > 1}
+                <button
+                  class="btn btn-sm btn-ghost fdel"
+                  type="button"
+                  aria-label={t('projects.removeFloor')}
+                  title={t('projects.removeFloor')}
+                  onclick={() => (floors = floors.filter((_, j) => j !== i))}>✕</button
+                >
+              {/if}
+            </div>
+            <label>
+              {t('projects.roomsLabel')}
+              <textarea bind:value={f.rooms} rows="2" placeholder="Wohnen, Küche, Bad"></textarea>
+            </label>
+            <div class="sugg">
+              <span class="hint">{t('projects.roomsHint')}</span>
+              {#each ROOM_SUGGESTIONS as r (r)}
+                <button
+                  class="chip"
+                  class:on={splitRooms(f.rooms).includes(r)}
+                  type="button"
+                  onclick={() => suggest(f, r)}>{r}</button
+                >
+              {/each}
+            </div>
           </div>
+        {/each}
+        <div>
+          <button class="btn btn-sm" type="button" onclick={addFloor}
+            >+ {t('projects.addFloor')}</button
+          >
         </div>
-      {/each}
-      <div>
-        <button class="btn btn-sm" type="button" onclick={addFloor}
-          >+ {t('projects.addFloor')}</button
-        >
-      </div>
+      {/if}
       <div class="row">
         <button class="btn btn-primary" type="submit" disabled={busy}>{t('common.create')}</button>
         <button class="btn" type="button" onclick={() => (showNew = false)}
@@ -329,6 +368,25 @@
 </div>
 
 <style>
+  .opts {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .opts legend {
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+  }
+  .check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 400;
+  }
   .floor {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);

@@ -134,9 +134,24 @@ export const updateProjectSchema = z.object({
   guidelineId: z.string().min(1).max(64).nullable().optional(),
 });
 
+/** Was beim Duplizieren übernommen wird */
+export const COPY_CONTENTS = ['all', 'functions', 'building'] as const;
+export type CopyContent = (typeof COPY_CONTENTS)[number];
+
 export const copyProjectSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
+  customer: text(120).optional(),
+  /** all = alles; functions = Gebäude und Funktionen ohne manuelle Änderungen; building = nur Gebäude */
+  content: z.enum(COPY_CONTENTS).default('all'),
+  includeNotes: z.boolean().default(true),
 });
+
+/** Reduziert einen Plan auf das, was beim Duplizieren übernommen werden soll. */
+export function planForCopy(plan: Plan, content: CopyContent): Plan {
+  if (content === 'all') return plan;
+  const base = { ...plan, overrides: {}, freeAddresses: [] };
+  return content === 'functions' ? base : { ...base, positions: [] };
+}
 
 export const savePlanSchema = z.object({
   revision: z.number().int().min(0),

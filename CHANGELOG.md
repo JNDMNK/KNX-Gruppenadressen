@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.19] – 2026-12-07
+
+### Neu
+
+- **Projekt duplizieren** mit Dialog: neuer Name und Kunde, und was übernommen wird:
+  - alles
+  - Gebäude und Funktionen ohne manuelle Änderungen
+  - nur das Gebäude
+
+  Notizen sind optional.
+- **Neues Projekt aus bestehendem Projekt:** Im Dialog „Neues Projekt“ lässt sich ein vorhandenes Projekt als Startpunkt wählen, z. B. für ein ähnliches Haus. Richtlinie und Gebäude werden übernommen.
+
+### Behoben
+
+- Nach dem Duplizieren zeigte die Projektseite noch das ursprüngliche Projekt an, bis man neu lud.
+
 ## [0.0.18] – 2026-12-07
 
 ### Neu

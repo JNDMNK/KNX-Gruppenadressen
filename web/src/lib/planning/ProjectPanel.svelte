@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CopyProjectDialog from './CopyProjectDialog.svelte';
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import type {
@@ -7,7 +8,7 @@
     ProjectSharing,
     TemplatesOverview,
   } from '@ga-planer/shared';
-  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
+  import { apiDelete, apiGet, apiPatch, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
@@ -95,15 +96,7 @@
     if (await patch({ sharing: s })) msg = t('common.saved');
   }
 
-  async function copy() {
-    try {
-      await editor.flush();
-      const c = await apiPost<ProjectDetail>(`/api/projects/${p.id}/copy`);
-      await goto(`/projects/${c.id}`);
-    } catch (e) {
-      error = errorMessage(e);
-    }
-  }
+  let copying = $state(false);
 
   async function archive() {
     if (await patch({ archived: !p.archived })) await goto('/projects');
@@ -296,7 +289,9 @@
 
   <h3>{t('plan.dangerZone')}</h3>
   <div class="row wrap">
-    <button class="btn" type="button" onclick={copy}>{t('projects.copy')}</button>
+    <button class="btn" type="button" onclick={() => (copying = true)}
+      >{t('projects.copyTitle')} …</button
+    >
     {#if owner}
       <button class="btn" type="button" onclick={archive}
         >{p.archived ? t('projects.restore') : t('projects.archive')}</button
@@ -305,6 +300,14 @@
     {/if}
   </div>
 </div>
+
+{#if copying}
+  <CopyProjectDialog
+    project={p}
+    beforeCopy={() => editor.flush()}
+    onclose={() => (copying = false)}
+  />
+{/if}
 
 <style>
   fieldset {

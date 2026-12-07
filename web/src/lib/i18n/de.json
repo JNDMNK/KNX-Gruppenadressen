@@ -564,7 +564,19 @@
     "search": "Projekte durchsuchen …",
     "onlyConflicts": "Nur mit Konflikten",
     "conflicts": "{count} Konflikt(e)",
-    "noMatch": "Keine Projekte gefunden."
+    "noMatch": "Keine Projekte gefunden.",
+    "copyTitle": "Projekt duplizieren",
+    "copyHint": "Legt ein neues Projekt mit dem Inhalt dieses Projekts an – z. B. für ein ähnliches Haus.",
+    "copyContent": "Was soll übernommen werden?",
+    "copy_all": "Alles (inkl. manueller Änderungen und freier Adressen)",
+    "copy_functions": "Gebäude und Funktionen (ohne manuelle Änderungen)",
+    "copy_building": "Nur Gebäude (Geschosse und Räume)",
+    "copyNotes": "Notizen übernehmen",
+    "copySubmit": "Duplizieren",
+    "startFrom": "Startpunkt",
+    "startEmpty": "Leeres Projekt",
+    "startFromProject": "Aus bestehendem Projekt: {name}",
+    "startHint": "Ein bestehendes Projekt als Vorlage verwenden – Richtlinie und Gebäude werden übernommen."
   },
   "plan": {
     "tabPositions": "Positionen",

@@ -10,6 +10,7 @@ import {
   copyProjectSchema,
   createProjectSchema,
   idSchema,
+  planForCopy,
   planSchema,
   savePlanSchema,
   updateProjectSchema,
@@ -186,12 +187,12 @@ export default async function projectRoutes(app: FastifyInstance) {
       : undefined;
     const newId = insertProject(db, user.id, {
       name: uniqueName(input.name ?? p.name, projectNames(db, user.id), !input.name),
-      customer: p.customer,
-      notes: p.notes,
+      customer: input.customer ?? p.customer,
+      notes: input.includeNotes ? p.notes : '',
       guidelineId: g && canSee(user, g) ? g.id : null,
-      plan: p.plan,
+      plan: planForCopy(planSchema.parse(p.plan), input.content),
     });
-    log(user, 'project.copied', newId, req.ip, { from: id });
+    log(user, 'project.copied', newId, req.ip, { from: id, content: input.content });
     return reply.code(201).send(detail(user, newId));
   });
 

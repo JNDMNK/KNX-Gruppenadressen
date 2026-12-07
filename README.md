@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.18:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.19:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -127,7 +127,7 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 
 ## Projekte und Planung
 
-- **Projekt** mit Name, Kunde, Notizen und Richtlinie. Firmenvorlagen sind beim Anlegen vorausgewählt. Projekte lassen sich kopieren (vollständig), umbenennen, archivieren und löschen.
+- **Projekt** mit Name, Kunde, Notizen und Richtlinie. Firmenvorlagen sind beim Anlegen vorausgewählt. Projekte lassen sich umbenennen, archivieren, löschen und duplizieren. Beim Duplizieren wählt man, was übernommen wird: alles, Gebäude und Funktionen ohne manuelle Änderungen, oder nur das Gebäude. Ein neues Projekt kann auch direkt aus einem bestehenden entstehen (Startpunkt im Dialog „Neues Projekt“), z. B. für ein ähnliches Haus.
 - **Freigabe:** Projekte sind privat. Der Eigentümer kann sie für seine Firma freigeben, zum Lesen oder zum Bearbeiten. Verwalten (Freigabe, Archiv, Löschen) darf nur der Eigentümer. Verlässt er die Firma, endet die Freigabe.
 - **Gebäude beim Anlegen:** Geschosse (KG, EG, OG, DG, Außen …) mit ihren Räumen gleich im Anlegen-Dialog erfassen; Räume per Vorschlag-Chips oder als Liste (Komma/Zeile). Im Reiter **Gebäude** lassen sich Kürzel, Reihenfolge und Mittelgruppen später anpassen.
 - **Raum-Konfigurator:** Pro Raum nur noch die Funktionen anklicken (Licht, Jalousie, Heizung, Steckdose …). Die Gruppenadressen jeder Funktion kommen aus der Funktionsvorlage der gewählten Richtlinie. Mehrfaches Anklicken oder +/− erhöht die Anzahl (z. B. zwei Lichtkreise). Beschriftungen entstehen automatisch aus Funktion und Raum („Licht dimmbar Wohnen 1“) und lassen sich unter **Bearbeiten** ändern.
