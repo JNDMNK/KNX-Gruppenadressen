@@ -73,6 +73,23 @@
   }
 
   const welcome = $derived(page.url.searchParams.has('welcome'));
+  let query = $state('');
+  let onlyConflicts = $state(false);
+  const totals = $derived({
+    addresses: (projects ?? []).reduce((n, p) => n + p.addressCount, 0),
+    conflicts: (projects ?? []).filter((p) => p.conflictCount > 0).length,
+  });
+  const shown = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    return (projects ?? []).filter(
+      (p) =>
+        (!onlyConflicts || p.conflictCount > 0) &&
+        (!q ||
+          [p.name, p.customer, p.guidelineName ?? '', p.ownerName].some((v) =>
+            v.toLowerCase().includes(q),
+          )),
+    );
+  });
   const usable = $derived<GuidelineSummary[]>(templates?.guidelines.filter((g) => g.usable) ?? []);
   const companyGl = $derived(usable.filter((g) => g.scope === 'company'));
   const personalGl = $derived(usable.filter((g) => g.scope === 'personal'));
@@ -245,15 +262,53 @@
   {:else if projects.length === 0}
     <p class="empty">{archived ? t('projects.noneArchived') : t('projects.none')}</p>
   {:else}
+    <div class="toolbar">
+      <span class="muted small">
+        {t('projects.summary', {
+          projects: projects.length,
+          addresses: totals.addresses.toLocaleString('de-DE'),
+        })}
+        {#if totals.conflicts}·
+          <button
+            class="linkish warn"
+            type="button"
+            onclick={() => (onlyConflicts = !onlyConflicts)}
+            aria-pressed={onlyConflicts}
+            >{t('projects.summaryConflicts', { count: totals.conflicts })}</button
+          >{/if}
+      </span>
+      {#if projects.length > 4 || onlyConflicts}
+        <input
+          class="search"
+          type="search"
+          bind:value={query}
+          placeholder={t('projects.search')}
+          aria-label={t('projects.search')}
+        />
+      {/if}
+    </div>
+    {#if onlyConflicts}
+      <div>
+        <button class="chip on" type="button" onclick={() => (onlyConflicts = false)}
+          >{t('projects.onlyConflicts')} ✕</button
+        >
+      </div>
+    {/if}
+    {#if shown.length === 0}<p class="empty">{t('projects.noMatch')}</p>{/if}
     <div class="grid">
-      {#each projects as p (p.id)}
-        <a class="card pcard" href="/projects/{p.id}">
+      {#each shown as p (p.id)}
+        <a class="card pcard" class:conflict={p.conflictCount > 0} href="/projects/{p.id}">
           <div class="row head">
             <strong>{p.name}</strong>
             {#if p.access !== 'owner'}<span class="badge">{t(`projects.access_${p.access}`)}</span
               >{/if}
             {#if p.access === 'owner' && p.sharing !== 'private'}
               <span class="badge badge-green">{t(`projects.sharing_${p.sharing}`)}</span>
+            {/if}
+            {#if p.conflictCount > 0}
+              <span class="badge badge-warn"
+                >{t('projects.conflicts', { count: p.conflictCount })}</span
+              >
             {/if}
           </div>
           {#if p.customer}<span>{p.customer}</span>{/if}
@@ -326,6 +381,31 @@
   }
   .pcard:hover {
     border-color: var(--accent);
+  }
+  .pcard.conflict {
+    border-left-color: var(--warning-text);
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .search {
+    flex: 0 1 18rem;
+    width: auto;
+  }
+  .linkish {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .warn {
+    color: var(--warning-text);
   }
   .head {
     gap: 0.4rem;

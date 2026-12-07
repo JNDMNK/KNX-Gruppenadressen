@@ -1,5 +1,5 @@
 import type { CompanyRole, InvitationStatus, SystemRole, UserView } from '@ga-planer/shared';
-import { t } from './i18n';
+import { has, t } from './i18n';
 
 const dtf = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
 const df = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium' });
@@ -24,4 +24,18 @@ export function mfaLabel(u: Pick<UserView, 'totpEnabled' | 'passkeyCount'>): str
   if (u.totpEnabled) parts.push(t('security.mfaTotp'));
   if (u.passkeyCount > 0) parts.push(t('security.mfaPasskeys', { count: u.passkeyCount }));
   return parts.length ? parts.join(', ') : t('security.mfaNone');
+}
+
+/** Lesbare Bezeichnung einer Audit-Aktion (unbekannte Aktionen unverändert) */
+export function auditLabel(action: string): string {
+  const key = `audit.${action.replace(/\./g, '_')}`;
+  return has(key) ? t(key) : action;
+}
+
+/** Dateigröße lesbar (KB/MB) */
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024)
+    return `${(n / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} KB`;
+  return `${(n / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
 }

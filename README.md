@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.17:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. Dashboard, Backups und weitere Planungsfunktionen folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.18:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -31,12 +31,13 @@ Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlage
 
 **Add Container** ohne Template:
 
-| Feld       | Wert                                                         |
-| ---------- | ------------------------------------------------------------ |
-| Repository | `ghcr.io/jndmnk/knx-gruppenadressen:latest`                  |
-| Port       | Host `8085` → Container `8085` (TCP)                         |
-| Pfad       | Host `/mnt/user/appdata/ga-planer` → Container `/data`       |
-| Variablen  | `PUBLIC_URL`, `APP_SECRET`, `TRUST_PROXY=true` (siehe unten) |
+| Feld             | Wert                                                                       |
+| ---------------- | -------------------------------------------------------------------------- |
+| Repository       | `ghcr.io/jndmnk/knx-gruppenadressen:latest`                                |
+| Port             | Host `8085` → Container `8085` (TCP)                                       |
+| Pfad             | Host `/mnt/user/appdata/ga-planer` → Container `/data`                     |
+| Variablen        | `PUBLIC_URL`, `APP_SECRET`, `TRUST_PROXY=true` (siehe unten)               |
+| Extra Parameters | `--restart unless-stopped` (für den Neustart nach einer Wiederherstellung) |
 
 ### docker run / docker compose
 
@@ -63,6 +64,7 @@ docker compose up -d
 | `TZ`          | `Europe/Berlin`         | Zeitzone (Logs, Backups)                                                                                                                                                                                                                                                                                                          |
 | `LOG_LEVEL`   | `info`                  | `fatal`, `error`, `warn`, `info`, `debug`, `trace`; die Logs sind JSON                                                                                                                                                                                                                                                            |
 | `PUID`/`PGID` | `99`/`100`              | Benutzer/Gruppe, unter der die App läuft und `/data` beschreibt (Unraid: `nobody:users`)                                                                                                                                                                                                                                          |
+| `BACKUP_KEEP` | `14`                    | Anzahl täglicher automatischer Backups in `/data/backups`, die aufbewahrt werden. `0` schaltet automatische Backups ab.                                                                                                                                                                                                           |
 | `DATA_DIR`    | `/data`                 | Datenverzeichnis (normalerweise nicht ändern)                                                                                                                                                                                                                                                                                     |
 
 SMTP-Zugangsdaten werden **nicht** über Umgebungsvariablen gesetzt, sondern vom Server-Admin in der Oberfläche gepflegt (**Administration → E-Mail**, mit Button „Testmail senden“). Ohne SMTP funktioniert die App trotzdem: Einladungslinks werden dann zum Kopieren angezeigt, „Passwort vergessen“ ist aber nicht verfügbar.
@@ -75,11 +77,12 @@ openssl rand -base64 48
 
 ### Inhalt von `/data`
 
-| Datei/Ordner   | Inhalt                                                       |
-| -------------- | ------------------------------------------------------------ |
-| `ga-planer.db` | SQLite-Datenbank (plus `-wal`/`-shm` im laufenden Betrieb)   |
-| `app_secret`   | automatisch erzeugtes `APP_SECRET`, falls keines gesetzt ist |
-| `backups/`     | automatische Backups (ab einer späteren Version)             |
+| Datei/Ordner         | Inhalt                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| `ga-planer.db`       | SQLite-Datenbank (plus `-wal`/`-shm` im laufenden Betrieb)                             |
+| `app_secret`         | automatisch erzeugtes `APP_SECRET`, falls keines gesetzt ist                           |
+| `backups/`           | Datenbank-Backups (automatisch täglich, manuell, hochgeladen)                          |
+| `restore-pending.db` | nur vorübergehend: vorgemerkte Wiederherstellung, wird beim nächsten Start eingespielt |
 
 ## Rollen
 
@@ -194,15 +197,44 @@ Wichtig für **Passkeys**: Sie sind an die Domain aus `PUBLIC_URL` gebunden. Die
 
 Alle Daten liegen in `/data` (Unraid: `/mnt/user/appdata/ga-planer`).
 
-**Backup (manuell):** Container stoppen und den Ordner kopieren, z. B. mit dem Unraid-Plugin „Appdata Backup“. Ohne Stoppen ginge zwar auch eine Kopie, wegen SQLite-WAL ist das Stoppen aber am sichersten:
+**Automatische Backups:** Einmal täglich legt der Server eine konsistente Kopie der Datenbank in `/data/backups` an. Dafür nutzt er die Online-Backup-Funktion von SQLite, ein Stopp ist nicht nötig. Aufbewahrt werden die letzten `BACKUP_KEEP` (Standard 14), ältere werden gelöscht. Manuelle und hochgeladene Backups löscht der Server nie selbst.
+
+**In der Oberfläche (Administration → Backups):**
+
+- **Backup jetzt erstellen**, z. B. vor einem Update
+- **Herunterladen:** die Datenbank als `.db`-Datei, etwa für die Ablage auf einem anderen Rechner
+- **Backup hochladen:** eine heruntergeladene `.db`-Datei wieder einspielen. Der Server prüft die Datei: lesbar, unbeschädigt, vom GA-Planer und nicht aus einer neueren Version.
+- **Wiederherstellen:** Das Backup wird vorgemerkt und der Server startet neu. Beim Start wird die aktuelle Datenbank als `…-pre-restore.db` gesichert und das Backup eingespielt. Ältere Backups werden dabei automatisch auf den aktuellen Stand migriert. Alle Nutzer werden abgemeldet.
+
+Für den Neustart braucht der Container eine Neustart-Richtlinie: `--restart unless-stopped`. Im Unraid-Template ist sie gesetzt, in `docker-compose.yml` auch. Ohne sie bleibt der Container nach „Jetzt neu starten“ gestoppt, und die Wiederherstellung greift beim nächsten manuellen Start.
+
+> **Wichtig:** Das SMTP-Passwort und die 2FA-Schlüssel sind mit `APP_SECRET` verschlüsselt. Wer `APP_SECRET` nicht als Variable setzt, muss die Datei `/data/app_secret` mitsichern. Sonst sind nach einer Wiederherstellung auf einem neuen Server SMTP-Passwort und Authenticator-Apps unbrauchbar. Passkeys und Passwörter funktionieren weiterhin.
+
+**Komplettsicherung von außen** (z. B. Unraid-Plugin „Appdata Backup“) oder per Hand:
 
 ```bash
 docker stop ga-planer && tar czf ga-planer-backup-$(date +%F).tar.gz -C /mnt/user/appdata ga-planer && docker start ga-planer
 ```
 
-**Restore:** Container stoppen, Inhalt von `/data` durch das Backup ersetzen (inkl. `app_secret`, falls `APP_SECRET` nicht als Variable gesetzt ist), Container starten.
+**Restore von außen:** Container stoppen, den Inhalt von `/data` durch das Backup ersetzen (inklusive `app_secret`, falls `APP_SECRET` nicht als Variable gesetzt ist), Container starten. Einzelne Datenbankdateien aus `backups/` lassen sich auch so einspielen: als `restore-pending.db` nach `/data` kopieren und den Container neu starten.
 
-Ein Datenbank-Download im Admin-Bereich und automatische tägliche Backups nach `/data/backups` folgen in einer späteren Version.
+## Administration
+
+Der Server-Admin findet unter **Administration**:
+
+- **Übersicht:** Nutzer (aktiv, mit 2FA, gesperrt), Firmen, Projekte mit Konflikten, aktive Sitzungen, fehlgeschlagene Logins der letzten 24 Stunden, Version, Datenbankgröße, letztes Backup und die letzten Ereignisse
+- **Firmen, Nutzer, Einladungen, E-Mail:** Verwaltung wie unter „Rollen“ beschrieben
+- **Backups:** siehe oben
+- **Protokoll:** das Audit-Log aller sicherheitsrelevanten Vorgänge (Anmeldungen, Fehlversuche, 2FA, Rollen, Projekte, Vorlagen, Backups). Es ist durchsuchbar nach E-Mail, IP oder Aktion und filterbar nach Bereich.
+
+## App installieren (PWA)
+
+Der GA-Planer ist eine Progressive Web App und lässt sich wie eine App installieren:
+
+- **iPhone/iPad:** in Safari auf „Teilen“ tippen, dann „Zum Home-Bildschirm“
+- **Android/Chrome/Edge:** im Menü „App installieren“ wählen, oder im Profil auf „Installieren“
+
+Die installierte App öffnet sich im eigenen Fenster. Ohne Verbindung zum Server erscheint ein Hinweis, dass Änderungen gerade nicht gespeichert werden können. Nach einem Update auf dem Server meldet die App „Neue Version verfügbar“ und lädt sich auf Knopfdruck neu.
 
 ---
 
@@ -253,14 +285,14 @@ npm run db:generate
 ```
 server/   Fastify-API, Datenbank (Drizzle), Auth, Tests
 web/      SvelteKit-PWA (Svelte 5), i18n unter web/src/lib/i18n
-shared/   gemeinsame Schemas (zod), Typen und später die Adress-/CSV-Logik
+shared/   gemeinsame Schemas (zod), Typen, Adressvergabe und ETS-CSV-Logik
 unraid/   Unraid-Template und Icon
 docker/   Entrypoint (PUID/PGID)
 ```
 
 ### Versionen und Releases
 
-- Version in `package.json` (Root), Schema `MAJOR.MINOR.PATCH`, angezeigt im Footer und später im Admin-Dashboard
+- Version in `package.json` (Root), Schema `MAJOR.MINOR.PATCH`, angezeigt im Footer und in der Admin-Übersicht
 - Jeder Push erhöht mindestens die Patch-Version, mit Eintrag in `CHANGELOG.md` und Git-Tag ohne „v“ (z. B. `0.0.1`)
 - Jeder Push auf `main` startet `.github/workflows/docker.yml`: Lint, Typecheck, Tests, Build, danach das Image `ghcr.io/jndmnk/knx-gruppenadressen:{latest,<version>}` und ein GitHub Release
 

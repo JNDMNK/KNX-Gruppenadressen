@@ -10,6 +10,7 @@
   import { t } from '$lib/i18n';
   import { session } from '$lib/session.svelte';
   import { theme } from '$lib/theme.svelte';
+  import { pwa } from '$lib/pwa.svelte';
 
   let { children }: { children: Snippet } = $props();
   let loadError = $state('');
@@ -23,8 +24,10 @@
 
   onMount(async () => {
     theme.init();
+    pwa.init();
     try {
       await session.refresh();
+      pwa.setServerVersion(session.serverVersion);
     } catch (e) {
       loadError = errorMessage(e);
     }
@@ -52,6 +55,19 @@
 
 <ConfirmHost />
 
+{#if !pwa.online || pwa.updateAvailable}
+  <div class="netbar" class:offline={!pwa.online} role="status" aria-live="polite">
+    {#if !pwa.online}
+      {t('pwa.offline')}
+    {:else}
+      <span>{t('pwa.update')}</span>
+      <button class="btn btn-sm btn-primary" type="button" onclick={() => pwa.reload()}
+        >{t('pwa.reload')}</button
+      >
+    {/if}
+  </div>
+{/if}
+
 {#if loadError}
   <div class="center"><div class="alert alert-error" role="alert">{loadError}</div></div>
 {:else if !session.loaded}
@@ -65,6 +81,35 @@
 {/if}
 
 <style>
+  .netbar {
+    position: fixed;
+    z-index: 50;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--bottomnav-h) + var(--bottomnav-pad) + 0.75rem);
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgb(0 0 0 / 0.18);
+    font-size: 0.92rem;
+  }
+  .netbar.offline {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    border-color: transparent;
+  }
+  @media (min-width: 900px) {
+    .netbar {
+      bottom: 1.25rem;
+    }
+  }
   .center {
     min-height: 100dvh;
     display: grid;

@@ -245,6 +245,8 @@ export const projects = sqliteTable(
     /** Wird bei jedem Speichern erhöht (Schutz vor parallelem Überschreiben) */
     revision: integer('revision').notNull().default(0),
     addressCount: integer('address_count').notNull().default(0),
+    /** Anzahl Konflikte beim letzten Speichern (null = noch nicht berechnet) */
+    conflictCount: integer('conflict_count'),
     updatedByUserId: text('updated_by_user_id'),
     createdAt: integer('created_at').notNull().default(now),
     updatedAt: integer('updated_at').notNull().default(now),

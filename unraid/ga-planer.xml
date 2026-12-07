@@ -14,7 +14,7 @@
   <WebUI>http://[IP]:[PORT:8085]/</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/JNDMNK/knx-gruppenadressen/main/unraid/ga-planer.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/JNDMNK/knx-gruppenadressen/main/unraid/icon.png</Icon>
-  <ExtraParams/>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
   <PostArgs/>
   <CPUset/>
   <DateInstalled/>
@@ -27,6 +27,7 @@
   <Config Name="APP_SECRET" Target="APP_SECRET" Default="" Mode="" Description="Geheimer Schlüssel (mind. 32 Zeichen, z. B. openssl rand -base64 48). Leer lassen = wird beim ersten Start erzeugt und in /data/app_secret gespeichert." Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="TRUST_PROXY" Target="TRUST_PROXY" Default="true" Mode="" Description="true, wenn die App hinter Nginx Proxy Manager läuft (wertet X-Forwarded-For/-Proto aus)" Type="Variable" Display="always" Required="false" Mask="false">true</Config>
   <Config Name="TZ" Target="TZ" Default="Europe/Berlin" Mode="" Description="Zeitzone" Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Berlin</Config>
+  <Config Name="BACKUP_KEEP" Target="BACKUP_KEEP" Default="14" Mode="" Description="Anzahl täglicher automatischer Backups in /data/backups (0 = aus)" Type="Variable" Display="advanced" Required="false" Mask="false">14</Config>
   <Config Name="LOG_LEVEL" Target="LOG_LEVEL" Default="info" Mode="" Description="fatal, error, warn, info, debug, trace" Type="Variable" Display="advanced" Required="false" Mask="false">info</Config>
   <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="Benutzer-ID für Dateien in /data" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="Gruppen-ID für Dateien in /data" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>

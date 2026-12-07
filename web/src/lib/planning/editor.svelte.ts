@@ -119,6 +119,7 @@ export class PlanEditor {
         const res = await api<PlanSaved>('PUT', `/api/projects/${this.project.id}/plan`, body);
         this.revision = res.revision;
         this.project.addressCount = res.addressCount;
+        this.project.conflictCount = res.conflictCount;
         this.project.updatedAt = res.updatedAt;
         // Während des Speicherns geändert? Dann ist bereits ein neuer Timer gesetzt.
         if (this.saveState === 'saving') this.saveState = this.timer ? 'pending' : 'saved';

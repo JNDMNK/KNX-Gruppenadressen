@@ -23,11 +23,11 @@ import { AppError, badRequest } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
 import {
-  addressCount,
   emptyPlan,
   insertProject,
   listProjects,
   loadProject,
+  planStats,
   projectNames,
   toDetail,
 } from '../services/projects.js';
@@ -208,7 +208,7 @@ export default async function projectRoutes(app: FastifyInstance) {
           revision: row.project.revision,
         });
       }
-      const count = addressCount(input.plan);
+      const stats = planStats(input.plan);
       const updatedAt = Date.now();
       const revision = row.project.revision + 1;
       const res = db
@@ -216,14 +216,14 @@ export default async function projectRoutes(app: FastifyInstance) {
         .set({
           plan: input.plan,
           revision,
-          addressCount: count,
+          ...stats,
           updatedAt,
           updatedByUserId: user.id,
         })
         .where(eq(projects.id, id))
         .run();
       if (res.changes !== 1) throw new AppError(409, 'plan_conflict');
-      return { revision, addressCount: count, updatedAt };
+      return { revision, ...stats, updatedAt };
     },
   );
 

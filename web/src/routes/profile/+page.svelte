@@ -3,6 +3,7 @@
   import { apiPatch, apiPost, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
   import SecurityCard from '$lib/components/SecurityCard.svelte';
+  import { pwa } from '$lib/pwa.svelte';
   import { session } from '$lib/session.svelte';
 
   let name = $state(session.user?.name ?? '');
@@ -109,9 +110,30 @@
     </form>
   </div>
   <SecurityCard />
+
+  <section class="card stack">
+    <h2>{t('pwa.installTitle')}</h2>
+    {#if pwa.standalone}
+      <p class="muted m0">{t('pwa.installed')}</p>
+    {:else}
+      <p class="muted m0">{t('pwa.installHint')}</p>
+      {#if pwa.installable}
+        <div>
+          <button class="btn btn-primary" type="button" onclick={() => pwa.install()}
+            >{t('pwa.install')}</button
+          >
+        </div>
+      {:else}
+        <p class="hint m0">{pwa.isIos ? t('pwa.iosHint') : t('pwa.otherHint')}</p>
+      {/if}
+    {/if}
+  </section>
 </div>
 
 <style>
+  .m0 {
+    margin: 0;
+  }
   .grid {
     display: grid;
     gap: 1rem;

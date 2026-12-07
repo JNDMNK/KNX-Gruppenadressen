@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.18] – 2026-12-07
+
+### Neu
+
+- **Admin-Übersicht** (Administration → Übersicht): Kennzahlen zu Nutzern (aktiv, mit 2FA, gesperrt), Firmen, Projekten (mit Konflikten), aktiven Sitzungen und fehlgeschlagenen Logins; dazu Systeminfos (Version, Datenbankgröße, letztes Backup, E-Mail-Versand) und die letzten Ereignisse.
+- **Protokoll:** Das Audit-Log ist jetzt in der Oberfläche einsehbar, durchsuchbar (E-Mail, IP, Aktion) und nach Bereich filterbar.
+- **Backups:**
+  - Täglich ein automatisches, konsistentes Backup der Datenbank nach `/data/backups`. Aufbewahrt werden die letzten `BACKUP_KEEP` (Standard 14).
+  - Unter Administration → Backups: Backup erstellen, herunterladen, hochladen, löschen und wiederherstellen.
+  - Eine Wiederherstellung wird beim Neustart eingespielt. Die bisherige Datenbank wird vorher gesichert.
+- **Projektliste:** Projekte mit Konflikten sind markiert und lassen sich filtern. Dazu kommen eine Suche und eine Gesamtzahl der Adressen.
+- **App (PWA):** Hinweis bei fehlender Verbindung und bei neuer Version („Neu laden“), „App installieren“ im Profil, Schnellzugriffe im App-Icon.
+- Unraid-Template: Variable `BACKUP_KEEP` und Neustart-Richtlinie `--restart unless-stopped`.
+
 ## [0.0.17] – 2026-12-07
 
 ### Neu

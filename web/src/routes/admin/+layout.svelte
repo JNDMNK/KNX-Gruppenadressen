@@ -6,11 +6,16 @@
 
   let { children }: { children: Snippet } = $props();
   const tabs = [
+    { href: '/admin', label: 'admin.overview', exact: true },
     { href: '/admin/companies', label: 'admin.companies' },
     { href: '/admin/users', label: 'admin.users' },
     { href: '/admin/invitations', label: 'admin.invitations' },
     { href: '/admin/email', label: 'admin.email' },
+    { href: '/admin/backups', label: 'admin.backups' },
+    { href: '/admin/audit', label: 'admin.audit' },
   ];
+  const active = (tab: { href: string; exact?: boolean }) =>
+    tab.exact ? page.url.pathname === tab.href : page.url.pathname.startsWith(tab.href);
 </script>
 
 {#if session.user?.role === 'superadmin'}
@@ -20,9 +25,8 @@
       {#each tabs as tab (tab.href)}
         <a
           href={tab.href}
-          class:active={page.url.pathname.startsWith(tab.href)}
-          aria-current={page.url.pathname.startsWith(tab.href) ? 'page' : undefined}
-          >{t(tab.label)}</a
+          class:active={active(tab)}
+          aria-current={active(tab) ? 'page' : undefined}>{t(tab.label)}</a
         >
       {/each}
     </nav>

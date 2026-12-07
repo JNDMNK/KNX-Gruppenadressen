@@ -18,6 +18,8 @@ const envSchema = z.object({
   DATABASE_URL: z.string().optional(),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   NODE_ENV: z.string().default('production'),
+  /** Anzahl automatischer Backups, die aufbewahrt werden (0 = keine automatischen Backups) */
+  BACKUP_KEEP: z.coerce.number().int().min(0).max(365).default(14),
 });
 
 export interface AppConfig {
@@ -39,6 +41,10 @@ export interface AppConfig {
   /** Login-Sperre: Fehlversuche bis zur Sperre und Sperrdauer in ms */
   lockout: { maxAttempts: number; durationMs: number };
   sessionTtlMs: number;
+  /** Verzeichnis für Datenbank-Backups */
+  backupDir: string;
+  /** Aufbewahrte automatische Backups (0 = aus) */
+  backupKeep: number;
 }
 
 export interface SecretWarning {
@@ -101,6 +107,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): {
       argon2: { memoryCost: 19456, timeCost: 2, parallelism: 1 },
       lockout: { maxAttempts: 5, durationMs: 15 * 60 * 1000 },
       sessionTtlMs: 14 * 24 * 60 * 60 * 1000,
+      backupDir: join(dataDir, 'backups'),
+      backupKeep: parsed.BACKUP_KEEP,
     },
     secretWarning: warning,
   };

@@ -4,11 +4,15 @@ import { openDatabase, runMigrations } from './db/index.js';
 import { buildApp } from './app.js';
 import { APP_VERSION } from './lib/version.js';
 import { MIGRATIONS_DIR } from './lib/paths.js';
+import { applyPendingRestore } from './services/backup.js';
+import { backfillProjectStats } from './services/projects.js';
 
 async function main() {
   const { config, secretWarning } = loadConfig();
+  const restoredFrom = applyPendingRestore(config);
   const { db, close } = openDatabase(config.databaseFile);
   runMigrations(db, MIGRATIONS_DIR);
+  const backfilled = backfillProjectStats(db);
 
   const ctx = createContext(config, db);
   const app = await buildApp(ctx, {
@@ -33,10 +37,27 @@ async function main() {
     app.log.info({ file: secretWarning.file }, 'APP_SECRET aus Datei geladen');
   }
 
+  if (restoredFrom) {
+    app.log.warn(
+      { previous: restoredFrom },
+      'Backup wiederhergestellt; bisherige Datenbank gesichert',
+    );
+  }
+  if (backfilled > 0) app.log.info({ projects: backfilled }, 'Projekt-Kennzahlen nachberechnet');
+
+  const runBackup = () =>
+    ctx.backups
+      .autoBackupIfDue()
+      .then((b) => b && app.log.info({ backup: b.name }, 'Automatisches Backup erstellt'))
+      .catch((err) => app.log.error({ err }, 'Automatisches Backup fehlgeschlagen'));
+  const firstBackup = setTimeout(runBackup, 60 * 1000);
+  firstBackup.unref();
+
   const maintenance = setInterval(
     () => {
       const purged = ctx.sessions.purgeExpired();
       if (purged > 0) app.log.debug({ purged }, 'Abgelaufene Sessions entfernt');
+      void runBackup();
     },
     60 * 60 * 1000,
   );
@@ -45,6 +66,7 @@ async function main() {
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'Fahre herunter …');
     clearInterval(maintenance);
+    clearTimeout(firstBackup);
     await app.close();
     close();
     process.exit(0);

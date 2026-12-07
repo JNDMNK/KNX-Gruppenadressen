@@ -235,6 +235,7 @@ export interface ProjectSummary {
   guidelineId: string | null;
   guidelineName: string | null;
   addressCount: number;
+  conflictCount: number;
   updatedAt: number;
   createdAt: number;
 }
@@ -260,5 +261,68 @@ export interface ProjectFunctions {
 export interface PlanSaved {
   revision: number;
   addressCount: number;
+  conflictCount: number;
   updatedAt: number;
+}
+
+// ---------- Administration ----------
+
+export type BackupKind = 'auto' | 'manual' | 'pre-restore' | 'upload';
+
+export interface BackupView {
+  name: string;
+  kind: BackupKind;
+  size: number;
+  createdAt: number;
+}
+
+export interface BackupsOverview {
+  backups: BackupView[];
+  /** Aufbewahrte automatische Backups (0 = aus) */
+  keep: number;
+  /** Eine Wiederherstellung ist vorgemerkt und wird beim Neustart angewendet */
+  restorePending: boolean;
+  directory: string;
+}
+
+export interface AuditEntryView {
+  id: number;
+  createdAt: number;
+  action: string;
+  actorEmail: string | null;
+  companyName: string | null;
+  targetType: string | null;
+  targetId: string | null;
+  ip: string | null;
+  details: unknown;
+}
+
+export interface AuditPage {
+  entries: AuditEntryView[];
+  /** id für die nächste (ältere) Seite oder null */
+  nextBefore: number | null;
+}
+
+export interface AdminDashboard {
+  version: string;
+  node: string;
+  startedAt: number;
+  users: {
+    total: number;
+    disabled: number;
+    locked: number;
+    withMfa: number;
+    activeLast30d: number;
+  };
+  companies: number;
+  projects: { total: number; archived: number; addresses: number; withConflicts: number };
+  guidelines: number;
+  sessions: number;
+  failedLogins24h: number;
+  database: { size: number; file: string };
+  lastBackup: BackupView | null;
+  backupKeep: number;
+  mailConfigured: boolean;
+  appSecretFromEnv: boolean;
+  recent: AuditEntryView[];
 }

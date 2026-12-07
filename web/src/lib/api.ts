@@ -84,3 +84,34 @@ export const apiDelete = <T>(path: string) => api<T>('DELETE', path);
 export function errorMessage(e: unknown): string {
   return e instanceof ApiFailure ? e.userMessage : t('errors.generic');
 }
+
+/** Datei als Rohdaten hochladen (application/octet-stream) */
+export async function apiUpload<T>(path: string, data: Blob, retry = true): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/octet-stream',
+        'x-csrf-token': csrfToken,
+      },
+      body: data,
+    });
+  } catch {
+    throw new ApiFailure(0, 'network', t('errors.network'));
+  }
+  if (res.ok) return (await res.json()) as T;
+  let err: ApiError = { error: res.statusText, code: 'generic' };
+  try {
+    err = (await res.json()) as ApiError;
+  } catch {
+    /* keine JSON-Antwort */
+  }
+  if (err.code === 'csrf_invalid' && retry) {
+    await refreshCsrf();
+    return apiUpload<T>(path, data, false);
+  }
+  throw new ApiFailure(res.status, err.code, err.error, err.details);
+}

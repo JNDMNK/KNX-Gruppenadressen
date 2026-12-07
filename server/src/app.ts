@@ -15,6 +15,7 @@ import { AppError } from './lib/errors.js';
 import { WEB_BUILD_DIR } from './lib/paths.js';
 import authPlugin from './plugins/auth.js';
 import adminRoutes from './routes/admin.js';
+import adminSystemRoutes from './routes/admin-system.js';
 import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/company.js';
 import projectRoutes from './routes/projects.js';
@@ -90,6 +91,7 @@ export async function buildApp(
   await app.register(publicRoutes);
   await app.register(companyRoutes);
   await app.register(adminRoutes);
+  await app.register(adminSystemRoutes);
   await app.register(templateRoutes);
   await app.register(projectRoutes);
 

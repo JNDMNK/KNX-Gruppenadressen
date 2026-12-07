@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, or } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import {
   generatePlan,
@@ -59,6 +59,7 @@ function toSummary(user: SessionUser, row: Row, access: ProjectAccess): ProjectS
     guidelineId: p.guidelineId,
     guidelineName: row.guidelineName,
     addressCount: p.addressCount,
+    conflictCount: p.conflictCount ?? 0,
     updatedAt: p.updatedAt,
     createdAt: p.createdAt,
   };
@@ -117,6 +118,31 @@ export function addressCount(plan: Plan): number {
   return generatePlan(plan).addresses.length;
 }
 
+/** Kennzahlen, die beim Speichern mitgeschrieben werden */
+export function planStats(plan: Plan): { addressCount: number; conflictCount: number } {
+  const r = generatePlan(plan);
+  return { addressCount: r.addresses.length, conflictCount: r.conflicts.length };
+}
+
+/** Rechnet fehlende Konfliktzahlen nach (Projekte aus älteren Versionen). */
+export function backfillProjectStats(db: Db): number {
+  const rows = db
+    .select({ id: projects.id, plan: projects.plan })
+    .from(projects)
+    .where(isNull(projects.conflictCount))
+    .all();
+  for (const r of rows) {
+    let stats = { addressCount: 0, conflictCount: 0 };
+    try {
+      stats = planStats(planSchema.parse(r.plan));
+    } catch {
+      /* fehlerhafter Plan: Kennzahlen bleiben 0 */
+    }
+    db.update(projects).set(stats).where(eq(projects.id, r.id)).run();
+  }
+  return rows.length;
+}
+
 export function insertProject(
   db: Db,
   ownerUserId: string,
@@ -139,7 +165,7 @@ export function insertProject(
       customer: data.customer,
       notes: data.notes,
       plan,
-      addressCount: addressCount(plan),
+      ...planStats(plan),
       updatedByUserId: ownerUserId,
     })
     .run();

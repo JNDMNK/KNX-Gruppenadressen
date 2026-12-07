@@ -1,0 +1,1 @@
+ALTER TABLE `projects` ADD `conflict_count` integer;

@@ -19,6 +19,7 @@ export interface TestApp {
 export async function createTestApp(
   env: Record<string, string> = {},
   opts: { mailConfigured?: boolean } = {},
+  overrides: { restart?: () => void } = {},
 ): Promise<TestApp> {
   const dataDir = mkdtempSync(join(tmpdir(), 'ga-planer-test-'));
   const { config } = loadConfig({
@@ -33,7 +34,7 @@ export async function createTestApp(
   const { db, close } = openDatabase(':memory:');
   runMigrations(db, MIGRATIONS_DIR);
   const mailer = createMemoryMailer(opts.mailConfigured ?? true);
-  const ctx = createContext(config, db, { mailer });
+  const ctx = createContext(config, db, { mailer, restart: overrides.restart ?? (() => {}) });
   const app = await buildApp(ctx, { webDir: null });
   await app.ready();
   return {

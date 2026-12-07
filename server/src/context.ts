@@ -6,6 +6,7 @@ import { createAudit, type Audit } from './services/audit.js';
 import { SecretBox } from './lib/crypto.js';
 import { createSmtpMailer, type Mailer } from './services/mail.js';
 import { createSettings, type Settings } from './services/settings.js';
+import { createBackupService, type BackupService } from './services/backup.js';
 
 /** Gemeinsame Abhängigkeiten aller Routen. */
 export interface AppContext {
@@ -17,13 +18,16 @@ export interface AppContext {
   secretBox: SecretBox;
   settings: Settings;
   mailer: Mailer;
+  backups: BackupService;
+  /** Beendet den Prozess für einen Neustart (Docker startet ihn neu) */
+  restart: () => void;
   startedAt: number;
 }
 
 export function createContext(
   config: AppConfig,
   db: Db,
-  overrides: Partial<Pick<AppContext, 'mailer'>> = {},
+  overrides: Partial<Pick<AppContext, 'mailer' | 'restart'>> = {},
 ): AppContext {
   const secretBox = new SecretBox(config.appSecret);
   const settings = createSettings(db);
@@ -36,6 +40,13 @@ export function createContext(
     secretBox,
     settings,
     mailer: overrides.mailer ?? createSmtpMailer(settings, secretBox),
+    backups: createBackupService(config, db),
+    restart:
+      overrides.restart ??
+      (() => {
+        // SIGTERM an sich selbst: sauber herunterfahren, Docker startet neu
+        setTimeout(() => process.kill(process.pid, 'SIGTERM'), 300);
+      }),
     startedAt: Date.now(),
   };
 }
