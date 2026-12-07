@@ -163,6 +163,10 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // App wird nicht über die Adresse aus PUBLIC_URL aufgerufen → Passkeys gehen hier nicht
+  const wrongHost = $derived(
+    !!data && typeof location !== 'undefined' && location.hostname !== data.passkeyRpId,
+  );
   const mfaOn = $derived(!!data && (data.totpEnabled || data.passkeys.length > 0));
 </script>
 
@@ -358,6 +362,14 @@
             </li>
           {/each}
         </ul>
+      {/if}
+      {#if canPasskey && wrongHost && data}
+        <div class="alert alert-warning">
+          {t('security.passkeyWrongHost', {
+            origin: data.passkeyOrigin,
+            current: location.origin,
+          })}
+        </div>
       {/if}
       {#if canPasskey}
         <form class="add" onsubmit={addPasskey}>

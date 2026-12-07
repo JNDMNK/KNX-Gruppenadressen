@@ -25,6 +25,16 @@ export class ApiFailure extends Error {
       );
       if (first?.message) return t(`errors.${first.message}`);
     }
+    // Variante mit Details, z. B. errors.passkey_origin_mismatch_detail mit {actual} und {expected}
+    const d = this.details;
+    if (d && typeof d === 'object' && !Array.isArray(d) && has(`errors.${this.code}_detail`)) {
+      const params = Object.fromEntries(
+        Object.entries(d as Record<string, unknown>).filter(
+          ([, v]) => typeof v === 'string' || typeof v === 'number',
+        ),
+      ) as Record<string, string | number>;
+      if (Object.keys(params).length >= 2) return t(`errors.${this.code}_detail`, params);
+    }
     return has(`errors.${this.code}`) ? t(`errors.${this.code}`) : t('errors.generic');
   }
 }

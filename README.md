@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.24:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Adressliste mit Suche und Filtern, Projekt-Versionen mit Vergleich, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.25:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Adressliste mit Suche und Filtern, Projekt-Versionen mit Vergleich, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -183,7 +183,7 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
    NPM setzt die `X-Forwarded-*`-Header normalerweise schon selbst; die Zeilen schaden aber nicht.
 4. Im Container `PUBLIC_URL=https://ga.meinedomain.de` und `TRUST_PROXY=true` setzen und den Container neu starten.
 
-Wichtig für **Passkeys**: Sie sind an die Domain aus `PUBLIC_URL` gebunden. Die App muss über genau diese Domain per HTTPS aufgerufen werden. Über die lokale IP funktionieren Passkeys nicht, Passwort-Login dagegen schon.
+Wichtig für **Passkeys**: Sie sind an die Domain aus `PUBLIC_URL` gebunden. Die App muss über genau diese Domain per HTTPS aufgerufen werden. Über die lokale IP funktionieren Passkeys nicht, Passwort-Login dagegen schon. Ein abweichender Port oder http/https-Wechsel am Proxy ist unkritisch, solange der Hostname stimmt. Stimmt die Adresse nicht, zeigt das Profil einen Hinweis mit beiden Adressen.
 
 ---
 

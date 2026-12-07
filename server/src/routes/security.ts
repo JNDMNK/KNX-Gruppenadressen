@@ -108,6 +108,8 @@ export default async function securityRoutes(app: FastifyInstance) {
       recoveryCodesLeft: recoveryCodesLeft(db, u.id),
       mfaRequired: companyEnforces(u),
       hasPassword: !!u.passwordHash,
+      passkeyOrigin: app.ctx.config.origin,
+      passkeyRpId: app.ctx.config.rpId,
     };
   });
 

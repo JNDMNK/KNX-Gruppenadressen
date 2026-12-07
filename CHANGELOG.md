@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.25] – 2026-12-07
+
+### Behoben
+
+- **Passkey hinzufügen schlug fehl** („Der Passkey konnte nicht bestätigt werden“), wenn die Adresse im Browser nur im Port oder Schema von `PUBLIC_URL` abwich. Das passiert z. B. bei `PUBLIC_URL` mit `:8085`, während der Aufruf über den Reverse-Proxy ohne Port erfolgt. Jetzt wird jede HTTPS-Adresse mit demselben Hostnamen wie in `PUBLIC_URL` akzeptiert; fremde Domains bleiben ausgeschlossen.
+
+### Geändert
+
+- **Klare Fehlermeldungen bei Passkeys:**
+  - Passt die Domain nicht zu `PUBLIC_URL`, nennt die Meldung beide Adressen und sagt, was zu tun ist.
+  - Der Aufruf über eine andere Domain oder die IP-Adresse wird erkannt.
+  - Im Profil erscheint schon vorab ein Hinweis, wenn die App nicht über die Adresse aus `PUBLIC_URL` geöffnet ist.
+
 ## [0.0.24] – 2026-12-07
 
 ### Neu

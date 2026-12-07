@@ -17,6 +17,9 @@ function wrap(err: unknown): never {
   const name = (err as { name?: string })?.name;
   if (name === 'NotAllowedError' || name === 'AbortError')
     throw new ApiFailure(0, 'passkey_cancelled', t('errors.passkey_cancelled'));
+  // Seite läuft unter einer anderen Domain/IP als PUBLIC_URL
+  if (name === 'SecurityError')
+    throw new ApiFailure(0, 'passkey_domain', t('errors.passkey_domain'));
   if (name === 'InvalidStateError')
     throw new ApiFailure(0, 'passkey_exists', t('errors.passkey_exists'));
   throw new ApiFailure(0, 'passkey_invalid', t('errors.passkey_invalid'));

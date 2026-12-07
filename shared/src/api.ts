@@ -55,6 +55,10 @@ export interface SecurityOverview {
   recoveryCodesLeft: number;
   mfaRequired: boolean;
   hasPassword: boolean;
+  /** Origin, an die Passkeys gebunden sind (aus PUBLIC_URL) */
+  passkeyOrigin: string;
+  /** WebAuthn-RP-ID (Hostname aus PUBLIC_URL) */
+  passkeyRpId: string;
 }
 
 export interface TotpSetup {

@@ -146,7 +146,10 @@
     "backup_invalid": "Die Datei ist keine gültige Datenbank des GA-Planers.",
     "backup_corrupt": "Die Datenbankdatei ist beschädigt.",
     "backup_newer_version": "Das Backup stammt aus einer neueren Version des GA-Planers. Bitte zuerst die App aktualisieren.",
-    "version_limit": "Es können höchstens 100 Versionen pro Projekt gespeichert werden. Bitte alte Versionen löschen."
+    "version_limit": "Es können höchstens 100 Versionen pro Projekt gespeichert werden. Bitte alte Versionen löschen.",
+    "passkey_origin_mismatch": "Der Passkey passt nicht zur Adresse der App. Die Einstellung PUBLIC_URL im Container muss der Adresse entsprechen, die im Browser steht.",
+    "passkey_origin_mismatch_detail": "Der Passkey passt nicht zur Adresse der App: Im Browser steht {actual}, im Container ist PUBLIC_URL = {expected} eingestellt. Bitte PUBLIC_URL anpassen und den Container neu starten.",
+    "passkey_domain": "Passkeys funktionieren nur unter der Adresse, die im Container als PUBLIC_URL eingestellt ist – nicht über eine andere Domain oder die IP-Adresse."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -842,7 +845,8 @@
     "mfaTotp": "App",
     "mfaPasskeys": "{count} Passkey(s)",
     "mfaNone": "–",
-    "totpQrAlt": "QR-Code für die Authenticator-App"
+    "totpQrAlt": "QR-Code für die Authenticator-App",
+    "passkeyWrongHost": "Passkeys sind an {origin} gebunden (PUBLIC_URL). Du nutzt die App gerade über {current} – hier funktionieren Passkeys nicht. Öffne die App über {origin} oder passe PUBLIC_URL im Container an."
   },
   "audit": {
     "setup_completed": "Einrichtung abgeschlossen",

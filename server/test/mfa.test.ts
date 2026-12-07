@@ -172,6 +172,48 @@ describe('Passkeys', () => {
     expect(again.json().code).toBe('passkey_challenge_invalid');
   });
 
+  it('erklärt eine abweichende Adresse (PUBLIC_URL) und akzeptiert anderen Port', async () => {
+    const admin = await setupAdmin(t.app);
+    const fake = (challenge: string, origin: string) => ({
+      response: {
+        id: 'AAAA',
+        rawId: 'AAAA',
+        type: 'public-key',
+        clientExtensionResults: {},
+        response: {
+          clientDataJSON: Buffer.from(
+            JSON.stringify({ type: 'webauthn.create', challenge, origin }),
+          ).toString('base64url'),
+          attestationObject: 'AAAA',
+        },
+      },
+    });
+    let opts = (await admin.post('/api/profile/passkeys/options')).json();
+    const other = await admin.post(
+      '/api/profile/passkeys',
+      fake(opts.challenge, 'https://andere.example'),
+    );
+    expect(other.json()).toMatchObject({
+      code: 'passkey_origin_mismatch',
+      details: { actual: 'https://andere.example', expected: 'https://ga.example.test' },
+    });
+    // Gleicher Hostname mit anderem Port: Origin passt, scheitert erst an den Testdaten
+    opts = (await admin.post('/api/profile/passkeys/options')).json();
+    const port = await admin.post(
+      '/api/profile/passkeys',
+      fake(opts.challenge, 'https://ga.example.test:8443'),
+    );
+    expect(port.json().code).toBe('passkey_invalid');
+    expect(port.json().details.reason).not.toMatch(/origin/i);
+    // http auf fremdem Host wird nicht akzeptiert
+    opts = (await admin.post('/api/profile/passkeys/options')).json();
+    const http = await admin.post(
+      '/api/profile/passkeys',
+      fake(opts.challenge, 'http://ga.example.test'),
+    );
+    expect(http.json().code).toBe('passkey_origin_mismatch');
+  });
+
   it('Login mit unbekanntem Passkey schlägt fehl', async () => {
     await setupAdmin(t.app);
     const c = await new TestClient(t.app, nextIp()).init();

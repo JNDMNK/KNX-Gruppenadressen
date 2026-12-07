@@ -49,6 +49,52 @@ export function createWebauthn(app: FastifyInstance) {
     return p.c;
   }
 
+  /**
+   * Zulässige Origins: die aus PUBLIC_URL und jede Origin mit genau diesem Hostnamen
+   * (anderer Port oder http/https hinter einem Proxy). Der Browser lässt Passkeys ohnehin
+   * nur auf Seiten zu, deren Domain zur RP-ID passt – fremde Domains bleiben ausgeschlossen.
+   */
+  function expectedOrigins(response: unknown): string[] {
+    const allowed = [config.origin];
+    try {
+      const cd = (response as { response?: { clientDataJSON?: unknown } })?.response
+        ?.clientDataJSON;
+      if (typeof cd !== 'string') return allowed;
+      const origin = (
+        JSON.parse(Buffer.from(cd, 'base64url').toString('utf8')) as {
+          origin?: unknown;
+        }
+      ).origin;
+      if (typeof origin !== 'string') return allowed;
+      const u = new URL(origin);
+      const local = u.hostname === 'localhost' || u.hostname.endsWith('.localhost');
+      if (
+        u.hostname === config.rpId &&
+        u.origin === origin &&
+        (u.protocol === 'https:' || (local && u.protocol === 'http:'))
+      ) {
+        allowed.push(origin);
+      }
+    } catch {
+      /* ungültige Client-Daten: die Prüfung unten lehnt ab */
+    }
+    return allowed;
+  }
+
+  /** Fehler der Prüfung in einen verständlichen Fehlercode übersetzen */
+  function rejection(req: FastifyRequest, err: unknown, what: string) {
+    const message = err instanceof Error ? err.message : String(err);
+    req.log.warn({ err }, what);
+    const m = /Unexpected (?:registration|authentication)? ?response origin "([^"]+)"/.exec(
+      message,
+    );
+    if (m) return badRequest('passkey_origin_mismatch', { actual: m[1], expected: config.origin });
+    if (/RP ID/i.test(message)) {
+      return badRequest('passkey_origin_mismatch', { expected: config.origin });
+    }
+    return badRequest('passkey_invalid', { reason: message.slice(0, 200) });
+  }
+
   const listForUser = (userId: string) =>
     db.select().from(webauthnCredentials).where(eq(webauthnCredentials.userId, userId)).all();
 
@@ -81,13 +127,12 @@ export function createWebauthn(app: FastifyInstance) {
         result = await verifyRegistrationResponse({
           response: response as RegistrationResponseJSON,
           expectedChallenge,
-          expectedOrigin: config.origin,
+          expectedOrigin: expectedOrigins(response),
           expectedRPID: config.rpId,
           requireUserVerification: false,
         });
       } catch (err) {
-        req.log.warn({ err }, 'Passkey-Registrierung abgelehnt');
-        throw badRequest('passkey_invalid');
+        throw rejection(req, err, 'Passkey-Registrierung abgelehnt');
       }
       if (!result.verified) throw badRequest('passkey_invalid');
       const info = result.registrationInfo;
@@ -139,7 +184,7 @@ export function createWebauthn(app: FastifyInstance) {
         result = await verifyAuthenticationResponse({
           response: res,
           expectedChallenge,
-          expectedOrigin: config.origin,
+          expectedOrigin: expectedOrigins(res),
           expectedRPID: config.rpId,
           credential: {
             id: cred.id,
@@ -150,8 +195,7 @@ export function createWebauthn(app: FastifyInstance) {
           requireUserVerification: !userId,
         });
       } catch (err) {
-        req.log.warn({ err }, 'Passkey-Anmeldung abgelehnt');
-        throw badRequest('passkey_invalid');
+        throw rejection(req, err, 'Passkey-Anmeldung abgelehnt');
       }
       if (!result.verified) throw badRequest('passkey_invalid');
       db.update(webauthnCredentials)
