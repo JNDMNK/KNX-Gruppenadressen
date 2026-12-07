@@ -16,6 +16,8 @@ declare module 'fastify' {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+/** Erreichbar, solange eine vorgeschriebene 2FA noch nicht eingerichtet ist */
+const MFA_SETUP_ALLOWED = ['/api/auth/', '/api/profile', '/api/status', '/api/health'];
 
 export function cookieOptions(maxAgeSeconds?: number) {
   return {
@@ -59,6 +61,10 @@ export default fp(async function authPlugin(app: FastifyInstance) {
       } else {
         reply.clearCookie(SESSION_COOKIE, { path: '/' });
       }
+    }
+
+    if (req.user?.mfaSetupRequired && !MFA_SETUP_ALLOWED.some((p) => req.url.startsWith(p))) {
+      throw new AppError(403, 'mfa_setup_required');
     }
 
     if (!SAFE_METHODS.has(req.method)) {

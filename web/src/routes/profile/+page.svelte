@@ -2,6 +2,7 @@
   import { PASSWORD_MIN_LENGTH, type SessionUser } from '@ga-planer/shared';
   import { apiPatch, apiPost, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
+  import SecurityCard from '$lib/components/SecurityCard.svelte';
   import { session } from '$lib/session.svelte';
 
   let name = $state(session.user?.name ?? '');
@@ -107,6 +108,7 @@
       </div>
     </form>
   </div>
+  <SecurityCard />
 </div>
 
 <style>

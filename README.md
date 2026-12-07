@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.16:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.17:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. Dashboard, Backups und weitere Planungsfunktionen folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -90,6 +90,20 @@ openssl rand -base64 48
 | **Benutzer**     | Eigene Projekte und Vorlagen; entweder Mitglied einer Firma oder Einzelnutzer ohne Firma.                                                                                                      |
 
 Alle Berechtigungen werden serverseitig geprüft. Ein Mitglied, das aus einer Firma entfernt wird, bleibt mit seinen privaten Daten als Einzelnutzer erhalten.
+
+## Anmeldung und Sicherheit
+
+Unter **Profil → Sicherheit** richtet jeder Nutzer seine Zwei-Faktor-Anmeldung (2FA) selbst ein:
+
+- **Authenticator-App (TOTP):** QR-Code scannen oder Schlüssel eintippen, dann einen Code bestätigen. Das funktioniert mit allen gängigen Apps, etwa Google/Microsoft Authenticator, 1Password oder Aegis.
+- **Passkeys:** Anmeldung mit Face ID, Touch ID, Windows Hello oder einem Sicherheitsschlüssel. Mit „Mit Passkey anmelden“ geht es ganz ohne Passwort. Nach einer Passwort-Anmeldung zählt ein Passkey außerdem als zweiter Faktor.
+- **Wiederherstellungscodes:** Mit der ersten 2FA-Methode entstehen 10 Einmal-Codes. Sie sind für den Fall gedacht, dass Handy oder Passkey verloren gehen. Neue Codes lassen sich jederzeit erzeugen (Passwort nötig); die alten werden dann ungültig.
+
+Mit eingerichteter 2FA fragt die Anmeldung nach dem Passwort den zweiten Faktor ab. Falsche Codes zählen wie falsche Passwörter zur Login-Sperre (5 Versuche, 15 Minuten). Jeder TOTP-Code ist nur einmal gültig.
+
+**2FA erzwingen:** Firmen-Admins (oder der Server-Admin) können in den Firmeneinstellungen „Zwei-Faktor-Anmeldung erzwingen“ einschalten. Ein Firmen-Admin muss dazu zuerst selbst 2FA nutzen. Mitglieder ohne 2FA erreichen danach nur noch ihr Profil, bis sie eine Methode eingerichtet haben. Die letzte Methode lässt sich dann nicht mehr entfernen.
+
+**Zurücksetzen:** Verliert jemand Handy und Codes, setzt ein Firmen-Admin (Firma → Mitglieder) oder der Server-Admin (Admin → Nutzer) die 2FA mit „2FA zurücksetzen“ zurück. Alle Vorgänge stehen im Audit-Log.
 
 ## Vorlagen
 

@@ -1,3 +1,4 @@
+import { totpCode, totpStep } from '../src/auth/totp.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   acceptInvite,
@@ -170,6 +171,11 @@ describe('Firmen-Routen', () => {
   });
 
   it('Firmeneinstellungen gelten nur für die eigene Firma', async () => {
+    // 2FA vorschreiben geht erst, wenn der Admin selbst 2FA nutzt
+    const denied = await a.admin.patch('/api/company/settings', { enforce2fa: true });
+    expect(denied.json().code).toBe('mfa_enable_self_first');
+    const { secret } = (await a.admin.post('/api/profile/totp/setup')).json();
+    await a.admin.post('/api/profile/totp/enable', { code: totpCode(secret, totpStep()) });
     await a.admin.patch('/api/company/settings', { enforce2fa: true, onlyCompanyTemplates: true });
     const bCompany = (await b.admin.get('/api/company')).json().company;
     expect(bCompany).toMatchObject({ enforce2fa: false, onlyCompanyTemplates: false });

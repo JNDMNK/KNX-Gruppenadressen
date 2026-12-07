@@ -1,3 +1,4 @@
+import { resetMfa } from '../auth/mfa.js';
 import type { FastifyInstance } from 'fastify';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
@@ -259,6 +260,26 @@ export default async function adminRoutes(app: FastifyInstance) {
       action: 'user.unlocked',
       actorUserId: me.id,
       actorEmail: me.email,
+      targetType: 'user',
+      targetId: id,
+      ip: req.ip,
+      details: { email: target.email },
+    });
+    return getUserView(db, id);
+  });
+
+  /** Zwei-Faktor-Anmeldung zurücksetzen (z. B. bei verlorenem Handy) */
+  app.post('/api/admin/users/:id/reset-2fa', async (req) => {
+    const me = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const target = db.select().from(users).where(eq(users.id, id)).get();
+    if (!target) throw notFound();
+    resetMfa(db, id);
+    audit.log({
+      action: 'mfa.reset',
+      actorUserId: me.id,
+      actorEmail: me.email,
+      companyId: target.companyId,
       targetType: 'user',
       targetId: id,
       ip: req.ip,

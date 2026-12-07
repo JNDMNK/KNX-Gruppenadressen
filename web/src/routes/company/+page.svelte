@@ -3,9 +3,9 @@
   import type { CompanyDetail, UserView } from '@ga-planer/shared';
   import InvitationList from '$lib/components/InvitationList.svelte';
   import InviteForm from '$lib/components/InviteForm.svelte';
-  import { apiDelete, apiGet, apiPatch, errorMessage } from '$lib/api';
+  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDateTime, roleLabel } from '$lib/format';
+  import { formatDateTime, mfaLabel, roleLabel } from '$lib/format';
   import { t } from '$lib/i18n';
   import { session } from '$lib/session.svelte';
 
@@ -54,7 +54,11 @@
     }
   }
 
-  async function saveSetting(key: 'enforce2fa' | 'onlyCompanyTemplates', value: boolean) {
+  async function saveSetting(
+    key: 'enforce2fa' | 'onlyCompanyTemplates',
+    value: boolean,
+    el?: HTMLInputElement,
+  ) {
     settingsMsg = '';
     error = '';
     try {
@@ -65,7 +69,26 @@
       settingsMsg = t('common.saved');
     } catch (e) {
       error = errorMessage(e);
+      if (el) el.checked = !value;
       await load();
+    }
+  }
+
+  async function reset2fa(m: UserView) {
+    const ok = await confirmDialog({
+      title: t('security.reset2fa'),
+      message: t('security.reset2faConfirm', { name: m.name }),
+      confirmLabel: t('security.reset2fa'),
+      danger: true,
+    });
+    if (!ok) return;
+    error = '';
+    try {
+      await apiPost(`/api/company/members/${m.id}/reset-2fa`);
+      settingsMsg = t('security.reset2faDone');
+      await load();
+    } catch (e) {
+      error = errorMessage(e);
     }
   }
 </script>
@@ -86,6 +109,7 @@
               <th>{t('fields.name')}</th>
               <th>{t('fields.email')}</th>
               <th>{t('roles.role')}</th>
+              <th>{t('security.mfaColumn')}</th>
               <th>{t('company.lastLogin')}</th>
               <th><span class="sr-only">{t('common.actions')}</span></th>
             </tr>
@@ -107,8 +131,14 @@
                     >{roleLabel('user', m.companyRole)}</span
                   >
                 </td>
+                <td data-label={t('security.mfaColumn')}>{mfaLabel(m)}</td>
                 <td data-label={t('company.lastLogin')}>{formatDateTime(m.lastLoginAt)}</td>
                 <td class="actions">
+                  {#if m.id !== session.user?.id && (m.totpEnabled || m.passkeyCount > 0)}
+                    <button class="btn btn-sm" type="button" onclick={() => reset2fa(m)}
+                      >{t('security.reset2fa')}</button
+                    >
+                  {/if}
                   {#if m.companyRole === 'admin'}
                     <button class="btn btn-sm" type="button" onclick={() => setRole(m, 'member')}
                       >{t('company.makeMember')}</button
@@ -147,7 +177,7 @@
         <input
           type="checkbox"
           checked={detail.company.enforce2fa}
-          onchange={(e) => saveSetting('enforce2fa', e.currentTarget.checked)}
+          onchange={(e) => saveSetting('enforce2fa', e.currentTarget.checked, e.currentTarget)}
         />
         <span
           ><strong>{t('company.enforce2fa')}</strong><span class="hint"
@@ -159,7 +189,8 @@
         <input
           type="checkbox"
           checked={detail.company.onlyCompanyTemplates}
-          onchange={(e) => saveSetting('onlyCompanyTemplates', e.currentTarget.checked)}
+          onchange={(e) =>
+            saveSetting('onlyCompanyTemplates', e.currentTarget.checked, e.currentTarget)}
         />
         <span>
           <strong>{t('company.onlyCompanyTemplates')}</strong>

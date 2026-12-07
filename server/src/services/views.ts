@@ -17,7 +17,7 @@ export function invitationStatus(inv: Invitation, nowMs = Date.now()): Invitatio
   return 'open';
 }
 
-export function toUserView(u: User, companyName: string | null): UserView {
+export function toUserView(u: User, companyName: string | null, passkeyCount = 0): UserView {
   return {
     id: u.id,
     email: u.email,
@@ -28,31 +28,34 @@ export function toUserView(u: User, companyName: string | null): UserView {
     companyRole: u.companyId ? (u.companyRole ?? 'member') : null,
     disabled: u.disabled,
     totpEnabled: u.totpEnabled,
+    passkeyCount,
     lockedUntil: u.lockedUntil && u.lockedUntil > Date.now() ? u.lockedUntil : null,
     lastLoginAt: u.lastLoginAt,
     createdAt: u.createdAt,
   };
 }
 
+const passkeyCountSql = sql<number>`(select count(*) from webauthn_credentials w where w.user_id = ${users.id})`;
+
 export function listUserViews(db: Db, companyId?: string): UserView[] {
   const q = db
-    .select({ user: users, companyName: companies.name })
+    .select({ user: users, companyName: companies.name, passkeys: passkeyCountSql })
     .from(users)
     .leftJoin(companies, eq(companies.id, users.companyId));
   const rows = companyId ? q.where(eq(users.companyId, companyId)).all() : q.all();
   return rows
-    .map((r) => toUserView(r.user, r.companyName))
+    .map((r) => toUserView(r.user, r.companyName, r.passkeys))
     .sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 
 export function getUserView(db: Db, userId: string): UserView | null {
   const r = db
-    .select({ user: users, companyName: companies.name })
+    .select({ user: users, companyName: companies.name, passkeys: passkeyCountSql })
     .from(users)
     .leftJoin(companies, eq(companies.id, users.companyId))
     .where(eq(users.id, userId))
     .get();
-  return r ? toUserView(r.user, r.companyName) : null;
+  return r ? toUserView(r.user, r.companyName, r.passkeys) : null;
 }
 
 export function listInvitationViews(db: Db, companyId?: string): InvitationView[] {

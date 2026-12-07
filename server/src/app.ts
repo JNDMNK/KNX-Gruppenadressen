@@ -20,6 +20,7 @@ import companyRoutes from './routes/company.js';
 import projectRoutes from './routes/projects.js';
 import profileRoutes from './routes/profile.js';
 import publicRoutes from './routes/public.js';
+import securityRoutes from './routes/security.js';
 import setupRoutes from './routes/setup.js';
 import systemRoutes from './routes/system.js';
 import templateRoutes from './routes/templates.js';
@@ -85,6 +86,7 @@ export async function buildApp(
   await app.register(setupRoutes);
   await app.register(authRoutes);
   await app.register(profileRoutes);
+  await app.register(securityRoutes);
   await app.register(publicRoutes);
   await app.register(companyRoutes);
   await app.register(adminRoutes);

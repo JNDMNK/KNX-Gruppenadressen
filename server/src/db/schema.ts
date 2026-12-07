@@ -37,6 +37,8 @@ export const users = sqliteTable(
     lockedUntil: integer('locked_until'),
     totpSecretEnc: text('totp_secret_enc'),
     totpEnabled: integer('totp_enabled', { mode: 'boolean' }).notNull().default(false),
+    /** Zuletzt akzeptierter TOTP-Zeitschritt (verhindert die Wiederverwendung eines Codes) */
+    totpLastStep: integer('totp_last_step'),
     lastLoginAt: integer('last_login_at'),
     createdAt: integer('created_at').notNull().default(now),
     updatedAt: integer('updated_at').notNull().default(now),
@@ -59,6 +61,42 @@ export const sessions = sqliteTable(
     expiresAt: integer('expires_at').notNull(),
   },
   (t) => [index('sessions_user_idx').on(t.userId), index('sessions_expires_idx').on(t.expiresAt)],
+);
+
+/** Passkeys (WebAuthn-Zugangsdaten) eines Nutzers */
+export const webauthnCredentials = sqliteTable(
+  'webauthn_credentials',
+  {
+    /** Credential-ID (base64url) */
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Öffentlicher Schlüssel (COSE, base64url) */
+    publicKey: text('public_key').notNull(),
+    counter: integer('counter').notNull().default(0),
+    transports: text('transports', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    backedUp: integer('backed_up', { mode: 'boolean' }).notNull().default(false),
+    createdAt: integer('created_at').notNull().default(now),
+    lastUsedAt: integer('last_used_at'),
+  },
+  (t) => [index('webauthn_user_idx').on(t.userId)],
+);
+
+/** Einmal verwendbare Wiederherstellungscodes für die Zwei-Faktor-Anmeldung */
+export const recoveryCodes = sqliteTable(
+  'recovery_codes',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    createdAt: integer('created_at').notNull().default(now),
+    usedAt: integer('used_at'),
+  },
+  (t) => [index('recovery_codes_user_idx').on(t.userId)],
 );
 
 export const auditLog = sqliteTable(
@@ -228,3 +266,4 @@ export type Invitation = typeof invitations.$inferSelect;
 export type Guideline = typeof guidelines.$inferSelect;
 export type FunctionTemplate = typeof functionTemplates.$inferSelect;
 export type Project = typeof projects.$inferSelect;
+export type WebauthnCredential = typeof webauthnCredentials.$inferSelect;

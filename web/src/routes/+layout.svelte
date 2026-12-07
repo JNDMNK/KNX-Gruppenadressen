@@ -39,6 +39,9 @@
     } else if (!session.user && !isPublic) {
       const next = path === '/' ? '' : `?next=${encodeURIComponent(path + page.url.search)}`;
       void goto(`/login${next}`, { replaceState: true });
+    } else if (session.user?.mfaSetupRequired && path !== '/profile') {
+      // Firma verlangt 2FA: zuerst einrichten
+      void goto('/profile', { replaceState: true });
     } else if (session.user && isGuestOnly) {
       void goto('/', { replaceState: true });
     } else if (!session.setupRequired && path === '/setup') {

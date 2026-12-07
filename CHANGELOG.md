@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.17] – 2026-12-07
+
+### Neu
+
+- **Zwei-Faktor-Anmeldung** unter Profil → Sicherheit:
+  - **Authenticator-App (TOTP):** Einrichtung per QR-Code oder Schlüssel. Jeder Code gilt nur einmal.
+  - **Passkeys:** Anmeldung mit Face ID, Touch ID, Windows Hello oder Sicherheitsschlüssel, auch ganz ohne Passwort („Mit Passkey anmelden“). Nach dem Passwort zählt ein Passkey als zweiter Faktor. Passkeys lassen sich umbenennen und entfernen.
+  - **Wiederherstellungscodes:** 10 Einmal-Codes, als Textdatei speicherbar und jederzeit neu erzeugbar.
+- Die Anmeldung fragt nach dem Passwort den zweiten Faktor ab. Falsche Codes zählen zur Login-Sperre.
+- **„2FA erzwingen“** in den Firmeneinstellungen wirkt jetzt: Mitglieder ohne 2FA werden ins Profil geleitet, bis sie eine Methode eingerichtet haben. Admins müssen vor dem Einschalten selbst 2FA nutzen.
+- Firmen-Admins und Server-Admin können die 2FA eines Nutzers zurücksetzen. Die Nutzerlisten zeigen die eingerichteten Methoden.
+
 ## [0.0.16] – 2026-12-07
 
 ### Behoben

@@ -1,6 +1,6 @@
 {
   "name": "@ga-planer/web",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,8 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@ga-planer/shared": "*"
+    "@ga-planer/shared": "*",
+    "@simplewebauthn/browser": "^14.0.0"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.8",

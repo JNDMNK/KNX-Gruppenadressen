@@ -22,11 +22,50 @@ export interface SessionUser {
   companyId: string | null;
   companyName: string | null;
   companyRole: CompanyRole | null;
+  /** Zwei-Faktor-Anmeldung (Authenticator-App oder Passkey) eingerichtet */
+  mfaEnabled: boolean;
+  /** Firma schreibt 2FA vor */
+  mfaRequired: boolean;
+  /** 2FA vorgeschrieben, aber noch nicht eingerichtet: nur Profil/Sicherheit erreichbar */
+  mfaSetupRequired: boolean;
 }
 
 export interface MeResponse {
   user: SessionUser | null;
   csrfToken: string;
+}
+
+export type MfaMethod = 'totp' | 'passkey' | 'recovery';
+
+/** Antwort des Logins: entweder angemeldet oder zweiter Faktor nötig */
+export type LoginResponse =
+  { user: SessionUser; mfaRequired?: false } | { mfaRequired: true; methods: MfaMethod[] };
+
+export interface PasskeyView {
+  id: string;
+  name: string;
+  backedUp: boolean;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+export interface SecurityOverview {
+  totpEnabled: boolean;
+  passkeys: PasskeyView[];
+  recoveryCodesLeft: number;
+  mfaRequired: boolean;
+  hasPassword: boolean;
+}
+
+export interface TotpSetup {
+  secret: string;
+  uri: string;
+  /** QR-Code als SVG */
+  qrSvg: string;
+}
+
+export interface RecoveryCodesResponse {
+  recoveryCodes: string[];
 }
 
 export interface StatusResponse {
@@ -83,6 +122,7 @@ export interface UserView {
   companyRole: CompanyRole | null;
   disabled: boolean;
   totpEnabled: boolean;
+  passkeyCount: number;
   lockedUntil: number | null;
   lastLoginAt: number | null;
   createdAt: number;

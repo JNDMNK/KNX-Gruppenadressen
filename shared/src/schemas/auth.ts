@@ -39,3 +39,28 @@ export const updateProfileSchema = z.object({
   name: displayNameSchema,
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+export const totpCodeSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/\s/g, ''))
+  .pipe(z.string().regex(/^\d{6}$/, { error: 'invalid_totp_code' }));
+
+export const mfaVerifySchema = z.discriminatedUnion('method', [
+  z.object({ method: z.literal('totp'), code: totpCodeSchema }),
+  z.object({ method: z.literal('recovery'), code: z.string().trim().min(8).max(20) }),
+]);
+export type MfaVerifyInput = z.infer<typeof mfaVerifySchema>;
+
+export const totpEnableSchema = z.object({ code: totpCodeSchema });
+
+/** Bestätigung sensibler Aktionen mit dem Passwort */
+export const confirmPasswordSchema = z.object({ password: z.string().min(1).max(256) });
+
+export const passkeyNameSchema = z.string().trim().min(1, { error: 'name_required' }).max(60);
+export const passkeyRenameSchema = z.object({ name: passkeyNameSchema });
+export const passkeyRegisterSchema = z.object({
+  name: passkeyNameSchema.optional(),
+  response: z.record(z.string(), z.unknown()),
+});
+export const passkeyAuthSchema = z.object({ response: z.record(z.string(), z.unknown()) });

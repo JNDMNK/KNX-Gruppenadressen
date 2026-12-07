@@ -1,3 +1,4 @@
+import { resetMfa } from '../auth/mfa.js';
 import type { FastifyInstance } from 'fastify';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -10,7 +11,7 @@ import {
 } from '@ga-planer/shared';
 import { assertCompanyKeepsAdmin, requireCompanyAdminScope } from '../auth/scope.js';
 import { companies, invitations, users } from '../db/schema.js';
-import { notFound } from '../lib/errors.js';
+import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { createInvitation, resendInvitation, revokeInvitation } from '../services/invitations.js';
 import {
@@ -65,6 +66,8 @@ export default async function companyRoutes(app: FastifyInstance) {
   app.patch('/api/company/settings', async (req) => {
     const { user, companyId } = requireCompanyAdminScope(req);
     const input = parse(companySettingsSchema, req.body);
+    // Sonst sperrt sich der Admin selbst aus
+    if (input.enforce2fa && !user.mfaEnabled) throw badRequest('mfa_enable_self_first');
     db.update(companies)
       .set({ ...input, updatedAt: Date.now() })
       .where(eq(companies.id, companyId))
@@ -134,6 +137,26 @@ export default async function companyRoutes(app: FastifyInstance) {
         },
       });
     }
+    return getUserView(db, id);
+  });
+
+  /** Zwei-Faktor-Anmeldung eines Mitglieds zurücksetzen */
+  app.post('/api/company/members/:id/reset-2fa', async (req) => {
+    const { user, companyId } = requireCompanyAdminScope(req);
+    const { id } = parse(idParams, req.params);
+    const member = ownMember(companyId, id);
+    if (member.role === 'superadmin') throw forbidden();
+    resetMfa(db, id);
+    audit.log({
+      action: 'mfa.reset',
+      actorUserId: user.id,
+      actorEmail: user.email,
+      companyId,
+      targetType: 'user',
+      targetId: id,
+      ip: req.ip,
+      details: { email: member.email },
+    });
     return getUserView(db, id);
   });
 

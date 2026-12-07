@@ -2,6 +2,7 @@ import { and, eq, lt } from 'drizzle-orm';
 import type { SessionUser } from '@ga-planer/shared';
 import type { Db } from '../db/index.js';
 import { companies, sessions, users, type User } from '../db/schema.js';
+import { passkeyCount } from './mfa.js';
 import { randomToken, sha256 } from '../lib/crypto.js';
 
 export const SESSION_COOKIE = 'gap_session';
@@ -41,7 +42,12 @@ export function createSessionStore(db: Db, ttlMs: number) {
     load(token: string): LoadedSession | null {
       const id = sha256(token);
       const row = db
-        .select({ session: sessions, user: users, companyName: companies.name })
+        .select({
+          session: sessions,
+          user: users,
+          companyName: companies.name,
+          enforce2fa: companies.enforce2fa,
+        })
         .from(sessions)
         .innerJoin(users, eq(users.id, sessions.userId))
         .leftJoin(companies, eq(companies.id, users.companyId))
@@ -63,7 +69,10 @@ export function createSessionStore(db: Db, ttlMs: number) {
       return {
         sessionId: id,
         user: row.user,
-        sessionUser: toSessionUser(row.user, row.companyName),
+        sessionUser: toSessionUser(row.user, row.companyName, {
+          enforce2fa: row.enforce2fa ?? false,
+          passkeys: passkeyCount(db, row.user.id),
+        }),
       };
     },
 
@@ -105,7 +114,13 @@ export function createSessionStore(db: Db, ttlMs: number) {
 
 export type SessionStore = ReturnType<typeof createSessionStore>;
 
-export function toSessionUser(user: User, companyName: string | null): SessionUser {
+export function toSessionUser(
+  user: User,
+  companyName: string | null,
+  mfa: { enforce2fa: boolean; passkeys: number },
+): SessionUser {
+  const mfaEnabled = user.totpEnabled || mfa.passkeys > 0;
+  const mfaRequired = !!user.companyId && mfa.enforce2fa;
   return {
     id: user.id,
     email: user.email,
@@ -114,5 +129,8 @@ export function toSessionUser(user: User, companyName: string | null): SessionUs
     companyId: user.companyId,
     companyName: user.companyId ? companyName : null,
     companyRole: user.companyId ? (user.companyRole ?? 'member') : null,
+    mfaEnabled,
+    mfaRequired,
+    mfaSetupRequired: mfaRequired && !mfaEnabled,
   };
 }
