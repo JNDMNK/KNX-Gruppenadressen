@@ -351,7 +351,7 @@
                 <tr>
                   <td>{b.count}×</td>
                   <td>{t(`devices.type_${b.type}`)}</td>
-                  <td>{b.article || '–'}</td>
+                  <td>{[b.manufacturer, b.article].filter(Boolean).join(' ') || '–'}</td>
                   <td>{b.channels}</td>
                   <td>{b.names.join(', ')}</td>
                 </tr>

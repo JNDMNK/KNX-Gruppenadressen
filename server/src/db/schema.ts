@@ -340,6 +340,39 @@ export const shareComments = sqliteTable(
   ],
 );
 
+/**
+ * Aktoren-Katalog: persönlich (ownerUserId) oder für die Firma (ownerCompanyId).
+ * Preise in Cent, damit keine Rundungsfehler entstehen.
+ */
+export const deviceCatalog = sqliteTable(
+  'device_catalog',
+  {
+    id: text('id').primaryKey(),
+    ownerUserId: text('owner_user_id').references(() => users.id, { onDelete: 'cascade' }),
+    ownerCompanyId: text('owner_company_id').references(() => companies.id, {
+      onDelete: 'cascade',
+    }),
+    manufacturer: text('manufacturer').notNull(),
+    name: text('name').notNull(),
+    article: text('article').notNull().default(''),
+    type: text('type', { enum: ['switch', 'dimmer', 'blind', 'heating', 'input', 'other'] })
+      .notNull()
+      .default('switch'),
+    channels: integer('channels').notNull(),
+    /** Teilungseinheiten × 10 (erlaubt halbe TE ohne Gleitkomma) */
+    teTenths: integer('te_tenths'),
+    priceBuyCents: integer('price_buy_cents'),
+    priceListCents: integer('price_list_cents'),
+    description: text('description').notNull().default(''),
+    createdAt: integer('created_at').notNull().default(now),
+    updatedAt: integer('updated_at').notNull().default(now),
+  },
+  (t) => [
+    index('device_catalog_user_idx').on(t.ownerUserId),
+    index('device_catalog_company_idx').on(t.ownerCompanyId),
+  ],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -348,6 +381,7 @@ export const settings = sqliteTable('settings', {
 });
 
 export type User = typeof users.$inferSelect;
+export type DeviceCatalogRow = typeof deviceCatalog.$inferSelect;
 export type ProjectShare = typeof projectShares.$inferSelect;
 export type ShareComment = typeof shareComments.$inferSelect;
 export type Company = typeof companies.$inferSelect;

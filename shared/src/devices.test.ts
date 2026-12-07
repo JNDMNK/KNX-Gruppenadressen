@@ -94,3 +94,55 @@ describe('Aktor-Kanalplanung', () => {
     ]);
   });
 });
+
+describe('Aktoren-Katalog', () => {
+  it('liest eine CSV mit deutschem Zahlenformat', async () => {
+    const { parseCatalogCsv, buildCatalogCsv } = await import('./catalog.js');
+    const csv =
+      '﻿Hersteller;Bezeichnung;Artikelnummer;Typ;Kanäle;TE;EK;LP;Beschreibung\r\n' +
+      'Muster;Schaltaktor 8fach;SA-8;Schaltaktor;8;4;"1.234,50 €";199,9;"mit ""Handbedienung"""\r\n' +
+      'Muster;Unbekannt;X;Toaster;1;;;;\r\n' +
+      'Muster;Dimmer;D-4;dimmer;4;4;abc;;\r\n';
+    const r = parseCatalogCsv(csv);
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.data).toMatchObject({
+      type: 'switch',
+      channels: 8,
+      te: 4,
+      priceBuy: 1234.5,
+      priceList: 199.9,
+      description: 'mit "Handbedienung"',
+    });
+    expect(r.errors).toEqual([
+      { line: 3, message: 'invalid_type' },
+      { line: 4, message: 'invalid_number' },
+    ]);
+    // Rundreise
+    const again = parseCatalogCsv(buildCatalogCsv(r.items.map((i) => i.data)));
+    expect(again.items[0]!.data).toEqual(r.items[0]!.data);
+  });
+
+  it('fehlende Kopfzeile wird gemeldet', async () => {
+    const { parseCatalogCsv } = await import('./catalog.js');
+    expect(parseCatalogCsv('a;b\n1;2').errors[0]!.message).toBe('header_missing');
+  });
+
+  it('summiert Preise und TE in der Stückliste', async () => {
+    const { bomTotals } = await import('./devices.js');
+    const p = plan();
+    p.devices[0]!.te = 4;
+    p.devices[0]!.priceBuy = 100;
+    p.devices[0]!.priceList = 150;
+    p.devices[2]!.te = 4;
+    p.devices[2]!.priceBuy = 100;
+    p.devices[2]!.priceList = 150;
+    const totals = bomTotals(billOfMaterials(p));
+    expect(totals).toMatchObject({
+      devices: 3,
+      te: 8,
+      priceBuy: 200,
+      priceList: 300,
+      missingTe: 1,
+    });
+  });
+});

@@ -14,6 +14,7 @@
   const nav = $derived<NavItem[]>([
     { href: '/projects', label: 'nav.projects', icon: 'folder' },
     { href: '/templates', label: 'nav.templates', icon: 'layers' },
+    { href: '/catalog', label: 'nav.catalog', icon: 'chip' },
     ...(session.user?.companyRole === 'admin'
       ? [{ href: '/company', label: 'nav.company', icon: 'building' }]
       : []),

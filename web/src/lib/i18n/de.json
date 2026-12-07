@@ -14,7 +14,8 @@
     "admin": "Administration",
     "templates": "Vorlagen",
     "projects": "Projekte",
-    "adminShort": "Admin"
+    "adminShort": "Admin",
+    "catalog": "Katalog"
   },
   "theme": {
     "label": "Darstellung",
@@ -158,7 +159,10 @@
     "version_not_found": "Die Version wurde nicht gefunden.",
     "room_template_unknown_function": "Die Funktion „{name}“ gibt es in dieser Richtlinie nicht.",
     "duplicate_room_template": "Raumvorlagen müssen unterschiedliche Namen haben.",
-    "items_required": "Eine Raumvorlage braucht mindestens eine Funktion."
+    "items_required": "Eine Raumvorlage braucht mindestens eine Funktion.",
+    "catalog_limit": "Der Katalog ist voll (höchstens {max} Artikel).",
+    "catalog_read_only": "Diesen Katalogeintrag dürfen nur Firmen-Admins ändern.",
+    "manufacturer_required": "Bitte einen Hersteller angeben."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -926,7 +930,8 @@
     "project_version_restored": "Version wiederhergestellt",
     "project_share_created": "Kunden-Link erstellt",
     "project_share_revoked": "Kunden-Link widerrufen",
-    "template_room_templates_updated": "Raumvorlagen geändert"
+    "template_room_templates_updated": "Raumvorlagen geändert",
+    "catalog_imported": "Aktoren-Katalog importiert"
   },
   "pwa": {
     "offline": "Keine Verbindung zum Server. Änderungen können gerade nicht gespeichert werden.",
@@ -1112,7 +1117,15 @@
     "prefix_blind": "JA",
     "prefix_heating": "HA",
     "prefix_input": "BE",
-    "prefix_other": "GE"
+    "prefix_other": "GE",
+    "te": "TE",
+    "teTotal": "{te} TE",
+    "priceBuy": "EK",
+    "priceList": "LP",
+    "sum": "Summe",
+    "missingPrice": "{count} Aktor(en) ohne Preis",
+    "missingTe": "{count} Aktor(en) ohne TE-Angabe",
+    "manufacturer": "Hersteller"
   },
   "ha": {
     "target": "Home Assistant (YAML)",
@@ -1243,5 +1256,61 @@
     "addRoom": "Offener Punkt",
     "roomTitle": "Offene Punkte",
     "doneOn": "erledigt {date}"
+  },
+  "catalog": {
+    "title": "Aktoren-Katalog",
+    "hint": "Aktoren und Geräte von ABB, Gira, MDT und anderen mit Artikelnummer, Preisen und Breite. Im Reiter „Aktoren“ eines Projekts lassen sie sich direkt übernehmen.",
+    "export": "CSV exportieren",
+    "import": "CSV importieren",
+    "add": "Artikel anlegen",
+    "edit": "Artikel bearbeiten",
+    "importTitle": "Katalog aus CSV importieren",
+    "importHint": "Erwartet eine CSV-Datei mit Kopfzeile (Semikolon, Komma oder Tabulator; Dezimalkomma erlaubt). Die Spaltenreihenfolge ist beliebig, Pflicht sind Hersteller und Bezeichnung. Vorhandene Artikel werden über Hersteller + Artikelnummer erkannt.",
+    "template": "Leere Vorlage herunterladen",
+    "scope": "Ablage",
+    "scope_company": "Firmenkatalog",
+    "scope_personal": "Persönlich",
+    "existing": "Vorhandene Artikel",
+    "mode_update": "aktualisieren",
+    "mode_skip": "überspringen",
+    "file": "Datei",
+    "preview": "{created} neu, {updated} aktualisiert, {skipped} übersprungen.",
+    "lineError": "Zeile {line}",
+    "err_invalid_type": "unbekannter Typ",
+    "err_invalid_number": "ungültige Zahl",
+    "err_duplicate_in_file": "doppelt in der Datei",
+    "err_catalog_limit": "Katalog ist voll",
+    "err_header_missing": "Kopfzeile mit „Hersteller“ und „Bezeichnung“ fehlt",
+    "err_empty": "Datei ist leer",
+    "err_name_required": "Bezeichnung fehlt",
+    "err_manufacturer_required": "Hersteller fehlt",
+    "err_too_long": "Text zu lang",
+    "err_invalid": "ungültige Angaben",
+    "importNow": "Jetzt importieren",
+    "imported": "Import abgeschlossen: {created} neu, {updated} aktualisiert.",
+    "manufacturer": "Hersteller",
+    "name": "Bezeichnung",
+    "article": "Artikelnummer",
+    "te": "Breite (TE)",
+    "teShort": "TE",
+    "priceBuy": "EK netto (€)",
+    "priceList": "LP netto (€)",
+    "ek": "EK",
+    "lp": "LP",
+    "description": "Beschreibung",
+    "invalidNumber": "Bitte TE und Preise als Zahl eingeben, z. B. 4 oder 199,90.",
+    "created": "„{name}“ angelegt.",
+    "updated": "„{name}“ gespeichert.",
+    "deleteTitle": "Artikel löschen?",
+    "deleteMessage": "„{name}“ wird aus dem Katalog gelöscht. Bereits geplante Aktoren bleiben unverändert.",
+    "search": "Suchen (Bezeichnung, Artikelnummer …)",
+    "allMakers": "Alle Hersteller",
+    "count": "{count} Artikel",
+    "empty": "Der Katalog ist noch leer. Legen Sie Artikel an oder importieren Sie eine Preisliste als CSV.",
+    "noMatch": "Keine Artikel gefunden.",
+    "pick": "Aus Katalog",
+    "pickNone": "– frei eingeben –",
+    "pickHint": "Übernimmt Typ, Kanäle, Hersteller, Artikelnummer, TE und Preise.",
+    "manage": "Katalog verwalten"
   }
 }

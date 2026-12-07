@@ -39,3 +39,8 @@ export function formatBytes(n: number): string {
     return `${(n / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} KB`;
   return `${(n / 1024 / 1024).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`;
 }
+
+const money = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+/** Betrag in Euro, z. B. „1.234,50 €“; leer → „–“ */
+export const formatMoney = (v: number | null | undefined) =>
+  v === null || v === undefined ? '–' : money.format(v);

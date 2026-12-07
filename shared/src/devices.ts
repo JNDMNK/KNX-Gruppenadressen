@@ -144,23 +144,70 @@ export function clearOrphanChannels(plan: Plan): number {
 
 export interface BomLine {
   type: DeviceType;
+  manufacturer: string;
   article: string;
   channels: number;
   count: number;
   names: string[];
+  te: number | null;
+  /** Einzelpreise (aus dem ersten Aktor der Zeile) */
+  priceBuy: number | null;
+  priceList: number | null;
+}
+
+/** Summen der Stückliste; Preise/TE zählen nur, wo sie angegeben sind */
+export interface BomTotals {
+  devices: number;
+  te: number;
+  priceBuy: number;
+  priceList: number;
+  /** Aktoren ohne Preis- bzw. TE-Angabe */
+  missingPrice: number;
+  missingTe: number;
+}
+
+export function bomTotals(lines: BomLine[]): BomTotals {
+  const t: BomTotals = {
+    devices: 0,
+    te: 0,
+    priceBuy: 0,
+    priceList: 0,
+    missingPrice: 0,
+    missingTe: 0,
+  };
+  for (const l of lines) {
+    t.devices += l.count;
+    if (l.te !== null) t.te += l.te * l.count;
+    else t.missingTe += l.count;
+    if (l.priceBuy !== null) t.priceBuy += l.priceBuy * l.count;
+    if (l.priceList !== null) t.priceList += l.priceList * l.count;
+    if (l.priceBuy === null && l.priceList === null) t.missingPrice += l.count;
+  }
+  t.priceBuy = Math.round(t.priceBuy * 100) / 100;
+  t.priceList = Math.round(t.priceList * 100) / 100;
+  return t;
+}
+
+/** Belegte Teilungseinheiten je Verteiler */
+export function cabinetWidth(devices: Device[]): number {
+  return devices.reduce((n, d) => n + (d.te ?? 0), 0);
 }
 
 /** Stückliste: gleiche Aktoren (Typ, Artikel, Kanalzahl) zusammengefasst */
 export function billOfMaterials(plan: Plan): BomLine[] {
   const map = new Map<string, BomLine>();
   for (const d of plan.devices) {
-    const k = `${d.type}|${d.article.toLowerCase()}|${d.channels.length}`;
+    const k = `${d.type}|${d.manufacturer.toLowerCase()}|${d.article.toLowerCase()}|${d.channels.length}`;
     const line = map.get(k) ?? {
       type: d.type,
+      manufacturer: d.manufacturer,
       article: d.article,
       channels: d.channels.length,
       count: 0,
       names: [],
+      te: d.te,
+      priceBuy: d.priceBuy,
+      priceList: d.priceList,
     };
     line.count++;
     line.names.push(d.name);

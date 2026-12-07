@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.32:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste und Verteiler-Etiketten, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.33:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -134,7 +134,7 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Raum-Konfigurator:** Pro Raum nur noch die Funktionen anklicken (Licht, Jalousie, Heizung, Steckdose …). Die Gruppenadressen jeder Funktion kommen aus der Funktionsvorlage der gewählten Richtlinie. Mehrfaches Anklicken oder +/− erhöht die Anzahl (z. B. zwei Lichtkreise). Beschriftungen entstehen automatisch aus Funktion und Raum („Licht dimmbar Wohnen 1“) und lassen sich unter **Bearbeiten** ändern.
 - **Eigene Adressen:** Mit **+ Eigene Adresse** freie Adressen mit Name und DPT anlegen, direkt im Raum oder im Bereich **Zentral / ohne Raum** (Zentralfunktionen, Szenen, Wetterstation).
 - **Adressvergabe:** fortlaufend pro Hauptgruppe/Mittelgruppe ab der ersten Untergruppe (Standard 0, im Reiter „Projekt“ änderbar), in Gebäudereihenfolge: Zentral, dann Geschoss für Geschoss Raum für Raum. Reserven werden freigehalten, Konflikte (doppelte Adressen, Überlauf, fehlendes Geschoss/Raum) angezeigt.
-- **Aktoren:** Aktoren je Verteiler anlegen (Typ, Kanäle, Artikel, physikalische Adresse), Kanäle mit Funktionen belegen (manuell oder automatisch nach Funktionsart), freie Reservekanäle sehen und eine Stückliste erhalten.
+- **Aktoren:** Aktoren je Verteiler anlegen (Typ, Kanäle, Hersteller, Artikel, TE, Preise, physikalische Adresse, optional aus dem Aktoren-Katalog), Kanäle mit Funktionen belegen (manuell oder automatisch nach Funktionsart), freie Reservekanäle sehen und eine Stückliste mit Summen erhalten.
 - **Massenbearbeitung:** mehrere Adressen auswählen, dann DPT setzen, in Namen suchen und ersetzen, fortlaufend neu nummerieren, manuelle Änderungen zurücksetzen oder löschen.
 - **Plausibilitätsprüfung:** Hinweise auf fehlende oder unbekannte Datenpunkttypen, doppelte Namen, fast volle Mittelgruppen (weniger als 16 freie Adressen) und Räume ohne Funktionen. Betroffene Adressen lassen sich direkt anzeigen.
 - **Gemeinsam arbeiten:** Ist ein Projekt freigegeben, zeigt die Projektseite, wer es gerade bearbeitet oder ansieht. Hat jemand anderes gespeichert, erscheint ein Hinweis mit „Neu laden“. Gleichzeitige Änderungen werden nicht zusammengeführt: Die Revisionsprüfung verhindert, dass ein Stand einen anderen unbemerkt überschreibt.
@@ -146,6 +146,22 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Nachbearbeitung:** Adressen umbenennen, verschieben, löschen, DPT ändern, freie Adressen hinzufügen. Manuelle Änderungen hängen an der jeweiligen Adresse und bleiben bei jeder Neuberechnung erhalten. Mit **Adressen fixieren** werden alle aktuellen Adressen festgeschrieben, z. B. nach dem Import in die ETS.
 - **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.
 - Jede Funktion im Raum enthält eine Kopie ihrer Funktionsvorlage. Wird die Vorlage in der Richtlinie geändert, markiert der Raum-Konfigurator die betroffenen Funktionen; **Vorlage aktualisieren** (je Funktion oder „Alle aktualisieren“) übernimmt die neue Fassung, rückgängig machbar.
+
+## Aktoren-Katalog
+
+Unter **Katalog** (Navigation) werden Aktoren und andere Geräte gepflegt: Hersteller (z. B. ABB, Gira, MDT), Bezeichnung, Artikelnummer, Typ, Kanäle, Breite in TE, EK und LP netto sowie eine Beschreibung. Persönliche Einträge sieht nur der Ersteller. Firmen-Einträge sehen alle Mitglieder, bearbeiten dürfen sie Firmen-Admins.
+
+Im Projekt-Reiter **Aktoren** übernimmt „Aus Katalog“ Typ, Kanäle, Hersteller, Artikelnummer, TE und Preise in den neuen Aktor. Die Werte werden kopiert: Spätere Preisänderungen im Katalog ändern bestehende Projekte nicht. Die Stückliste zeigt TE und Preise mit Summen, jeder Verteiler die belegte Breite in TE. Über Kunden-Links gehen weder Aktoren noch Preise hinaus.
+
+Der Katalog wird **nicht** mit Herstellerdaten vorbefüllt, weil sich Artikelnummern und Preise ändern. Herstellerlisten oder eigene Preislisten lassen sich als CSV importieren (Semikolon, UTF-8 oder Windows-1252, Dezimalkomma). Die Vorlage gibt es auf der Katalogseite:
+
+```
+Hersteller;Bezeichnung;Artikelnummer;Typ;Kanäle;TE;EK;LP;Beschreibung
+```
+
+Typ ist z. B. `Schaltaktor`, `Dimmaktor`, `Jalousieaktor`, `Heizungsaktor`, `Binäreingang` oder `Sonstiges`. Vor dem Import zeigt eine Vorschau, was neu angelegt, aktualisiert oder übersprungen wird und welche Zeilen fehlerhaft sind. Gleiche Einträge (Hersteller + Artikelnummer, ohne Artikelnummer Hersteller + Bezeichnung) werden wahlweise aktualisiert oder übersprungen. Höchstens 5000 Einträge je Katalog.
+
+API: `GET/POST /api/catalog`, `PUT/DELETE /api/catalog/:id`, `POST /api/catalog/import` (`dryRun` für die Vorschau), `GET /api/catalog/export.csv?scope=all|personal|company`.
 
 ## Austausch mit der ETS (CSV)
 

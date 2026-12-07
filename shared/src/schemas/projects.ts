@@ -107,6 +107,16 @@ export const deviceSchema = z.object({
   /** Physikalische Adresse, z. B. "1.1.5" */
   physicalAddress: text(20).default(''),
   channels: z.array(channelRefSchema).min(1).max(MAX_CHANNELS),
+  /** Hersteller (bei Übernahme aus dem Katalog), z. B. "MDT" */
+  manufacturer: text(60).default(''),
+  /** Herkunft im Aktoren-Katalog (nur zur Information) */
+  catalogId: z.string().max(64).nullable().default(null),
+  /** Breite in Teilungseinheiten (TE) */
+  te: z.number().min(0).max(100).nullable().default(null),
+  /** Einkaufspreis (EK) in Euro */
+  priceBuy: z.number().min(0).max(1_000_000).nullable().default(null),
+  /** Listenpreis (LP) in Euro */
+  priceList: z.number().min(0).max(1_000_000).nullable().default(null),
 });
 export type Device = z.output<typeof deviceSchema>;
 export type DeviceInput = z.input<typeof deviceSchema>;

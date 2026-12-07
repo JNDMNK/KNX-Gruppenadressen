@@ -2,6 +2,20 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.33] – 2026-12-07
+
+### Neu
+
+- **Aktoren-Katalog:** neue Seite „Katalog“ für Aktoren und Geräte mit Hersteller, Bezeichnung, Artikelnummer, Typ, Kanälen, Breite (TE), EK, LP und Beschreibung, persönlich oder für die Firma.
+  - CSV-Import mit Vorschau (neu/aktualisiert/übersprungen/fehlerhafte Zeilen), leere Vorlage zum Herunterladen und CSV-Export. Es werden keine Herstellerdaten mitgeliefert.
+  - Im Reiter „Aktoren“ übernimmt „Aus Katalog“ alle Angaben in den neuen Aktor.
+- **Aktoren mit Hersteller, TE und Preisen:** Felder beim Anlegen und Bearbeiten. Die Stückliste zeigt TE, EK und LP mit Summen, jeder Verteiler seine belegte Breite in TE.
+
+### Geändert
+
+- Der Button „Aktor hinzufügen“ ist nicht mehr auf Spaltenbreite gestreckt.
+- Kunden-Links enthalten keine Aktoren (und damit keine Preise) mehr.
+
 ## [0.0.32] – 2026-12-07
 
 ### Neu

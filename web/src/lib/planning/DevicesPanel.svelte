@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import {
     autoAssign,
     billOfMaterials,
+    bomTotals,
+    cabinetWidth,
     channelAssignments,
     channelLabel,
     clearOrphanChannels,
@@ -14,10 +17,14 @@
     MAX_CHANNELS,
     newId,
     orphanChannels,
+    type CatalogItemView,
+    type CatalogOverview,
     type Device,
     type DeviceType,
   } from '@ga-planer/shared';
+  import { apiGet } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
+  import { formatMoney } from '$lib/format';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
 
@@ -31,6 +38,31 @@
   const unassigned = $derived(instances.filter((f) => !assigned.has(f.key)));
   const orphans = $derived(orphanChannels(editor.plan));
   const bom = $derived(billOfMaterials(editor.plan));
+  const sums = $derived(bomTotals(bom));
+  const hasPrices = $derived(bom.some((b) => b.priceBuy !== null || b.priceList !== null));
+  const hasTe = $derived(bom.some((b) => b.te !== null));
+  const fullArticle = (x: { manufacturer: string; article: string }) =>
+    [x.manufacturer, x.article].filter((v) => v.trim()).join(' ');
+
+  // Katalog
+  let catalog = $state<CatalogItemView[]>([]);
+  let catalogLoaded = $state(false);
+  let catalogId = $state('');
+  onMount(async () => {
+    if (editor.readOnly) return;
+    try {
+      catalog = (await apiGet<CatalogOverview>('/api/catalog')).items;
+    } catch {
+      catalog = [];
+    } finally {
+      catalogLoaded = true;
+    }
+  });
+  const catalogGroups = $derived.by(() => {
+    const m = new Map<string, CatalogItemView[]>();
+    for (const c of catalog) m.set(c.manufacturer, [...(m.get(c.manufacturer) ?? []), c]);
+    return [...m.entries()];
+  });
   const totals = $derived(
     devices.reduce(
       (acc, d) => {
@@ -55,6 +87,10 @@
   let newName = $state('');
   let newCabinet = $state('');
   let newArticle = $state('');
+  let newManufacturer = $state('');
+  let newTe = $state('');
+  let newPriceBuy = $state('');
+  let newPriceList = $state('');
   let editing = $state<string | null>(null);
   let message = $state('');
 
@@ -67,8 +103,34 @@
   }
   const typeLabel = (type: DeviceType) => t(`devices.type_${type}`);
 
+  const num = (v: string): number | null => {
+    const s = v.trim().replace(/\s|€/g, '').replace(',', '.');
+    if (!s) return null;
+    const n = Number(s);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  };
+  const show = (v: number | null) => (v === null ? '' : String(v).replace('.', ','));
+  const showPrice = (v: number | null) => (v === null ? '' : v.toFixed(2).replace('.', ','));
+
+  function onCatalogPick() {
+    const c = catalog.find((x) => x.id === catalogId);
+    if (!c) return;
+    newType = c.type;
+    newChannels = c.channels;
+    newManufacturer = c.manufacturer;
+    newArticle = c.article;
+    newTe = show(c.te);
+    newPriceBuy = showPrice(c.priceBuy);
+    newPriceList = showPrice(c.priceList);
+  }
+
   function onTypeChange() {
+    catalogId = '';
     newArticle = '';
+    newManufacturer = '';
+    newTe = '';
+    newPriceBuy = '';
+    newPriceList = '';
     const presets = DEVICE_PRESETS[newType];
     if (!presets.includes(newChannels)) newChannels = presets[Math.min(1, presets.length - 1)]!;
   }
@@ -86,6 +148,11 @@
         article: newArticle.trim(),
         physicalAddress: '',
         channels: Array.from({ length: count }, () => null),
+        manufacturer: newManufacturer.trim(),
+        catalogId: catalogId || null,
+        te: num(newTe),
+        priceBuy: num(newPriceBuy),
+        priceList: num(newPriceList),
       });
     });
     newName = '';
@@ -202,6 +269,31 @@
 
   {#if !ro}
     <form class="addform" onsubmit={add}>
+      <div class="full pick">
+        {#if catalog.length}
+          <label>
+            {t('catalog.pick')}
+            <select bind:value={catalogId} onchange={onCatalogPick}>
+              <option value="">{t('catalog.pickNone')}</option>
+              {#each catalogGroups as [m, list] (m)}
+                <optgroup label={m}>
+                  {#each list as c (c.id)}
+                    <option value={c.id}
+                      >{c.name}{c.article ? ` · ${c.article}` : ''}{c.priceList !== null
+                        ? ` · ${formatMoney(c.priceList)}`
+                        : ''}</option
+                    >
+                  {/each}
+                </optgroup>
+              {/each}
+            </select>
+          </label>
+          <span class="muted small">{t('catalog.pickHint')}</span>
+        {:else if catalogLoaded}
+          <span class="muted small">{t('catalog.empty')}</span>
+        {/if}
+        <a class="small" href="/catalog">{t('catalog.manage')}</a>
+      </div>
       <label>
         {t('devices.type')}
         <select bind:value={newType} onchange={onTypeChange}>
@@ -237,15 +329,29 @@
           {#each cabinets as [c] (c)}{#if c}<option value={c}></option>{/if}{/each}
         </datalist>
       </label>
-      <label class="wide">
-        {t('devices.article')}
-        <input
-          bind:value={newArticle}
-          maxlength="120"
-          placeholder={t('devices.articlePlaceholder')}
-        />
+      <label>
+        {t('devices.manufacturer')}
+        <input bind:value={newManufacturer} maxlength="60" placeholder="z. B. MDT" />
       </label>
-      <button class="btn btn-primary" type="submit">{t('devices.add')}</button>
+      <label>
+        {t('catalog.article')}
+        <input bind:value={newArticle} maxlength="120" />
+      </label>
+      <label>
+        {t('catalog.te')}
+        <input bind:value={newTe} inputmode="decimal" placeholder="4" />
+      </label>
+      <label>
+        {t('catalog.priceBuy')}
+        <input bind:value={newPriceBuy} inputmode="decimal" placeholder="0,00" />
+      </label>
+      <label>
+        {t('catalog.priceList')}
+        <input bind:value={newPriceList} inputmode="decimal" placeholder="0,00" />
+      </label>
+      <div class="full">
+        <button class="btn btn-primary" type="submit">{t('devices.add')}</button>
+      </div>
     </form>
   {/if}
 
@@ -255,7 +361,12 @@
 
   {#each cabinets as [cabinet, list] (cabinet)}
     <section class="cab">
-      <h3>{cabinet || t('devices.noCabinet')}</h3>
+      <h3>
+        {cabinet || t('devices.noCabinet')}
+        {#if cabinetWidth(list)}<span class="muted small"
+            >· {t('devices.teTotal', { te: show(cabinetWidth(list)) })}</span
+          >{/if}
+      </h3>
       {#each list as d (d.id)}
         {@const u = deviceUsage(d)}
         <article class="dev">
@@ -265,7 +376,11 @@
             <span class="muted small"
               >{t('devices.usage', { used: u.used, all: d.channels.length })}</span
             >
-            {#if d.article}<span class="muted small">· {d.article}</span>{/if}
+            {#if fullArticle(d)}<span class="muted small">· {fullArticle(d)}</span>{/if}
+            {#if d.te !== null}<span class="muted small">· {show(d.te)} TE</span>{/if}
+            {#if d.priceList !== null}<span class="muted small"
+                >· {t('devices.priceList')} {formatMoney(d.priceList)}</span
+              >{/if}
             {#if d.physicalAddress}<span class="muted small mono">· {d.physicalAddress}</span>{/if}
             <span class="spacer"></span>
             {#if !ro}
@@ -327,12 +442,45 @@
                 />
               </label>
               <label>
-                {t('devices.article')}
+                {t('devices.manufacturer')}
+                <input
+                  value={d.manufacturer}
+                  maxlength="60"
+                  oninput={(e) =>
+                    update(d.id, (x) => (x.manufacturer = e.currentTarget.value), `dm-${d.id}`)}
+                />
+              </label>
+              <label>
+                {t('catalog.article')}
                 <input
                   value={d.article}
                   maxlength="120"
                   oninput={(e) =>
                     update(d.id, (x) => (x.article = e.currentTarget.value), `da-${d.id}`)}
+                />
+              </label>
+              <label>
+                {t('catalog.te')}
+                <input
+                  value={show(d.te)}
+                  inputmode="decimal"
+                  onchange={(e) => update(d.id, (x) => (x.te = num(e.currentTarget.value)))}
+                />
+              </label>
+              <label>
+                {t('catalog.priceBuy')}
+                <input
+                  value={showPrice(d.priceBuy)}
+                  inputmode="decimal"
+                  onchange={(e) => update(d.id, (x) => (x.priceBuy = num(e.currentTarget.value)))}
+                />
+              </label>
+              <label>
+                {t('catalog.priceList')}
+                <input
+                  value={showPrice(d.priceList)}
+                  inputmode="decimal"
+                  onchange={(e) => update(d.id, (x) => (x.priceList = num(e.currentTarget.value)))}
                 />
               </label>
               <label>
@@ -411,26 +559,64 @@
   {#if bom.length}
     <section class="bom">
       <h3>{t('devices.bom')}</h3>
-      <table class="data">
-        <thead>
-          <tr>
-            <th>{t('devices.count')}</th>
-            <th>{t('devices.type')}</th>
-            <th>{t('devices.article')}</th>
-            <th>{t('devices.channels')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {#each bom as b (`${b.type}|${b.article}|${b.channels}`)}
+      <div class="tablewrap">
+        <table class="data bom">
+          <thead>
             <tr>
-              <td>{b.count}×</td>
-              <td>{typeLabel(b.type)}</td>
-              <td>{b.article || '–'}</td>
-              <td>{b.channels}</td>
+              <th>{t('devices.count')}</th>
+              <th>{t('devices.article')}</th>
+              <th class="num">{t('devices.channels')}</th>
+              {#if hasTe}<th class="num">{t('devices.te')}</th>{/if}
+              {#if hasPrices}
+                <th class="num">{t('devices.priceBuy')}</th>
+                <th class="num">{t('devices.priceList')}</th>
+              {/if}
             </tr>
-          {/each}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {#each bom as b (`${b.type}|${b.manufacturer}|${b.article}|${b.channels}`)}
+              <tr>
+                <td>{b.count}×</td>
+                <td
+                  >{fullArticle(b) || '–'}<br /><span class="muted small">{typeLabel(b.type)}</span
+                  ></td
+                >
+                <td class="num">{b.channels}</td>
+                {#if hasTe}<td class="num">{b.te === null ? '–' : show(b.te * b.count)}</td>{/if}
+                {#if hasPrices}
+                  {#each [b.priceBuy, b.priceList] as price, i (i)}
+                    <td class="num"
+                      >{price === null
+                        ? '–'
+                        : formatMoney(price * b.count)}{#if price !== null && b.count > 1}<br
+                        /><span class="muted small">à {formatMoney(price)}</span>{/if}</td
+                    >
+                  {/each}
+                {/if}
+              </tr>
+            {/each}
+          </tbody>
+          {#if hasTe || hasPrices}
+            <tfoot>
+              <tr>
+                <th>{sums.devices}×</th>
+                <th colspan="2">{t('devices.sum')}</th>
+                {#if hasTe}<th class="num">{show(sums.te)}</th>{/if}
+                {#if hasPrices}
+                  <th class="num">{formatMoney(sums.priceBuy)}</th>
+                  <th class="num">{formatMoney(sums.priceList)}</th>
+                {/if}
+              </tr>
+            </tfoot>
+          {/if}
+        </table>
+      </div>
+      {#if hasPrices && sums.missingPrice}<p class="muted small">
+          {t('devices.missingPrice', { count: sums.missingPrice })}
+        </p>{/if}
+      {#if hasTe && sums.missingTe}<p class="muted small">
+          {t('devices.missingTe', { count: sums.missingTe })}
+        </p>{/if}
     </section>
   {/if}
 
@@ -471,13 +657,27 @@
     background: var(--surface-2);
     border-radius: var(--radius-sm);
   }
-  .addform .wide {
-    grid-column: span 2;
+  .addform .full {
+    grid-column: 1 / -1;
   }
-  @media (max-width: 420px) {
-    .addform .wide {
-      grid-column: auto;
-    }
+  .pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.4rem 0.75rem;
+  }
+  .pick label {
+    flex: 1 1 18rem;
+  }
+  .tablewrap {
+    overflow-x: auto;
+  }
+  .bom {
+    font-size: 0.9rem;
+  }
+  .num {
+    text-align: right;
+    white-space: nowrap;
   }
   .cab h3 {
     margin: 0.5rem 0;
