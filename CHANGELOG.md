@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.11] – 2026-12-07
+
+### Neu
+
+- **Eigene Namen für Reserveadressen** in Funktionsvorlagen, getrennt für Reserven je Instanz und am Blockende. Die Namen werden genau so übernommen, ohne Namensmuster, Suffix oder Nummer. Leere Felder behalten den Standardnamen „Reserve …“. Die Namen sind im JSON-Export/-Import der Vorlagen enthalten.
+
+### Behoben
+
+- **Vorlage aktualisieren** war seit dem Raum-Konfigurator (0.0.6) nicht mehr erreichbar. Geänderte Vorlagen werden jetzt an der Funktion markiert und lassen sich einzeln oder mit „Alle aktualisieren“ übernehmen.
+
 ## [0.0.10] – 2026-12-07
 
 ### Geändert

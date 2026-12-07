@@ -378,7 +378,16 @@
     "icon_fan": "Lüftung",
     "icon_meter": "Zähler",
     "icon_generic": "Allgemein",
-    "unknownPlaceholders": "Unbekannte Platzhalter:"
+    "unknownPlaceholders": "Unbekannte Platzhalter:",
+    "reserveAtEndHint": "Freie Adressen nach der letzten Instanz, z. B. für spätere Erweiterungen.",
+    "reserveNamesHint": "Optional eigene Namen je Reserve. Sie werden genau so übernommen – ohne Namensmuster, Suffix oder Nummer. Leer lassen für den Standardnamen.",
+    "reserveNamesPer": "Namen der Reserven je Instanz",
+    "reserveNamesEnd": "Namen der Reserven am Blockende",
+    "reserveDefaultPer": "leer = Reserve + Beschriftung",
+    "reserveDefaultEnd": "leer = Reserve {name}",
+    "reserveNameLabel": "Name der Reserve {n} je Instanz",
+    "reserveEndNameLabel": "Name der Reserve {n} am Blockende",
+    "namePlaceholder": "Funktion"
   },
   "import": {
     "title": "Vorlagen importieren",
@@ -581,7 +590,9 @@
     "roomCount": "{count} Räume",
     "newRoomPlaceholder": "Neuer Raum, z. B. Gäste-WC",
     "noBuilding": "Lege unter „Gebäude“ Geschosse und Räume an – oder füge Räume direkt hier hinzu.",
-    "chipObjects": "{n} Gruppenadressen je Instanz"
+    "chipObjects": "{n} Gruppenadressen je Instanz",
+    "templatesChanged": "{count} Funktion(en) nutzen eine ältere Fassung ihrer Vorlage.",
+    "refreshAll": "Alle aktualisieren"
   },
   "csv": {
     "exportShort": "ETS-Export",

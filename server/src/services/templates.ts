@@ -106,6 +106,8 @@ export function rowToFunctionData(r: FunctionTemplate): FunctionTemplateData {
     objects: r.objects,
     reservePerInstance: r.reservePerInstance,
     reserveAtEnd: r.reserveAtEnd,
+    reserveNames: r.reserveNames ?? [],
+    reserveEndNames: r.reserveEndNames ?? [],
     namePattern: r.namePattern,
   };
 }

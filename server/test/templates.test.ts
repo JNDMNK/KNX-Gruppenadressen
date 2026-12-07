@@ -89,12 +89,33 @@ describe('Richtlinien und Funktionsvorlagen', () => {
     const upd = await solo.request('PUT', `/api/templates/functions/${f1.id}`, {
       ...FN,
       reservePerInstance: 2,
+      reserveNames: ['Reserve Szene', ''],
+      reserveAtEnd: 1,
+      reserveEndNames: ['Erweiterung'],
       namePattern: '{raum} {name}{suffix}',
     });
     expect(upd.json()).toMatchObject({
       reservePerInstance: 2,
+      reserveNames: ['Reserve Szene', ''],
+      reserveEndNames: ['Erweiterung'],
       namePattern: '{raum} {name}{suffix}',
     });
+    expect((await solo.get(`/api/templates/functions/${f1.id}`)).json().reserveNames).toEqual([
+      'Reserve Szene',
+      '',
+    ]);
+    // Export enthält die Namen, Kopie übernimmt sie
+    const exp = (await solo.get(`/api/templates/guidelines/${g.id}/export`)).json();
+    expect(
+      exp.guideline.functions.find((f: { name: string }) => f.name === 'Licht dimmbar')
+        .reserveEndNames,
+    ).toEqual(['Erweiterung']);
+    expect((await solo.post(`/api/templates/functions/${f1.id}/copy`)).json().reserveNames).toEqual(
+      ['Reserve Szene', ''],
+    );
+    await solo.delete(
+      `/api/templates/functions/${(await solo.get(`/api/templates/guidelines/${g.id}`)).json().functions.find((f: { name: string }) => f.name.includes('Kopie')).id}`,
+    );
 
     // Sortieren
     detail = (

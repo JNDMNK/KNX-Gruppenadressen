@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.10:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.11:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -100,7 +100,7 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
   - Name, Kürzel, Farbe, Symbol
   - Hauptgruppe; Mittelgruppe fest, pro Geschoss, pro Raum oder frei wählbar
   - Objekte mit Suffix, Beschreibung, Datenpunkttyp (Auswahlliste mit Suche über alle 337 Subtypen der KNX-Stammdaten, deutsche Bezeichnungen), optionalen Flags K/L/S/Ü/A und Hinweis
-  - Reserve je Instanz und am Blockende
+  - Reserve je Instanz und am Blockende, optional mit eigenen Namen je Reserve (werden wörtlich übernommen, ohne Namensmuster, Suffix oder Nummer; leer = „Reserve“ + Beschriftung)
   - Namensmuster mit den Platzhaltern `{name}` `{suffix}` `{nr}` `{raum}` `{geschoss}` `{gewerk}` `{kuerzel}` und Live-Vorschau
 - **Persönliche und Firmenvorlagen:** Firmenvorlagen sehen alle Mitglieder, ändern dürfen sie nur Firmen-Admins. Mitglieder können sie als persönliche Kopie übernehmen. Mit der Firmeneinstellung „Nur Firmenvorlagen erlauben“ sind persönliche Vorlagen in Projekten gesperrt.
 - **Kopieren, Duplizieren, Sortieren:** Richtlinien kopieren (persönlich oder in die Firma), Funktionsvorlagen duplizieren und per Ziehen oder Pfeiltasten sortieren.
@@ -118,7 +118,7 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Vorschau** als Baum (HG → MG → UG) oder Tabelle mit Suche.
 - **Nachbearbeitung:** Adressen umbenennen, verschieben, löschen, DPT ändern, freie Adressen hinzufügen. Manuelle Änderungen hängen an der jeweiligen Adresse und bleiben bei jeder Neuberechnung erhalten. Mit **Adressen fixieren** werden alle aktuellen Adressen festgeschrieben, z. B. nach dem Import in die ETS.
 - **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.
-- Jede Funktion im Raum enthält eine Kopie ihrer Funktionsvorlage. Spätere Änderungen an der Richtlinie wirken erst nach **Vorlage aktualisieren** (unter Bearbeiten).
+- Jede Funktion im Raum enthält eine Kopie ihrer Funktionsvorlage. Wird die Vorlage in der Richtlinie geändert, markiert der Raum-Konfigurator die betroffenen Funktionen; **Vorlage aktualisieren** (je Funktion oder „Alle aktualisieren“) übernimmt die neue Fassung, rückgängig machbar.
 
 ## Austausch mit der ETS (CSV)
 

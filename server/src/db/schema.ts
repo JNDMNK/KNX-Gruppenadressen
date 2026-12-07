@@ -173,6 +173,12 @@ export const functionTemplates = sqliteTable(
     objects: text('objects', { mode: 'json' }).$type<TemplateObject[]>().notNull(),
     reservePerInstance: integer('reserve_per_instance').notNull().default(0),
     reserveAtEnd: integer('reserve_at_end').notNull().default(0),
+    /** Eigene Namen der Reserven (JSON-Liste) */
+    reserveNames: text('reserve_names', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    reserveEndNames: text('reserve_end_names', { mode: 'json' })
+      .$type<string[]>()
+      .notNull()
+      .default([]),
     namePattern: text('name_pattern').notNull().default('{name}{suffix}'),
     createdAt: integer('created_at').notNull().default(now),
     updatedAt: integer('updated_at').notNull().default(now),

@@ -6,6 +6,7 @@ import {
   generatePlan,
   instanceLabels,
   parseAddress,
+  templateDiffers,
 } from './planning.js';
 import { planSchema, type Plan, type PositionInput } from './schemas/projects.js';
 
@@ -66,6 +67,31 @@ describe('Adressen', () => {
 });
 
 describe('Generierung', () => {
+  it('übernimmt eigene Reservenamen wörtlich, leere Einträge bekommen den Standardnamen', () => {
+    const t = {
+      ...fn('Licht schalten'),
+      namePattern: '{geschoss} {name}{suffix}',
+      reservePerInstance: 3,
+      reserveNames: ['Reserve Szene', '', '  Frei für Präsenz  '],
+      reserveAtEnd: 2,
+      reserveEndNames: ['Erweiterung Garten'],
+    };
+    const r = generatePlan(
+      plan([{ id: 'p1', template: t, count: 2, labels: ['Licht Wohnen'], floorId: 'eg' }]),
+    );
+    const reserves = r.addresses.filter((a) => a.kind === 'reserve').map((a) => a.name);
+    expect(reserves).toEqual([
+      'Reserve Szene',
+      'Reserve Licht Wohnen 1',
+      'Frei für Präsenz',
+      'Reserve Szene',
+      'Reserve Licht Wohnen 2',
+      'Frei für Präsenz',
+      'Erweiterung Garten',
+      'Reserve Licht schalten',
+    ]);
+  });
+
   it('erzeugt das Beispiel „Licht dimmbar“ mit Reserve', () => {
     const r = generatePlan(
       plan([
@@ -296,5 +322,17 @@ describe('Raum-Konfigurator', () => {
       ['Küche', true, 1],
       ['Bad', false, 0],
     ]);
+  });
+});
+
+describe('Vorlagenvergleich', () => {
+  it('erkennt Änderungen, ignoriert IDs, Reihenfolge der Schlüssel und alte Momentaufnahmen', () => {
+    const t = fn('Licht dimmbar');
+    const view = { ...t, id: 'x', guidelineId: 'g', sortOrder: 3, updatedAt: 1 };
+    const { reserveNames: _r, reserveEndNames: _e, ...old } = t;
+    expect(templateDiffers(old, view)).toBe(false);
+    expect(templateDiffers({ ...t, sourceId: 'x' }, view)).toBe(false);
+    expect(templateDiffers(t, { ...view, reserveNames: ['Reserve Szene'] })).toBe(true);
+    expect(templateDiffers(t, { ...view, objects: t.objects.slice(1) })).toBe(true);
   });
 });

@@ -2,6 +2,7 @@
   import {
     newId,
     positionLabels,
+    templateDiffers,
     type FunctionTemplateView,
     type PlannedAddress,
     type Position,
@@ -164,6 +165,29 @@
     });
   }
 
+  const fnById = $derived(new Map(functions.map((f) => [f.id, f])));
+  /** Positionen, deren Funktionsvorlage in der Richtlinie seitdem geändert wurde */
+  const outdated = $derived(
+    new Set(
+      plan.positions
+        .filter((p) => {
+          const src = p.template.sourceId ? fnById.get(p.template.sourceId) : undefined;
+          return src && templateDiffers(p.template, src);
+        })
+        .map((p) => p.id),
+    ),
+  );
+
+  function refresh(ids: string[]) {
+    editor.change((d) => {
+      for (const pos of d.positions) {
+        if (!ids.includes(pos.id)) continue;
+        const src = pos.template.sourceId ? fnById.get(pos.template.sourceId) : undefined;
+        if (src) pos.template = templateOf($state.snapshot(src) as FunctionTemplateView);
+      }
+    });
+  }
+
   function duplicate(p: Position) {
     editor.change((d) => {
       const i = d.positions.findIndex((x) => x.id === p.id);
@@ -247,6 +271,9 @@
             {#if s?.count}{t('plan.range', { from: s.from, to: s.to })}{/if}
             {#if s?.conflict}<span class="warn">⚠ {t('plan.conflicts')}</span>{/if}
           </span>
+          {#if outdated.has(p.id)}
+            <span class="changed small">⟳ {t('plan.templateChanged')}</span>
+          {/if}
         </button>
         {#if ro}
           <span class="badge mono">×{p.count}</span>
@@ -288,6 +315,14 @@
           <button class="btn btn-sm btn-ghost" type="button" onclick={() => (editingId = p.id)}
             >{t('plan.edit')}</button
           >
+          {#if outdated.has(p.id)}
+            <button
+              class="btn btn-sm"
+              type="button"
+              title={t('plan.refreshHint')}
+              onclick={() => refresh([p.id])}>{t('plan.refreshTemplate')}</button
+            >
+          {/if}
           <button class="btn btn-sm btn-ghost" type="button" onclick={() => duplicate(p)}
             >{t('plan.duplicate')}</button
           >
@@ -383,6 +418,14 @@
 {/snippet}
 
 <div class="stack">
+  {#if !ro && outdated.size}
+    <div class="alert alert-warning row outdated">
+      <span>{t('plan.templatesChanged', { count: outdated.size })}</span>
+      <button class="btn btn-sm" type="button" onclick={() => refresh([...outdated])}
+        >{t('plan.refreshAll')}</button
+      >
+    </div>
+  {/if}
   {#if plan.floors.length === 0 && plan.rooms.length === 0}
     <div class="alert alert-warning">{t('plan.noBuilding')}</div>
   {/if}
@@ -595,6 +638,14 @@
   .warn {
     color: var(--danger);
     margin-left: 0.4rem;
+  }
+  .changed {
+    color: var(--warning-text, #b26b00);
+  }
+  .outdated {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
   .stepper {
     display: inline-flex;

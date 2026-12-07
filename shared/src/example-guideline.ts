@@ -38,6 +38,8 @@ export function exampleGuideline(): GuidelineExportData {
         objects: [o('_S', 'Schalten', 'DPST-1-1'), o('_RM_S', 'Rückmeldung Schalten', 'DPST-1-1')],
         reservePerInstance: 1,
         reserveAtEnd: 0,
+        reserveNames: [],
+        reserveEndNames: [],
         namePattern: '{name}{suffix}',
       },
       {
@@ -58,6 +60,8 @@ export function exampleGuideline(): GuidelineExportData {
         ],
         reservePerInstance: 1,
         reserveAtEnd: 0,
+        reserveNames: [],
+        reserveEndNames: [],
         namePattern: '{name}{suffix}',
       },
       {
@@ -79,6 +83,8 @@ export function exampleGuideline(): GuidelineExportData {
         ],
         reservePerInstance: 1,
         reserveAtEnd: 0,
+        reserveNames: [],
+        reserveEndNames: [],
         namePattern: '{name}{suffix}',
       },
       {
@@ -99,6 +105,8 @@ export function exampleGuideline(): GuidelineExportData {
         ],
         reservePerInstance: 1,
         reserveAtEnd: 0,
+        reserveNames: [],
+        reserveEndNames: [],
         namePattern: '{name}{suffix}',
       },
       {
@@ -113,6 +121,8 @@ export function exampleGuideline(): GuidelineExportData {
         objects: [o('_S', 'Schalten', 'DPST-1-1'), o('_RM_S', 'Rückmeldung Schalten', 'DPST-1-1')],
         reservePerInstance: 0,
         reserveAtEnd: 2,
+        reserveNames: [],
+        reserveEndNames: [],
         namePattern: '{name}{suffix}',
       },
     ],

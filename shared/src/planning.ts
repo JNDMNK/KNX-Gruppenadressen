@@ -273,7 +273,8 @@ export function generatePlan(plan: Plan): PlanResult {
           instance,
           address: next(block),
           text: '',
-          name: `Reserve ${label}`,
+          // Eigene Namen werden unverändert übernommen (ohne Namensmuster, Suffix oder Nummer)
+          name: reserveName(t.reserveNames, r, `Reserve ${label}`),
           dpt: '',
           description: '',
           label,
@@ -290,7 +291,7 @@ export function generatePlan(plan: Plan): PlanResult {
         instance: 0,
         address: next(block),
         text: '',
-        name: `Reserve ${t.name}`,
+        name: reserveName(t.reserveEndNames, r, `Reserve ${t.name}`),
         dpt: '',
         description: '',
         label: '',
@@ -377,6 +378,47 @@ export function generatePlan(plan: Plan): PlanResult {
       free: visible.filter((a) => a.kind === 'free').length,
     },
   };
+}
+
+function canonical(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(
+      Object.keys(v as Record<string, unknown>)
+        .sort()
+        .map((k) => [k, canonical((v as Record<string, unknown>)[k])]),
+    );
+  }
+  return v;
+}
+
+/**
+ * Unterscheidet sich die Momentaufnahme einer Position von der aktuellen Funktionsvorlage?
+ * Verglichen wird nur der Inhalt (ohne IDs/Zeitstempel); fehlende Felder älterer
+ * Momentaufnahmen zählen wie ihre Standardwerte.
+ */
+export function templateDiffers(snapshot: object, current: object): boolean {
+  const pick = (t: object) => {
+    const {
+      sourceId: _s,
+      id: _i,
+      guidelineId: _g,
+      sortOrder: _o,
+      updatedAt: _u,
+      ...rest
+    } = t as Record<string, unknown>;
+    return {
+      reserveNames: [],
+      reserveEndNames: [],
+      ...rest,
+    };
+  };
+  return JSON.stringify(canonical(pick(snapshot))) !== JSON.stringify(canonical(pick(current)));
+}
+
+/** Name einer Reserve: eigener Name aus der Vorlage (wörtlich) oder Standardname */
+export function reserveName(names: string[] | undefined, index: number, fallback: string): string {
+  return names?.[index]?.trim() || fallback;
 }
 
 function freeToPlanned(f: FreeAddress, norm: (a: GroupAddress) => GroupAddress): PlannedAddress {

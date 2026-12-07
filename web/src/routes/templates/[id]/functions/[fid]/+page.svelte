@@ -60,6 +60,8 @@
   let objects = $state<EditObject[]>([]);
   let reservePerInstance = $state(0);
   let reserveAtEnd = $state(0);
+  let reserveNames = $state<string[]>([]);
+  let reserveEndNames = $state<string[]>([]);
   let namePattern = $state(DEFAULT_NAME_PATTERN);
   let patternInput = $state<HTMLInputElement | null>(null);
 
@@ -107,6 +109,8 @@
     }));
     reservePerInstance = f.reservePerInstance;
     reserveAtEnd = f.reserveAtEnd;
+    reserveNames = [...f.reserveNames];
+    reserveEndNames = [...f.reserveEndNames];
     namePattern = f.namePattern;
   }
 
@@ -151,6 +155,16 @@
     objects = list;
   }
 
+  /** Liste auf die Anzahl kürzen, Leerzeichen entfernen, leere Einträge am Ende weglassen */
+  function cleanNames(list: string[], count: number): string[] {
+    const out = list.slice(0, Math.max(0, count)).map((n) => (n ?? '').trim());
+    while (out.length && !out[out.length - 1]) out.pop();
+    return out;
+  }
+  const clampCount = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
+  const perCount = $derived(clampCount(reservePerInstance, 20));
+  const endCount = $derived(clampCount(reserveAtEnd, 100));
+
   async function save(e: SubmitEvent) {
     e.preventDefault();
     error = msg = '';
@@ -167,6 +181,8 @@
       objects: objects.map(({ key: _key, ...o }) => o),
       reservePerInstance: Number(reservePerInstance) || 0,
       reserveAtEnd: Number(reserveAtEnd) || 0,
+      reserveNames: cleanNames(reserveNames, perCount),
+      reserveEndNames: cleanNames(reserveEndNames, endCount),
       namePattern,
     };
     try {
@@ -395,8 +411,48 @@
             <label>
               {t('fn.reserveAtEnd')}
               <input type="number" min="0" max="100" bind:value={reserveAtEnd} />
+              <span class="hint">{t('fn.reserveAtEndHint')}</span>
             </label>
           </div>
+          {#if perCount || endCount}
+            <p class="hint rhint">{t('fn.reserveNamesHint')}</p>
+          {/if}
+          {#if perCount}
+            <div class="rnames">
+              <span class="flabel">{t('fn.reserveNamesPer')}</span>
+              {#each { length: perCount } as _, i (i)}
+                <label class="rname">
+                  <span class="rnum mono">{i + 1}</span>
+                  <input
+                    value={reserveNames[i] ?? ''}
+                    oninput={(e) => (reserveNames[i] = e.currentTarget.value)}
+                    maxlength="120"
+                    placeholder={t('fn.reserveDefaultPer')}
+                    aria-label={t('fn.reserveNameLabel', { n: i + 1 })}
+                  />
+                </label>
+              {/each}
+            </div>
+          {/if}
+          {#if endCount}
+            <div class="rnames">
+              <span class="flabel">{t('fn.reserveNamesEnd')}</span>
+              {#each { length: endCount } as _, i (i)}
+                <label class="rname">
+                  <span class="rnum mono">{i + 1}</span>
+                  <input
+                    value={reserveEndNames[i] ?? ''}
+                    oninput={(e) => (reserveEndNames[i] = e.currentTarget.value)}
+                    maxlength="120"
+                    placeholder={t('fn.reserveDefaultEnd', {
+                      name: name || t('fn.namePlaceholder'),
+                    })}
+                    aria-label={t('fn.reserveEndNameLabel', { n: i + 1 })}
+                  />
+                </label>
+              {/each}
+            </div>
+          {/if}
         </section>
 
         <section class="card stack">
@@ -579,6 +635,34 @@
   }
   .chip:hover {
     border-color: var(--accent);
+  }
+  .rhint {
+    margin: 0;
+  }
+  .rnames {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .flabel {
+    font-weight: 500;
+  }
+  .rname {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 400;
+  }
+  .rname input {
+    flex: 1;
+    min-width: 0;
+  }
+  .rnum {
+    width: 1.75rem;
+    text-align: right;
+    color: var(--text-muted);
+    font-size: 0.9rem;
   }
   .preview ul {
     margin: 0.35rem 0 0;

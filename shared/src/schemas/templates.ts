@@ -111,6 +111,10 @@ export const functionTemplateDataSchema = z
       .max(MAX_OBJECTS_PER_FUNCTION, { error: 'too_many_objects' }),
     reservePerInstance: z.number().int().min(0).max(20).default(0),
     reserveAtEnd: z.number().int().min(0).max(100).default(0),
+    /** Eigene Namen der Reserven je Instanz (Reihenfolge = Reserve 1, 2, …); leer = Standardname */
+    reserveNames: z.array(text(120)).max(20).default([]),
+    /** Eigene Namen der Reserven am Blockende; leer = Standardname */
+    reserveEndNames: z.array(text(120)).max(100).default([]),
     namePattern: namePatternSchema.default(DEFAULT_NAME_PATTERN),
   })
   .refine((f) => f.middleGroupMode !== 'fixed' || f.middleGroup !== null, {
