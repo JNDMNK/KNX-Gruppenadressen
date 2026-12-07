@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.10] – 2026-12-07
+
+### Geändert
+
+- Handy: Untere Menüleiste kompakter (56 statt 64 px) und mit kleinerem Abstand zum Home-Balken des iPhones. Auf Geräten mit Home-Balken ist die Leiste damit rund 22 px niedriger.
+
 ## [0.0.9] – 2026-12-07
 
 ### Behoben

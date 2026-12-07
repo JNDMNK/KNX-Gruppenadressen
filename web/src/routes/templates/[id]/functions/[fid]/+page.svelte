@@ -586,7 +586,7 @@
   }
   .savebar {
     position: sticky;
-    bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom));
+    bottom: calc(var(--bottomnav-h) + var(--bottomnav-pad));
     z-index: 5;
     display: flex;
     gap: 0.5rem;

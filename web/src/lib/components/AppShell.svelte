@@ -143,7 +143,7 @@
     color: var(--nav-text);
   }
   .content {
-    padding: 1rem 1rem calc(var(--bottomnav-h) + 1.5rem + env(safe-area-inset-bottom));
+    padding: 1rem 1rem calc(var(--bottomnav-h) + var(--bottomnav-pad) + 1.5rem);
     max-width: 1400px;
     margin: 0 auto;
   }
@@ -161,7 +161,7 @@
     display: flex;
     background: var(--nav-bg);
     color: var(--nav-text);
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: var(--bottomnav-pad);
     border-top: 1px solid color-mix(in srgb, var(--nav-text) 15%, transparent);
   }
   .bottomnav a {
@@ -174,7 +174,7 @@
     justify-content: center;
     gap: 3px;
     min-height: var(--bottomnav-h);
-    padding: 6px 2px 4px;
+    padding: 4px 2px;
     font-size: 0.72rem;
     line-height: 1.1;
     color: inherit;
