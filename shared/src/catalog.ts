@@ -5,6 +5,7 @@ import { TEMPLATE_SCOPES, type TemplateScope } from './schemas/templates.js';
 /** Aktoren-Katalog: Geräte von Herstellern (ABB, Gira, MDT …) mit Preisen und Breite */
 
 export const MAX_CATALOG_ITEMS = 5000;
+export const MAX_CATALOG_DESCRIPTION = 20_000;
 
 const text = (max: number) => z.string().trim().max(max, { error: 'too_long' });
 const price = z
@@ -32,7 +33,8 @@ export const catalogItemDataSchema = z.object({
   priceBuy: price,
   /** Listenpreis netto in Euro */
   priceList: price,
-  description: text(1000).default(''),
+  /** Beschreibung mit einfacher Formatierung (Markdown) */
+  description: text(MAX_CATALOG_DESCRIPTION).default(''),
 });
 export type CatalogItemData = z.output<typeof catalogItemDataSchema>;
 export type CatalogItemInput = z.input<typeof catalogItemDataSchema>;

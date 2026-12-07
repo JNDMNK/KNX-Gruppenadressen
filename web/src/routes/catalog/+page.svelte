@@ -3,6 +3,8 @@
   import {
     CATALOG_CSV_HEADER,
     DEVICE_TYPES,
+    markdownToPlain,
+    MAX_CATALOG_DESCRIPTION,
     type CatalogImportResult,
     type CatalogItemInput,
     type CatalogItemView,
@@ -13,6 +15,14 @@
   import { confirmDialog } from '$lib/confirm.svelte';
   import { formatMoney } from '$lib/format';
   import { t } from '$lib/i18n';
+  import Markdown from '$lib/components/Markdown.svelte';
+  import MarkdownEditor from '$lib/components/MarkdownEditor.svelte';
+
+  let openDesc = $state<string | null>(null);
+  const snippet = (src: string) => {
+    const plain = markdownToPlain(src);
+    return plain.length > 90 ? `${plain.slice(0, 90).trimEnd()} …` : plain;
+  };
 
   let data = $state<CatalogOverview | null>(null);
   let error = $state('');
@@ -344,10 +354,13 @@
             </select></label
           >
         {/if}
-        <label class="full"
-          >{t('catalog.description')}
-          <textarea bind:value={form.description} maxlength="1000" rows="2"></textarea></label
-        >
+        <div class="full">
+          <MarkdownEditor
+            bind:value={form.description}
+            maxlength={MAX_CATALOG_DESCRIPTION}
+            label={t('catalog.description')}
+          />
+        </div>
       </div>
       <div class="row">
         <button class="btn btn-primary" type="submit" disabled={busy}>{t('common.save')}</button>
@@ -399,8 +412,18 @@
                   <div class="muted small">
                     {t(`devices.type_${i.type}`)}{i.scope === 'company'
                       ? ` · ${t('catalog.scope_company')}`
-                      : ''}{i.description ? ` · ${i.description}` : ''}
+                      : ''}
                   </div>
+                  {#if i.description.trim()}
+                    <button
+                      class="desctoggle muted small"
+                      type="button"
+                      aria-expanded={openDesc === i.id}
+                      onclick={() => (openDesc = openDesc === i.id ? null : i.id)}
+                      ><span class="caret" class:open={openDesc === i.id}>▸</span>
+                      {snippet(i.description)}</button
+                    >
+                  {/if}
                 </td>
                 <td class="mono">{i.article}</td>
                 <td>{i.channels}</td>
@@ -420,6 +443,13 @@
                   {/if}
                 </td>
               </tr>
+              {#if openDesc === i.id}
+                <tr class="descrow">
+                  <td colspan="8"
+                    ><div class="descbody"><Markdown source={i.description} /></div></td
+                  >
+                </tr>
+              {/if}
             {/each}
           </tbody>
         </table>
@@ -431,6 +461,35 @@
 </div>
 
 <style>
+  .desctoggle {
+    all: unset;
+    display: block;
+    margin-top: 0.2rem;
+    max-width: 28rem;
+    cursor: pointer;
+  }
+  .desctoggle:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .caret {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  .caret.open {
+    transform: rotate(90deg);
+  }
+  .descrow td {
+    background: var(--surface-2);
+  }
+  .descbody {
+    font-size: 0.92rem;
+    max-width: 60rem;
+    max-height: 60vh;
+    overflow: auto;
+    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+    border-left: 3px solid var(--primary);
+  }
   .small {
     font-size: 0.85rem;
     margin: 0;

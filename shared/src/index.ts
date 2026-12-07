@@ -16,3 +16,4 @@ export * from './bulk.js';
 export * from './devices.js';
 export * from './home-assistant.js';
 export * from './catalog.js';
+export * from './markdown.js';

@@ -25,6 +25,7 @@
   import { apiGet } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { formatMoney } from '$lib/format';
+  import Markdown from '$lib/components/Markdown.svelte';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
 
@@ -289,6 +290,13 @@
             </select>
           </label>
           <span class="muted small">{t('catalog.pickHint')}</span>
+          {@const picked = catalog.find((x) => x.id === catalogId)}
+          {#if picked?.description.trim()}
+            <details class="pickdesc">
+              <summary class="small">{t('catalog.showDescription')}</summary>
+              <Markdown source={picked.description} />
+            </details>
+          {/if}
         {:else if catalogLoaded}
           <span class="muted small">{t('catalog.empty')}</span>
         {/if}
@@ -665,6 +673,14 @@
     flex-wrap: wrap;
     align-items: end;
     gap: 0.4rem 0.75rem;
+  }
+  .pickdesc {
+    flex: 1 1 100%;
+    font-size: 0.88rem;
+  }
+  .pickdesc summary {
+    cursor: pointer;
+    margin-bottom: 0.3rem;
   }
   .pick label {
     flex: 1 1 18rem;

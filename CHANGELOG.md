@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.34] – 2026-12-07
+
+### Neu
+
+- **Formatierte Beschreibungen im Aktoren-Katalog:** Die Beschreibung darf jetzt bis zu 20.000 Zeichen lang sein (vorher 1.000) und einfach formatiert werden: Überschriften, **fett**, *kursiv*, Aufzählungen, nummerierte Listen, Code und Links (z. B. zum Datenblatt).
+  - Editor mit Formatierungsleiste (Strg+B, Strg+I, Strg+K), Umschalter „Schreiben/Vorschau“, Zeichenzähler und einem Feld, das mit dem Text mitwächst.
+  - In der Katalogliste steht eine Vorschauzeile, die ganze Beschreibung klappt in voller Breite auf. Im Reiter „Aktoren“ lässt sich die Beschreibung des gewählten Katalogartikels anzeigen.
+  - Mehrzeilige Beschreibungen bleiben beim CSV-Export und -Import erhalten.
+
 ## [0.0.33] – 2026-12-07
 
 ### Neu

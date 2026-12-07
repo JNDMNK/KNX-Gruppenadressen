@@ -1311,6 +1311,26 @@
     "pick": "Aus Katalog",
     "pickNone": "– frei eingeben –",
     "pickHint": "Übernimmt Typ, Kanäle, Hersteller, Artikelnummer, TE und Preise.",
-    "manage": "Katalog verwalten"
+    "manage": "Katalog verwalten",
+    "showDescription": "Beschreibung anzeigen"
+  },
+  "md": {
+    "write": "Schreiben",
+    "preview": "Vorschau",
+    "toolbar": "Formatierung",
+    "bold": "fett",
+    "italic": "kursiv",
+    "boldTip": "Fett (Strg+B)",
+    "italicTip": "Kursiv (Strg+I)",
+    "heading": "Überschrift",
+    "list": "Aufzählung",
+    "olist": "Nummerierte Liste",
+    "code": "Code / Artikelnummer",
+    "linkTip": "Link (Strg+K)",
+    "linkText": "Linktext",
+    "listItem": "Punkt",
+    "placeholder": "z. B. Merkmale, Einsatzhinweise, Link zum Datenblatt …",
+    "empty": "Noch keine Beschreibung.",
+    "hint": "**fett**, *kursiv*, # Überschrift, - Liste, 1. Liste, [Text](https://…)"
   }
 }
