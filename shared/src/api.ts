@@ -265,6 +265,29 @@ export interface PlanSaved {
   updatedAt: number;
 }
 
+export interface ProjectVersionView {
+  id: string;
+  name: string;
+  note: string;
+  addressCount: number;
+  /** Revision des Projekts beim Speichern der Version */
+  revision: number;
+  createdAt: number;
+  createdByName: string | null;
+  /** Automatisch angelegt (z. B. vor einer Wiederherstellung) */
+  auto: boolean;
+}
+
+export interface ProjectVersionDetail extends ProjectVersionView {
+  plan: Plan;
+}
+
+export interface VersionRestored {
+  project: ProjectDetail;
+  /** Automatisch gesicherter Stand vor der Wiederherstellung */
+  backup: ProjectVersionView;
+}
+
 // ---------- Administration ----------
 
 export type BackupKind = 'auto' | 'manual' | 'pre-restore' | 'upload';

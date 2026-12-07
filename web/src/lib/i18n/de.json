@@ -145,7 +145,8 @@
     "passkey_unsupported": "Dieser Browser unterstützt keine Passkeys.",
     "backup_invalid": "Die Datei ist keine gültige Datenbank des GA-Planers.",
     "backup_corrupt": "Die Datenbankdatei ist beschädigt.",
-    "backup_newer_version": "Das Backup stammt aus einer neueren Version des GA-Planers. Bitte zuerst die App aktualisieren."
+    "backup_newer_version": "Das Backup stammt aus einer neueren Version des GA-Planers. Bitte zuerst die App aktualisieren.",
+    "version_limit": "Es können höchstens 100 Versionen pro Projekt gespeichert werden. Bitte alte Versionen löschen."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -719,7 +720,8 @@
     "filterNoDpt": "Nur ohne DPT",
     "filterFree": "Nur freie Adressen",
     "hits": "{shown} von {total} Adressen",
-    "showConflicts": "Betroffene Adressen anzeigen"
+    "showConflicts": "Betroffene Adressen anzeigen",
+    "tabVersions": "Versionen"
   },
   "csv": {
     "exportShort": "ETS-Export",
@@ -886,7 +888,10 @@
     "template_guideline_updated": "Richtlinie geändert",
     "template_imported": "Vorlage importiert",
     "user_disabled": "Nutzer gesperrt",
-    "user_enabled": "Nutzer entsperrt"
+    "user_enabled": "Nutzer entsperrt",
+    "project_version_created": "Version gespeichert",
+    "project_version_deleted": "Version gelöscht",
+    "project_version_restored": "Version wiederhergestellt"
   },
   "pwa": {
     "offline": "Keine Verbindung zum Server. Änderungen können gerade nicht gespeichert werden.",
@@ -898,5 +903,49 @@
     "installed": "Der GA-Planer ist als App installiert.",
     "iosHint": "Auf iPhone und iPad: In Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen.",
     "otherHint": "Im Browsermenü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen."
+  },
+  "versions": {
+    "title": "Versionen",
+    "hint": "Halte wichtige Stände fest, z. B. „Angebot“ oder „Ausführung“, und vergleiche sie später mit dem aktuellen Planungsstand.",
+    "name": "Name der Version",
+    "namePlaceholder": "z. B. Angebot",
+    "note": "Notiz (optional)",
+    "save": "Aktuellen Stand speichern",
+    "saved": "Version „{name}“ gespeichert.",
+    "empty": "Noch keine Versionen gespeichert.",
+    "auto": "automatisch",
+    "meta": "{date} · {by} · {count} Adressen",
+    "compare": "Vergleichen",
+    "compareWithCurrent": "Mit aktuellem Stand vergleichen",
+    "restore": "Wiederherstellen",
+    "restoreTitle": "Version wiederherstellen?",
+    "restoreMessage": "Der Planungsstand wird auf „{name}“ zurückgesetzt. Der aktuelle Stand wird vorher automatisch als Version gesichert.",
+    "restored": "„{name}“ wiederhergestellt. Der vorherige Stand wurde automatisch als Version gesichert.",
+    "rename": "Umbenennen",
+    "deleteTitle": "Version löschen?",
+    "deleteMessage": "Die Version „{name}“ wird endgültig gelöscht. Der aktuelle Planungsstand bleibt unverändert.",
+    "current": "Aktueller Stand",
+    "from": "Von",
+    "to": "Bis",
+    "compareTitle": "Vergleich",
+    "noDiff": "Keine Unterschiede.",
+    "sumAdded": "{count} neu",
+    "sumRemoved": "{count} entfernt",
+    "sumMoved": "{count} verschoben",
+    "sumRenamed": "{count} umbenannt",
+    "sumDpt": "{count} DPT geändert",
+    "sumUnchanged": "{count} unverändert",
+    "sumReserves": "Reserven: {before} → {after}",
+    "sumTotal": "Adressen: {before} → {after}",
+    "roomsAdded": "Neue Räume: {rooms}",
+    "roomsRemoved": "Entfernte Räume: {rooms}",
+    "added": "Neu",
+    "removed": "Entfernt",
+    "changed": "Geändert",
+    "more": "… und {count} weitere",
+    "field_address": "Adresse",
+    "field_name": "Name",
+    "field_dpt": "DPT",
+    "field_description": "Beschreibung"
   }
 }

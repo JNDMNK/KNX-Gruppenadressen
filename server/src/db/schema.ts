@@ -254,6 +254,29 @@ export const projects = sqliteTable(
   (t) => [index('projects_owner_idx').on(t.ownerUserId)],
 );
 
+/** Benannte Stände eines Projekts (z. B. „Angebot“, „Ausführung“) */
+export const projectVersions = sqliteTable(
+  'project_versions',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    note: text('note').notNull().default(''),
+    plan: text('plan', { mode: 'json' }).$type<PlanInput>().notNull(),
+    revision: integer('revision').notNull().default(0),
+    addressCount: integer('address_count').notNull().default(0),
+    /** Automatisch angelegt (vor einer Wiederherstellung) */
+    auto: integer('auto', { mode: 'boolean' }).notNull().default(false),
+    createdByUserId: text('created_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: integer('created_at').notNull().default(now),
+  },
+  (t) => [index('project_versions_project_idx').on(t.projectId, t.createdAt)],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -268,4 +291,5 @@ export type Invitation = typeof invitations.$inferSelect;
 export type Guideline = typeof guidelines.$inferSelect;
 export type FunctionTemplate = typeof functionTemplates.$inferSelect;
 export type Project = typeof projects.$inferSelect;
+export type ProjectVersion = typeof projectVersions.$inferSelect;
 export type WebauthnCredential = typeof webauthnCredentials.$inferSelect;

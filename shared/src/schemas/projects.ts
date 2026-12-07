@@ -157,3 +157,20 @@ export const savePlanSchema = z.object({
   revision: z.number().int().min(0),
   plan: planSchema,
 });
+
+// ---------- Versionen ----------
+
+export const createVersionSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  note: text(500).default(''),
+});
+
+export const updateVersionSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  note: text(500).optional(),
+});
+
+export const restoreVersionSchema = z.object({
+  /** Revision des aktuellen Stands (Schutz vor parallelem Überschreiben) */
+  revision: z.number().int().min(0),
+});

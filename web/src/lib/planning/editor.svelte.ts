@@ -65,6 +65,22 @@ export class PlanEditor {
     this.scheduleSave();
   }
 
+  /**
+   * Übernimmt einen vom Server gelieferten Stand (z. B. nach dem Wiederherstellen einer
+   * Version). Der bisherige Plan bleibt als Rückgängig-Schritt erhalten.
+   */
+  replace(project: ProjectDetail): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.past = [...this.past.slice(-HISTORY_LIMIT + 1), $state.snapshot(this.plan) as Plan];
+    this.future = [];
+    this.lastKey = '';
+    this.project = project;
+    this.plan = project.plan;
+    this.revision = project.revision;
+    this.saveState = 'saved';
+  }
+
   undo(): void {
     const prev = this.past.at(-1);
     if (!prev || this.readOnly) return;

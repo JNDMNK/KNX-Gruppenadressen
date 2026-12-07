@@ -294,3 +294,86 @@ describe('Projekte: Mandantentrennung und Freigabe', () => {
     expect(r.json().code).toBe('no_company');
   });
 });
+
+describe('Projekt-Versionen', () => {
+  it('speichert, listet, benennt um, stellt wieder her und löscht', async () => {
+    const p = await createProject(a.member);
+    const plan = samplePlan(p.plan);
+    await a.member.request('PUT', `/api/projects/${p.id}/plan`, { revision: 0, plan });
+
+    const created = await a.member.post(`/api/projects/${p.id}/versions`, {
+      name: 'Angebot',
+      note: 'an Kunde geschickt',
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const v = created.json();
+    expect(v).toMatchObject({ name: 'Angebot', addressCount: 18, revision: 1, auto: false });
+    expect(v.createdByName).toBe('Mitglied Firma A');
+
+    // Projekt weiter bearbeiten: eine Position entfernen
+    await a.member.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 1,
+      plan: { ...plan, positions: [] },
+    });
+
+    const full = (await a.member.get(`/api/projects/${p.id}/versions/${v.id}`)).json();
+    expect(full.plan.positions).toHaveLength(1);
+
+    const renamed = await a.member.patch(`/api/projects/${p.id}/versions/${v.id}`, {
+      name: 'Angebot v1',
+    });
+    expect(renamed.json()).toMatchObject({ name: 'Angebot v1', note: 'an Kunde geschickt' });
+
+    const stale = await a.member.post(`/api/projects/${p.id}/versions/${v.id}/restore`, {
+      revision: 0,
+    });
+    expect(stale.statusCode).toBe(409);
+
+    const restored = await a.member.post(`/api/projects/${p.id}/versions/${v.id}/restore`, {
+      revision: 2,
+    });
+    expect(restored.statusCode, restored.body).toBe(200);
+    const r = restored.json();
+    expect(r.project).toMatchObject({ revision: 3, addressCount: 18 });
+    expect(r.project.plan.positions).toHaveLength(1);
+    expect(r.backup).toMatchObject({ auto: true, addressCount: 0 });
+    expect(r.backup.name).toContain('Angebot v1');
+
+    const list = (await a.member.get(`/api/projects/${p.id}/versions`)).json();
+    expect(list.map((x: { name: string }) => x.name)).toHaveLength(2);
+
+    const after = await a.member.delete(`/api/projects/${p.id}/versions/${v.id}`);
+    expect(after.json()).toHaveLength(1);
+  });
+
+  it('beachtet die Projektrechte', async () => {
+    const p = await createProject(a.member);
+    const v = (await a.member.post(`/api/projects/${p.id}/versions`, { name: 'A' })).json();
+    // Fremde sehen nichts
+    expect((await b.member.get(`/api/projects/${p.id}/versions`)).statusCode).toBe(404);
+    expect((await b.member.get(`/api/projects/${p.id}/versions/${v.id}`)).statusCode).toBe(404);
+    // Nur-Lesen-Freigabe: ansehen ja, speichern nein
+    await a.member.patch(`/api/projects/${p.id}`, { sharing: 'company_read' });
+    expect((await a.admin.get(`/api/projects/${p.id}/versions`)).json()).toHaveLength(1);
+    expect((await a.admin.post(`/api/projects/${p.id}/versions`, { name: 'B' })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (await a.admin.post(`/api/projects/${p.id}/versions/${v.id}/restore`, { revision: 0 }))
+        .statusCode,
+    ).toBe(403);
+    // Version aus anderem Projekt nicht über fremde Projekt-ID erreichbar
+    const other = await createProject(a.member, { name: 'Anderes' });
+    expect((await a.member.get(`/api/projects/${other.id}/versions/${v.id}`)).statusCode).toBe(404);
+  });
+
+  it('löscht Versionen mit dem Projekt', async () => {
+    const p = await createProject(solo);
+    await solo.post(`/api/projects/${p.id}/versions`, { name: 'A' });
+    await solo.delete(`/api/projects/${p.id}`);
+    const n = t.ctx.db.$client.prepare('select count(*) as n from project_versions').get() as {
+      n: number;
+    };
+    expect(n.n).toBe(0);
+  });
+});

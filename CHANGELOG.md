@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.21] – 2026-12-07
+
+### Neu
+
+- **Projekt-Versionen** (neuer Reiter „Versionen“): Wichtige Planungsstände lassen sich unter einem Namen festhalten, z. B. „Angebot“ oder „Ausführung“, optional mit Notiz. Bis zu 100 Versionen pro Projekt.
+- **Vergleich:** Zwei Versionen oder eine Version mit dem aktuellen Stand vergleichen. Die Übersicht zeigt z. B. „5 neu, 2 entfernt, 3 verschoben, 4 umbenannt, 1 DPT geändert“, dazu neue und entfernte Räume und die Reserven. Darunter steht jede Adresse mit altem und neuem Wert.
+- **Wiederherstellen:** Ein Projekt lässt sich auf eine Version zurücksetzen. Der aktuelle Stand wird vorher automatisch als Version gesichert, und „Rückgängig“ funktioniert auch danach.
+- Speichern, Wiederherstellen und Löschen von Versionen steht im Audit-Log. Rechte wie beim Projekt: Wer nur lesen darf, kann Versionen ansehen und vergleichen.
+
+### Geändert
+
+- Die Projekt-Reiter passen auf schmalen Handys jetzt ohne Scrollen in eine Zeile.
+
 ## [0.0.20] – 2026-12-07
 
 ### Neu

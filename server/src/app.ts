@@ -19,6 +19,7 @@ import adminSystemRoutes from './routes/admin-system.js';
 import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/company.js';
 import projectRoutes from './routes/projects.js';
+import projectVersionRoutes from './routes/project-versions.js';
 import profileRoutes from './routes/profile.js';
 import publicRoutes from './routes/public.js';
 import securityRoutes from './routes/security.js';
@@ -94,6 +95,7 @@ export async function buildApp(
   await app.register(adminSystemRoutes);
   await app.register(templateRoutes);
   await app.register(projectRoutes);
+  await app.register(projectVersionRoutes);
 
   const webDir = opts.webDir === undefined ? WEB_BUILD_DIR : opts.webDir;
   if (webDir && existsSync(join(webDir, 'index.html'))) {
