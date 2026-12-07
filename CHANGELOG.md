@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.23] – 2026-12-07
+
+### Neu
+
+- **Plausibilitätsprüfung** in der Adressliste. Sie meldet Auffälligkeiten, die keine harten Konflikte sind:
+  - Adressen ohne Datenpunkttyp oder mit unbekanntem Datenpunkttyp
+  - Adressen ohne Namen
+  - mehrfach vergebene Namen, z. B. „Alles aus“ auf 0/0/1 und 0/0/2
+  - fast volle Mittelgruppen, z. B. „1/1 Erdgeschoss: nur noch 12 Adressen frei“
+  - Räume ohne Funktionen (als Info)
+
+  Mit „Anzeigen“ zeigt die Liste nur die betroffenen Adressen, „Alle anzeigen“ hebt das wieder auf. Ohne Auffälligkeiten erscheint ein grüner Haken.
+
 ## [0.0.22] – 2026-12-07
 
 ### Neu

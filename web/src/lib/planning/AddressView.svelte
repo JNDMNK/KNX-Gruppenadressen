@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { dptLabel, freezeAddresses, type PlannedAddress } from '@ga-planer/shared';
+  import {
+    checkPlan,
+    dptLabel,
+    freezeAddresses,
+    type PlanCheck,
+    type PlannedAddress,
+  } from '@ga-planer/shared';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { t } from '$lib/i18n';
   import AddressDialog from './AddressDialog.svelte';
@@ -20,12 +26,28 @@
   let onlyNoDpt = $state(false);
   let onlyFree = $state(false);
   let editing = $state<PlannedAddress | null | undefined>(undefined);
+  /** Auswahl aus der Plausibilitätsprüfung („Anzeigen“) */
+  let focus = $state<{ label: string; keys: Set<string> } | null>(null);
+  let showChecks = $state(false);
   let collapsed = $state<Record<string, boolean>>({});
 
   const r = $derived(editor.result);
   const ro = $derived(editor.readOnly);
   const conflictKeys = $derived(new Set(r.conflicts.flatMap((c) => c.keys)));
   const deleted = $derived(r.all.filter((a) => a.deleted));
+  const checks = $derived(checkPlan(editor.plan, r));
+  const warnings = $derived(checks.filter((c) => c.level === 'warning').length);
+
+  function checkText(c: PlanCheck): string {
+    return t(`plan.check_${c.type}`, c.params);
+  }
+
+  function showCheck(c: PlanCheck) {
+    resetFilters();
+    query = '';
+    showReserves = true;
+    focus = { label: checkText(c), keys: new Set(c.keys) };
+  }
 
   // Auswahllisten für die Filter aus den vorhandenen Adressen
   const mains = $derived(
@@ -53,9 +75,11 @@
   function resetFilters() {
     fMain = fFloor = fRoom = fFunction = '';
     onlyConflicts = onlyModified = onlyNoDpt = onlyFree = false;
+    focus = null;
   }
 
   function match(a: PlannedAddress): boolean {
+    if (focus && !focus.keys.has(a.key)) return false;
     if (!showReserves && a.kind === 'reserve') return false;
     if (fMain && String(a.address.main) !== fMain) return false;
     if (fFloor && a.floor !== fFloor) return false;
@@ -246,7 +270,7 @@
     <span>{t('plan.countObjects', { count: r.count.objects })}</span>
     <span>· {t('plan.countReserves', { count: r.count.reserves })}</span>
     {#if r.count.free}<span>· {t('plan.countFree', { count: r.count.free })}</span>{/if}
-    {#if activeFilters || query.trim() || !showReserves}
+    {#if activeFilters || query.trim() || !showReserves || focus}
       <span
         >· <strong>{t('plan.hits', { shown: rows.length, total: r.addresses.length })}</strong
         ></span
@@ -278,6 +302,51 @@
           >{t('plan.showConflicts')}</button
         >
       {/if}
+    </div>
+  {/if}
+  {#if r.addresses.length}
+    <div class="checks" class:ok={checks.length === 0}>
+      {#if checks.length === 0}
+        <span>✓ {t('plan.checksOk')}</span>
+      {:else}
+        <button
+          class="checks-head"
+          type="button"
+          aria-expanded={showChecks}
+          onclick={() => (showChecks = !showChecks)}
+        >
+          <span class="chev" class:open={showChecks} aria-hidden="true">▸</span>
+          <strong>{t('plan.checksTitle')}</strong>
+          <span class="muted"
+            >{warnings
+              ? t('plan.checksCount', { count: checks.length })
+              : t('plan.checksInfo', { count: checks.length })}</span
+          >
+        </button>
+        {#if showChecks}
+          <ul>
+            {#each checks as c, i (i)}
+              <li class={c.level}>
+                <span class="icon" aria-hidden="true">{c.level === 'warning' ? '⚠' : 'ℹ'}</span>
+                <span class="txt">{checkText(c)}</span>
+                {#if c.keys.length}
+                  <button class="btn btn-sm btn-ghost" type="button" onclick={() => showCheck(c)}
+                    >{t('plan.checkShow')}</button
+                  >
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+    </div>
+  {/if}
+  {#if focus}
+    <div class="focus row">
+      <span>{t('plan.focus', { label: focus.label })}</span>
+      <button class="btn btn-sm" type="button" onclick={() => (focus = null)}
+        >{t('plan.focusClear')}</button
+      >
     </div>
   {/if}
   {#if r.orphans.length}
@@ -593,5 +662,73 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+  }
+  .checks {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9rem;
+  }
+  .checks.ok {
+    color: var(--success-text);
+    background: var(--success-bg);
+    border-color: transparent;
+  }
+  .checks-head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    flex-wrap: wrap;
+    width: 100%;
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+  }
+  .chev {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  .chev.open {
+    transform: rotate(90deg);
+  }
+  .checks ul {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .checks li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .checks li .txt {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .checks li.warning .icon {
+    color: var(--warning-text);
+  }
+  .checks li.info .icon {
+    color: var(--text-muted);
+  }
+  .focus {
+    gap: 0.5rem;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 0.4rem 0.75rem;
+    font-size: 0.9rem;
+    flex-wrap: wrap;
+  }
+  .focus span {
+    flex: 1;
+    min-width: 0;
   }
 </style>

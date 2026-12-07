@@ -1,0 +1,125 @@
+import { findDpt } from './dpt.js';
+import { generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
+import type { Plan } from './schemas/projects.js';
+import { ADDRESS_LIMITS } from './schemas/templates.js';
+
+/** Ab dieser Zahl freier Untergruppen wird vor einem vollen Block gewarnt */
+export const BLOCK_WARN_FREE = 16;
+const MAX_DUPLICATE_HINTS = 20;
+
+export type CheckType =
+  'no_dpt' | 'unknown_dpt' | 'no_name' | 'duplicate_name' | 'block_full' | 'empty_room';
+
+export interface PlanCheck {
+  type: CheckType;
+  level: 'warning' | 'info';
+  /** Werte für den Hinweistext */
+  params: Record<string, string | number>;
+  /** Betroffene Adressen (Schlüssel) zum Anzeigen in der Liste */
+  keys: string[];
+}
+
+const real = (a: PlannedAddress) => a.kind !== 'reserve';
+
+/**
+ * Plausibilitätsprüfung: Hinweise, die keine harten Konflikte sind, aber beim
+ * Import in die ETS oder bei späteren Erweiterungen stören können.
+ */
+export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): PlanCheck[] {
+  const checks: PlanCheck[] = [];
+  const addrs = result.addresses.filter(real);
+
+  const noDpt = addrs.filter((a) => !a.dpt);
+  if (noDpt.length) {
+    checks.push({
+      type: 'no_dpt',
+      level: 'warning',
+      params: { count: noDpt.length },
+      keys: noDpt.map((a) => a.key),
+    });
+  }
+
+  const unknown = addrs.filter((a) => a.dpt && !findDpt(a.dpt));
+  if (unknown.length) {
+    checks.push({
+      type: 'unknown_dpt',
+      level: 'warning',
+      params: { count: unknown.length, dpt: [...new Set(unknown.map((a) => a.dpt))].join(', ') },
+      keys: unknown.map((a) => a.key),
+    });
+  }
+
+  const noName = addrs.filter((a) => !a.name.trim());
+  if (noName.length) {
+    checks.push({
+      type: 'no_name',
+      level: 'warning',
+      params: { count: noName.length },
+      keys: noName.map((a) => a.key),
+    });
+  }
+
+  // Gleiche Namen auf verschiedenen Adressen (in der ETS kaum zu unterscheiden)
+  const byName = new Map<string, PlannedAddress[]>();
+  for (const a of addrs) {
+    const n = a.name.trim().toLowerCase();
+    if (!n) continue;
+    const list = byName.get(n) ?? [];
+    list.push(a);
+    byName.set(n, list);
+  }
+  const dupes = [...byName.values()].filter((l) => l.length > 1);
+  for (const l of dupes.slice(0, MAX_DUPLICATE_HINTS)) {
+    checks.push({
+      type: 'duplicate_name',
+      level: 'warning',
+      params: { name: l[0]!.name.trim(), addresses: l.map((a) => a.text).join(', ') },
+      keys: l.map((a) => a.key),
+    });
+  }
+
+  // Fast volle Blöcke (Mittelgruppe bzw. Hauptgruppe bei 2-stufig)
+  const three = plan.addressScheme === 'three_level';
+  const maxSub = three ? ADDRESS_LIMITS.sub3 : ADDRESS_LIMITS.sub2;
+  const blocks: { text: string; name: string; list: PlannedAddress[] }[] = [];
+  for (const m of result.tree) {
+    if (three) {
+      for (const g of m.middles) {
+        blocks.push({ text: `${m.main}/${g.middle}`, name: g.name, list: g.addresses });
+      }
+    } else if (m.addresses.length) {
+      blocks.push({ text: `${m.main}`, name: m.name, list: m.addresses });
+    }
+  }
+  for (const b of blocks) {
+    if (!b.list.length) continue;
+    const highest = Math.max(...b.list.map((a) => a.address.sub));
+    const free = maxSub - highest;
+    // Überlauf meldet bereits die Konfliktprüfung
+    if (free >= 0 && free < BLOCK_WARN_FREE) {
+      checks.push({
+        type: 'block_full',
+        level: 'warning',
+        params: { block: b.text, name: b.name, free },
+        keys: b.list.map((a) => a.key),
+      });
+    }
+  }
+
+  // Räume ohne Adressen
+  const used = new Set(result.addresses.map((a) => `${a.floor}|${a.room}`));
+  const floors = new Map(plan.floors.map((f) => [f.id, f.name]));
+  const empty = plan.rooms
+    .filter((r) => !used.has(`${(r.floorId && floors.get(r.floorId)) || ''}|${r.name}`))
+    .map((r) => r.name);
+  if (empty.length) {
+    checks.push({
+      type: 'empty_room',
+      level: 'info',
+      params: { count: empty.length, rooms: empty.join(', ') },
+      keys: [],
+    });
+  }
+
+  return checks;
+}

@@ -721,7 +721,20 @@
     "filterFree": "Nur freie Adressen",
     "hits": "{shown} von {total} Adressen",
     "showConflicts": "Betroffene Adressen anzeigen",
-    "tabVersions": "Versionen"
+    "tabVersions": "Versionen",
+    "checksTitle": "Plausibilitätsprüfung",
+    "checksCount": "{count} Hinweis(e)",
+    "checksInfo": "{count} Info(s)",
+    "checksOk": "Plausibilitätsprüfung: keine Auffälligkeiten",
+    "checkShow": "Anzeigen",
+    "focus": "Auswahl: {label}",
+    "focusClear": "Alle anzeigen",
+    "check_no_dpt": "{count} Adresse(n) ohne Datenpunkttyp – die ETS kann sie dann nicht prüfen und verknüpfen.",
+    "check_unknown_dpt": "{count} Adresse(n) mit unbekanntem Datenpunkttyp ({dpt}).",
+    "check_no_name": "{count} Adresse(n) ohne Namen.",
+    "check_duplicate_name": "Name „{name}“ ist mehrfach vergeben: {addresses}.",
+    "check_block_full": "{block} {name}: nur noch {free} Adressen frei.",
+    "check_empty_room": "{count} Raum/Räume ohne Funktionen: {rooms}."
   },
   "csv": {
     "exportShort": "ETS-Export",
