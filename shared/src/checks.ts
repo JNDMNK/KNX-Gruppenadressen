@@ -144,7 +144,8 @@ export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): 
             (a) =>
               a.positionId &&
               pos.has(a.positionId) &&
-              open.some((f) => f.positionId === a.positionId && f.instance === a.instance),
+              // Adress-Instanzen zählen ab 1, Funktionsinstanzen ab 0
+              open.some((f) => f.positionId === a.positionId && f.instance === a.instance - 1),
           )
           .map((a) => a.key),
       });

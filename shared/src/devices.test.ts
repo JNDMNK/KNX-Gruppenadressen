@@ -8,7 +8,9 @@ import {
   functionInstances,
   orphanChannels,
 } from './devices.js';
+import { checkPlan } from './checks.js';
 import { exampleGuideline } from './example-guideline.js';
+import { generatePlan } from './planning.js';
 import { planSchema, type Plan } from './schemas/projects.js';
 
 const ex = exampleGuideline();
@@ -64,6 +66,15 @@ describe('Aktor-Kanalplanung', () => {
     expect(a.has('d:0')).toBe(false);
     // zweiter Lauf ändert nichts
     expect(autoAssign(p)).toBe(0);
+  });
+
+  it('markiert nur die Adressen offener Funktionen', () => {
+    const p = plan();
+    autoAssign(p);
+    const check = checkPlan(p).find((c) => c.type === 'no_channel')!;
+    expect(check.params.count).toBe(1);
+    const dimmer = generatePlan(p).addresses.filter((a) => a.positionId === 'd');
+    expect(check.keys.sort()).toEqual(dimmer.map((a) => a.key).sort());
   });
 
   it('erkennt und entfernt verwaiste Kanäle', () => {

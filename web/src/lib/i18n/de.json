@@ -997,7 +997,19 @@
     "conflicts": "Achtung: Die Planung enthält noch {count} Konflikt(e).",
     "empty": "Keine Adressen vorhanden.",
     "footer": "Erstellt mit GA-Planer {version}",
-    "button": "Drucken"
+    "button": "Drucken",
+    "layoutCabinet": "Verteiler-Belegung (Aktoren und Kanäle)",
+    "layoutLabels": "Etiketten für Aktoren",
+    "noDevices": "Für Verteiler und Etiketten zuerst im Reiter „Aktoren“ Aktoren anlegen.",
+    "labelOptions": "Etiketten",
+    "labelWidth": "Breite je Kanal (mm)",
+    "labelHint": "An das Raster des Aktors anpassen, z. B. 18 mm je Teilungseinheit.",
+    "labelScreenHint": "Vorschau: Im Druck werden die Felder in Originalgröße (mm) ausgegeben. Druckskalierung auf 100 % stellen.",
+    "labelReserve": "Reserve",
+    "docTitleCabinet": "Verteiler-Belegung",
+    "colChannel": "Kanal",
+    "channelFree": "frei (Reserve)",
+    "colDevices": "Aktoren"
   },
   "presence": {
     "editing": "{names} bearbeitet dieses Projekt gerade.",

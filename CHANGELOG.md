@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.28] – 2026-12-07
+
+### Neu
+
+- **Verteiler-Beschriftung drucken:** Die Druckansicht hat zwei neue Gliederungen, sobald Aktoren geplant sind.
+  - **Verteiler-Belegung:** Je Verteiler und Aktor eine Tabelle mit Kanal, Funktion, Raum und Gruppenadresse. Freie Kanäle sind als Reserve markiert. Am Ende steht die Stückliste.
+  - **Etiketten:** Beschriftungsstreifen je Aktor zum Ausschneiden. Jedes Feld zeigt Kanal, Funktion und Gruppenadresse. Die Feldbreite in mm lässt sich an das Raster des Aktors anpassen und wird gespeichert.
+
+### Behoben
+
+- Die Plausibilitätsprüfung „Funktionen ohne Kanal“ markierte in der Adressliste die falschen Adressen.
+
 ## [0.0.27] – 2026-12-07
 
 ### Neu

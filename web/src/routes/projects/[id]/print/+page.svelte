@@ -2,9 +2,14 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import {
+    billOfMaterials,
+    channelLabel,
     dptLabel,
+    functionInstances,
     generatePlan,
     groupByRoom,
+    instanceKey,
+    type Device,
     type PlannedAddress,
     type PlanResult,
     type ProjectDetail,
@@ -13,7 +18,8 @@
   import { formatDateTime } from '$lib/format';
   import { t } from '$lib/i18n';
 
-  type Layout = 'rooms' | 'addresses';
+  type Layout = 'rooms' | 'addresses' | 'cabinet' | 'labels';
+  const LAYOUTS: Layout[] = ['rooms', 'addresses', 'cabinet', 'labels'];
   const STORE = 'ga-planer.print';
 
   const id = $derived(page.params.id ?? '');
@@ -26,13 +32,16 @@
   let showDescription = $state(true);
   let showFunction = $state(true);
   let showNotes = $state(false);
+  /** Breite eines Kanalfelds auf dem Etikett in mm */
+  let labelWidth = $state(18);
   let ready = false;
   const printedAt = Date.now();
 
   onMount(async () => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
-      if (saved.layout === 'rooms' || saved.layout === 'addresses') layout = saved.layout;
+      if (LAYOUTS.includes(saved.layout)) layout = saved.layout;
+      if (typeof saved.labelWidth === 'number') labelWidth = saved.labelWidth;
       const flag = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
       reserves = flag(saved.reserves, reserves);
       showDpt = flag(saved.showDpt, showDpt);
@@ -51,7 +60,7 @@
   });
 
   $effect(() => {
-    const v = { layout, reserves, showDpt, showDescription, showFunction, showNotes };
+    const v = { layout, reserves, showDpt, showDescription, showFunction, showNotes, labelWidth };
     if (ready) localStorage.setItem(STORE, JSON.stringify(v));
   });
 
@@ -72,6 +81,49 @@
           .filter((m) => m.addresses.length || m.middles.length)
       : [],
   );
+
+  // ---------- Verteiler / Aktoren ----------
+  const hasDevices = $derived(!!project && project.plan.devices.length > 0);
+  $effect(() => {
+    if (project && !hasDevices && (layout === 'cabinet' || layout === 'labels')) layout = 'rooms';
+  });
+  const instances = $derived(
+    project ? new Map(functionInstances(project.plan).map((f) => [f.key, f])) : new Map(),
+  );
+  /** Erste Gruppenadresse (z. B. Schalten) je Funktionsinstanz */
+  const firstGa = $derived.by(() => {
+    const m = new Map<string, string>();
+    for (const a of result?.addresses ?? []) {
+      if (a.kind !== 'object' || !a.positionId) continue;
+      // Adress-Instanzen zählen ab 1, Funktionsinstanzen ab 0
+      const k = instanceKey(a.positionId, a.instance - 1);
+      if (!m.has(k)) m.set(k, a.text);
+    }
+    return m;
+  });
+  const cabinets = $derived.by(() => {
+    const groups = new Map<string, Device[]>();
+    for (const d of project?.plan.devices ?? []) {
+      const k = d.cabinet.trim();
+      groups.set(k, [...(groups.get(k) ?? []), d]);
+    }
+    return [...groups.entries()];
+  });
+  const bom = $derived(project ? billOfMaterials(project.plan) : []);
+  function channelRows(d: Device) {
+    return d.channels.map((c, i) => {
+      const k = c ? instanceKey(c.positionId, c.instance) : '';
+      const f = k ? instances.get(k) : undefined;
+      return {
+        label: channelLabel(i, d.channels.length),
+        text: f?.label ?? '',
+        room: f ? [f.floor, f.room].filter(Boolean).join(' · ') : '',
+        ga: k ? (firstGa.get(k) ?? '') : '',
+        free: !f,
+      };
+    });
+  }
+  const typeLabel = (d: Device) => t(`devices.type_${d.type}`);
 
   const roomTitle = (floor: string, room: string) =>
     !floor && !room ? t('print.central') : [floor, room || t('print.floorGeneral')].join(' · ');
@@ -125,32 +177,52 @@
         ><input type="radio" bind:group={layout} value="addresses" />
         <span>{t('print.layoutAddresses')}</span></label
       >
+      <label class="check" class:disabled={!hasDevices}
+        ><input type="radio" bind:group={layout} value="cabinet" disabled={!hasDevices} />
+        <span>{t('print.layoutCabinet')}</span></label
+      >
+      <label class="check" class:disabled={!hasDevices}
+        ><input type="radio" bind:group={layout} value="labels" disabled={!hasDevices} />
+        <span>{t('print.layoutLabels')}</span></label
+      >
+      {#if project && !hasDevices}<span class="muted small">{t('print.noDevices')}</span>{/if}
     </fieldset>
-    <fieldset>
-      <legend>{t('print.columns')}</legend>
-      <label class="check"
-        ><input type="checkbox" bind:checked={showFunction} disabled={layout === 'addresses'} />
-        <span>{t('print.colFunction')}</span></label
-      >
-      <label class="check"
-        ><input type="checkbox" bind:checked={showDpt} /> <span>{t('print.colDpt')}</span></label
-      >
-      <label class="check"
-        ><input type="checkbox" bind:checked={showDescription} />
-        <span>{t('print.colDescription')}</span></label
-      >
-    </fieldset>
-    <fieldset>
-      <legend>{t('print.content')}</legend>
-      <label class="check"
-        ><input type="checkbox" bind:checked={reserves} />
-        <span>{t('print.reserves')}</span></label
-      >
-      <label class="check"
-        ><input type="checkbox" bind:checked={showNotes} />
-        <span>{t('print.notes')}</span></label
-      >
-    </fieldset>
+    {#if layout === 'labels'}
+      <fieldset>
+        <legend>{t('print.labelOptions')}</legend>
+        <label
+          >{t('print.labelWidth')}
+          <input type="number" min="9" max="60" step="0.5" bind:value={labelWidth} /></label
+        >
+        <span class="muted small">{t('print.labelHint')}</span>
+      </fieldset>
+    {:else if layout === 'rooms' || layout === 'addresses'}
+      <fieldset>
+        <legend>{t('print.columns')}</legend>
+        <label class="check"
+          ><input type="checkbox" bind:checked={showFunction} disabled={layout === 'addresses'} />
+          <span>{t('print.colFunction')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={showDpt} /> <span>{t('print.colDpt')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={showDescription} />
+          <span>{t('print.colDescription')}</span></label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>{t('print.content')}</legend>
+        <label class="check"
+          ><input type="checkbox" bind:checked={reserves} />
+          <span>{t('print.reserves')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={showNotes} />
+          <span>{t('print.notes')}</span></label
+        >
+      </fieldset>
+    {/if}
     <div class="go">
       <button
         class="btn btn-primary"
@@ -166,7 +238,11 @@
 {#if project && result}
   <article class="doc">
     <header class="dhead">
-      <h1>{t('print.docTitle')} – {project.name}</h1>
+      <h1>
+        {layout === 'cabinet' || layout === 'labels'
+          ? t('print.docTitleCabinet')
+          : t('print.docTitle')} – {project.name}
+      </h1>
       <dl>
         {#if project.customer}<dt>{t('projects.customer')}</dt>
           <dd>{project.customer}</dd>{/if}
@@ -190,7 +266,92 @@
       {#if showNotes && project.notes}<p class="notes">{project.notes}</p>{/if}
     </header>
 
-    {#if addresses.length === 0}
+    {#if layout === 'cabinet'}
+      {#each cabinets as [cab, list] (cab)}
+        <section class="group">
+          <h2>{cab || t('devices.noCabinet')}</h2>
+          {#each list as d (d.id)}
+            <section class="device">
+              <h3>
+                {d.name}
+                <small
+                  >· {typeLabel(d)}{d.article ? ` · ${d.article}` : ''}{d.physicalAddress
+                    ? ` · ${d.physicalAddress}`
+                    : ''}</small
+                >
+              </h3>
+              <table class="ptable">
+                <thead>
+                  <tr>
+                    <th class="c-ch">{t('print.colChannel')}</th>
+                    <th>{t('print.colFunction')}</th>
+                    <th>{t('print.colRoom')}</th>
+                    <th class="c-ga">{t('print.colAddress')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each channelRows(d) as r (r.label)}
+                    <tr class:reserve={r.free}>
+                      <td class="c-ch mono">{r.label}</td>
+                      <td>{r.free ? t('print.channelFree') : r.text}</td>
+                      <td>{r.room}</td>
+                      <td class="c-ga mono">{r.ga}</td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </section>
+          {/each}
+        </section>
+      {/each}
+      {#if bom.length}
+        <section class="group">
+          <h2>{t('devices.bom')}</h2>
+          <table class="ptable">
+            <thead>
+              <tr>
+                <th>{t('devices.count')}</th>
+                <th>{t('devices.type')}</th>
+                <th>{t('devices.article')}</th>
+                <th>{t('devices.channels')}</th>
+                <th>{t('print.colDevices')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each bom as b (`${b.type}|${b.article}|${b.channels}`)}
+                <tr>
+                  <td>{b.count}×</td>
+                  <td>{t(`devices.type_${b.type}`)}</td>
+                  <td>{b.article || '–'}</td>
+                  <td>{b.channels}</td>
+                  <td>{b.names.join(', ')}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </section>
+      {/if}
+    {:else if layout === 'labels'}
+      <p class="muted small no-print">{t('print.labelScreenHint')}</p>
+      {#each project.plan.devices as d (d.id)}
+        <div class="strip-wrap">
+          <div class="strip-title">
+            <strong>{d.name}</strong>
+            {d.cabinet ? `· ${d.cabinet}` : ''}
+            {d.physicalAddress ? `· ${d.physicalAddress}` : ''}
+          </div>
+          <div class="strip" style="--w: {labelWidth}mm">
+            {#each channelRows(d) as r (r.label)}
+              <div class="cell" class:free={r.free}>
+                <span class="cl">{r.label}</span>
+                <span class="ct">{r.free ? t('print.labelReserve') : r.text}</span>
+                {#if r.ga}<span class="cg">{r.ga}</span>{/if}
+              </div>
+            {/each}
+          </div>
+        </div>
+      {/each}
+    {:else if addresses.length === 0}
       <p class="muted">{t('print.empty')}</p>
     {:else if layout === 'rooms'}
       {#each byRoom as g (`${g.floor}|${g.room}`)}
@@ -366,5 +527,68 @@
     .dhead h1 {
       font-size: 15pt;
     }
+  }
+  .check.disabled {
+    opacity: 0.55;
+  }
+  .opts input[type='number'] {
+    max-width: 7rem;
+  }
+  .c-ch {
+    width: 3.5rem;
+    text-align: center !important;
+    font-weight: 700;
+  }
+  .device {
+    break-inside: avoid;
+  }
+  h3 small {
+    font-weight: 400;
+  }
+  .strip-wrap {
+    margin: 0 0 6mm;
+    break-inside: avoid;
+  }
+  .strip-title {
+    font-size: 8pt;
+    margin-bottom: 1mm;
+  }
+  .strip {
+    display: flex;
+    flex-wrap: wrap;
+    border-left: 0.3mm solid #000;
+    width: max-content;
+    max-width: 100%;
+  }
+  .cell {
+    width: var(--w);
+    height: 12mm;
+    box-sizing: border-box;
+    border: 0.3mm solid #000;
+    border-left: 0;
+    padding: 0.6mm 0.8mm;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 6.5pt;
+    line-height: 1.15;
+    color: #000;
+  }
+  .cell .cl {
+    font-weight: 700;
+    font-size: 8pt;
+  }
+  .cell .ct {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    flex: 1;
+  }
+  .cell .cg {
+    font-family: var(--font-mono);
+    font-size: 6pt;
+  }
+  .cell.free .ct {
+    color: #777;
+    font-style: italic;
   }
 </style>
