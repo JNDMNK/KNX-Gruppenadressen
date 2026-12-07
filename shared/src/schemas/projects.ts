@@ -206,6 +206,36 @@ export const restoreVersionSchema = z.object({
   revision: z.number().int().min(0),
 });
 
+// ---------- Kunden-Links ----------
+
+export const MAX_SHARES_PER_PROJECT = 20;
+export const MAX_COMMENTS_PER_SHARE = 500;
+
+export const createShareSchema = z.object({
+  label: text(80).default(''),
+  /** Fester Stand (Version) statt des aktuellen Planungsstands */
+  versionId: z.string().uuid().nullable().default(null),
+  allowComments: z.boolean().default(true),
+  /** Gültigkeit in Tagen, null = unbegrenzt */
+  expiresInDays: z.number().int().min(1).max(365).nullable().default(null),
+});
+
+export const updateShareSchema = z.object({
+  label: text(80).optional(),
+  allowComments: z.boolean().optional(),
+});
+
+export const shareCommentSchema = z.object({
+  authorName: z.string().trim().min(1).max(80),
+  /** Raum, zu dem der Kommentar gehört (null = allgemein) */
+  roomId: z.string().max(64).nullable().default(null),
+  text: z.string().trim().min(1).max(2000),
+});
+
+export const resolveCommentSchema = z.object({
+  resolved: z.boolean(),
+});
+
 export const presenceSchema = z.object({
   /** Zufällige ID des Browser-Tabs */
   tabId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),

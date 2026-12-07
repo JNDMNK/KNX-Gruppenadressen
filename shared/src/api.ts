@@ -370,3 +370,56 @@ export interface AdminDashboard {
   appSecretFromEnv: boolean;
   recent: AuditEntryView[];
 }
+
+/** Kunden-Link (nur für Bearbeiter des Projekts sichtbar) */
+export interface ProjectShareView {
+  id: string;
+  token: string;
+  label: string;
+  versionId: string | null;
+  versionName: string | null;
+  allowComments: boolean;
+  createdAt: number;
+  createdByName: string | null;
+  expiresAt: number | null;
+  lastViewedAt: number | null;
+  viewCount: number;
+  commentCount: number;
+  openComments: number;
+}
+
+export interface ShareCommentView {
+  id: string;
+  shareId: string;
+  shareLabel: string;
+  roomId: string | null;
+  roomName: string;
+  authorName: string;
+  text: string;
+  createdAt: number;
+  resolvedAt: number | null;
+  resolvedByName: string | null;
+}
+
+/** Öffentliche Kommentaransicht (ohne interne Angaben) */
+export interface PublicShareComment {
+  id: string;
+  roomId: string | null;
+  roomName: string;
+  authorName: string;
+  text: string;
+  createdAt: number;
+  resolved: boolean;
+}
+
+/** Ansicht über einen Kunden-Link (ohne Anmeldung) */
+export interface PublicShareView {
+  projectName: string;
+  customer: string;
+  label: string;
+  versionName: string | null;
+  updatedAt: number;
+  plan: Plan;
+  allowComments: boolean;
+  comments: PublicShareComment[];
+}

@@ -277,6 +277,64 @@ export const projectVersions = sqliteTable(
   (t) => [index('project_versions_project_idx').on(t.projectId, t.createdAt)],
 );
 
+/**
+ * Kunden-Link: Lesezugriff auf ein Projekt (aktueller Stand oder feste Version) ohne Konto.
+ * Das Token wird im Klartext gespeichert, damit Bearbeiter den Link jederzeit erneut kopieren
+ * können; es gewährt nur Lesezugriff auf Daten, die ohnehin in derselben Datenbank liegen.
+ */
+export const projectShares = sqliteTable(
+  'project_shares',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    token: text('token').notNull(),
+    label: text('label').notNull().default(''),
+    versionId: text('version_id').references(() => projectVersions.id, { onDelete: 'cascade' }),
+    allowComments: integer('allow_comments', { mode: 'boolean' }).notNull().default(true),
+    createdByUserId: text('created_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: integer('created_at').notNull().default(now),
+    expiresAt: integer('expires_at'),
+    lastViewedAt: integer('last_viewed_at'),
+    viewCount: integer('view_count').notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex('project_shares_token_idx').on(t.token),
+    index('project_shares_project_idx').on(t.projectId),
+  ],
+);
+
+/** Kommentare von Kunden über einen Kunden-Link */
+export const shareComments = sqliteTable(
+  'share_comments',
+  {
+    id: text('id').primaryKey(),
+    shareId: text('share_id')
+      .notNull()
+      .references(() => projectShares.id, { onDelete: 'cascade' }),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    roomId: text('room_id'),
+    /** Raumname zum Zeitpunkt des Kommentars (Raum kann später umbenannt/gelöscht werden) */
+    roomName: text('room_name').notNull().default(''),
+    authorName: text('author_name').notNull(),
+    text: text('text').notNull(),
+    createdAt: integer('created_at').notNull().default(now),
+    resolvedAt: integer('resolved_at'),
+    resolvedByUserId: text('resolved_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+  },
+  (t) => [
+    index('share_comments_project_idx').on(t.projectId, t.createdAt),
+    index('share_comments_share_idx').on(t.shareId),
+  ],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -285,6 +343,8 @@ export const settings = sqliteTable('settings', {
 });
 
 export type User = typeof users.$inferSelect;
+export type ProjectShare = typeof projectShares.$inferSelect;
+export type ShareComment = typeof shareComments.$inferSelect;
 export type Company = typeof companies.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;

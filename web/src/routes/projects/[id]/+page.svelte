@@ -13,6 +13,7 @@
   import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
   import VersionsPanel from '$lib/planning/VersionsPanel.svelte';
+  import SharesPanel from '$lib/planning/SharesPanel.svelte';
   import DevicesPanel from '$lib/planning/DevicesPanel.svelte';
   import EtsExportDialog from '$lib/planning/EtsExportDialog.svelte';
   import EtsImportDialog from '$lib/planning/EtsImportDialog.svelte';
@@ -298,6 +299,7 @@
           <section class="card"><DevicesPanel {editor} /></section>
         {:else if leftTab === 'versions'}
           <section class="card"><VersionsPanel {editor} /></section>
+          <section class="card"><SharesPanel {editor} /></section>
         {:else}
           <section class="card"><ProjectPanel {editor} onguideline={loadFunctions} /></section>
         {/if}

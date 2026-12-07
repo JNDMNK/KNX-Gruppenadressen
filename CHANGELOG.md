@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.30] – 2026-12-07
+
+### Neu
+
+- **Kunden-Links:** Im Reiter „Versionen & Links“ lassen sich Links zum Ansehen ohne Konto erstellen.
+  - Ein Link zeigt entweder den aktuellen Planungsstand oder eine feste Version, z. B. „Angebot“.
+  - Gültigkeit unbegrenzt oder 7, 30 bzw. 90 Tage. Ein Link lässt sich jederzeit widerrufen, Kopieren geht mit einem Klick.
+  - Die Kundenansicht (`/s/…`) zeigt Raum für Raum die geplanten Funktionen, auf Wunsch mit Gruppenadressen. Sie ist für Handys optimiert und wird nicht von Suchmaschinen erfasst.
+  - Kunden können pro Raum oder allgemein Anmerkungen hinterlassen. Das lässt sich je Link abschalten.
+  - Im Projekt erscheinen die Anmerkungen mit Raum und Datum und lassen sich als erledigt markieren. Pro Link werden Aufrufe und offene Anmerkungen angezeigt.
+  - Interne Projektnotizen sind über den Link nicht sichtbar. Erstellen und Widerrufen stehen im Audit-Log.
+
 ## [0.0.29] – 2026-12-07
 
 ### Neu

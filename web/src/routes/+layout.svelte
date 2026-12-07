@@ -16,7 +16,7 @@
   let loadError = $state('');
 
   /** Seiten, die ohne Anmeldung erreichbar sind. */
-  const PUBLIC_ROUTES = ['/login', '/setup', '/forgot', '/invite/', '/reset/'];
+  const PUBLIC_ROUTES = ['/login', '/setup', '/forgot', '/invite/', '/reset/', '/s/'];
   /** Davon: Seiten, von denen angemeldete Nutzer auf die Startseite geleitet werden. */
   const GUEST_ONLY = ['/login', '/setup', '/forgot'];
   const isPublic = $derived(PUBLIC_ROUTES.some((p) => page.url.pathname.startsWith(p)));
@@ -42,7 +42,7 @@
     } else if (!session.user && !isPublic) {
       const next = path === '/' ? '' : `?next=${encodeURIComponent(path + page.url.search)}`;
       void goto(`/login${next}`, { replaceState: true });
-    } else if (session.user?.mfaSetupRequired && path !== '/profile') {
+    } else if (session.user?.mfaSetupRequired && path !== '/profile' && !isPublic) {
       // Firma verlangt 2FA: zuerst einrichten
       void goto('/profile', { replaceState: true });
     } else if (session.user && isGuestOnly) {
