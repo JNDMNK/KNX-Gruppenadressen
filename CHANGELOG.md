@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.16] – 2026-12-07
+
+### Behoben
+
+- Funktionsvorlage: Das Eingabefeld „Reserve am Blockende“ war riesig, weil es versehentlich eine bereits belegte CSS-Klasse nutzte. Es hat jetzt die normale Höhe der übrigen Felder.
+
 ## [0.0.15] – 2026-12-07
 
 ### Behoben

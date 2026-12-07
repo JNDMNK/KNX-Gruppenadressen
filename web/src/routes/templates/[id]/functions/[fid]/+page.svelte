@@ -439,7 +439,7 @@
           <h2>{t('fn.reserveAtEnd')}</h2>
           <label>
             {t('fn.reserveAtEndCount')}
-            <input type="number" min="0" max="100" bind:value={reserveAtEnd} class="short" />
+            <input type="number" min="0" max="100" bind:value={reserveAtEnd} class="num-input" />
             <span class="hint">{t('fn.reserveAtEndHint')}</span>
           </label>
           {#if endCount}
@@ -610,7 +610,7 @@
     font-weight: 400;
     margin-left: 0.4rem;
   }
-  .short {
+  .num-input {
     max-width: 10rem;
   }
   .spacer {
