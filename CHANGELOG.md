@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.8] – 2026-12-07
+
+CSV-Export und -Import für die ETS.
+
+### Neu
+
+- **ETS-Export** als CSV im Format 3/1 oder 1/1, wahlweise mit Semikolon, Komma oder Tabulator, UTF-8 mit BOM.
+  - Haupt- und Mittelgruppen als eigene Zeilen, DPT im ETS-Format, Reserven optional
+  - Warnung bei Konflikten, doppelten Adressen und Überlauf
+  - Anleitung für den Import in die ETS im Dialog
+  - API-Endpunkt `GET /api/projects/:id/export/ets.csv`
+- **CSV-Import** in ein Projekt:
+  - erkennt Format, Trennzeichen, Kopfzeile (englisch/deutsch) und Kodierung (UTF-8/Windows-1252)
+  - neue Adressen als eigene Adressen, Gruppennamen werden übernommen
+  - belegte Adressen behalten oder Name/DPT überschreiben
+  - Vorschau mit Zeilenhinweisen, rückgängig machbar
+
 ## [0.0.7] – 2026-12-06
 
 ### Geändert

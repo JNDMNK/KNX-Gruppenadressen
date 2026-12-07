@@ -11,6 +11,9 @@
   import { PlanEditor } from '$lib/planning/editor.svelte';
   import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
+  import EtsExportDialog from '$lib/planning/EtsExportDialog.svelte';
+  import EtsImportDialog from '$lib/planning/EtsImportDialog.svelte';
+  import type { CsvImportSummary } from '@ga-planer/shared';
 
   type Tab = 'rooms' | 'addresses' | 'building' | 'project';
 
@@ -19,6 +22,17 @@
   let fns = $state<ProjectFunctions>({ guideline: null, functions: [] });
   let error = $state('');
   let tab = $state<Tab>('rooms');
+  let csvDialog = $state<'export' | 'import' | null>(null);
+  let importMsg = $state('');
+
+  function imported(s: CsvImportSummary) {
+    importMsg = t('csv.importDone', {
+      added: s.added,
+      updated: s.updated,
+      skipped: s.skipped,
+    });
+    tab = 'addresses';
+  }
 
   async function loadFunctions() {
     try {
@@ -103,8 +117,27 @@
           >
         </div>
       </div>
-      {#if !editor.readOnly}
-        <div class="row tools">
+      <div class="row tools">
+        {#if !editor.readOnly}
+          <button
+            class="btn btn-sm"
+            type="button"
+            title={t('csv.importTitle')}
+            onclick={() => (csvDialog = 'import')}
+          >
+            <Icon name="upload" size={18} /><span class="lbl">{t('csv.importShort')}</span>
+          </button>
+        {/if}
+        <button
+          class="btn btn-sm"
+          type="button"
+          title={t('csv.exportTitle')}
+          disabled={editor.result.addresses.length === 0}
+          onclick={() => (csvDialog = 'export')}
+        >
+          <Icon name="download" size={18} /><span class="lbl">{t('csv.exportShort')}</span>
+        </button>
+        {#if !editor.readOnly}
           <span class="save {editor.saveState}" role="status" aria-live="polite">{stateLabel}</span>
           <button
             class="btn btn-sm"
@@ -126,9 +159,24 @@
           >
             <Icon name="redo" size={18} />
           </button>
-        </div>
-      {/if}
+        {/if}
+      </div>
     </div>
+
+    {#if importMsg}
+      <div class="alert alert-success row" role="status">
+        <span>{importMsg}</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" onclick={() => (importMsg = '')}
+          >{t('common.close')}</button
+        >
+      </div>
+    {/if}
+    {#if csvDialog === 'export'}
+      <EtsExportDialog {editor} onclose={() => (csvDialog = null)} />
+    {:else if csvDialog === 'import'}
+      <EtsImportDialog {editor} onclose={() => (csvDialog = null)} ondone={imported} />
+    {/if}
 
     {#if editor.saveState === 'conflict'}
       <div class="alert alert-error row" role="alert">
@@ -200,6 +248,19 @@
   }
   .tools {
     gap: 0.35rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .tools .btn {
+    gap: 0.35rem;
+  }
+  .spacer {
+    flex: 1;
+  }
+  @media (max-width: 600px) {
+    .tools .lbl {
+      display: none;
+    }
   }
   .save {
     font-size: 0.85rem;

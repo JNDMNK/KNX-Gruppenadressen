@@ -2,7 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  buildEtsCsv,
   buildingFromList,
+  CSV_DELIMITERS,
+  csvFileName,
+  ETS_CSV_FORMATS,
   copyProjectSchema,
   createProjectSchema,
   idSchema,
@@ -37,6 +41,13 @@ import {
 
 const idParams = z.object({ id: idSchema });
 const listQuery = z.object({ archived: z.enum(['0', '1']).default('0') });
+const exportQuery = z.object({
+  format: z.enum(ETS_CSV_FORMATS).default('3/1'),
+  delimiter: z
+    .enum(Object.keys(CSV_DELIMITERS) as [keyof typeof CSV_DELIMITERS])
+    .default('semicolon'),
+  reserves: z.enum(['0', '1']).default('0'),
+});
 
 export default async function projectRoutes(app: FastifyInstance) {
   const ctx: AppContext = app.ctx;
@@ -215,6 +226,25 @@ export default async function projectRoutes(app: FastifyInstance) {
       return { revision, addressCount: count, updatedAt };
     },
   );
+
+  /** Gruppenadressen als CSV für den Import in die ETS */
+  app.get('/api/projects/:id/export/ets.csv', async (req, reply) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const q = parse(exportQuery, req.query);
+    const { row } = loadProject(db, user, id);
+    const { csv, count } = buildEtsCsv(planSchema.parse(row.project.plan), {
+      format: q.format,
+      delimiter: q.delimiter,
+      reserves: q.reserves === '1',
+    });
+    log(user, 'project.exported_csv', id, req.ip, { format: q.format, count });
+    return reply
+      .header('Content-Type', 'text/csv; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${csvFileName(row.project.name)}"`)
+      .header('Cache-Control', 'no-store')
+      .send(csv);
+  });
 
   /** Funktionsvorlagen der Projekt-Richtlinie (Zugriff über das Projekt) */
   app.get('/api/projects/:id/functions', async (req): Promise<ProjectFunctions> => {

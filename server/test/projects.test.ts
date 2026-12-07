@@ -109,6 +109,37 @@ describe('Projekte', () => {
     expect(p.plan.rooms[2].floorId).toBe(p.plan.floors[1].id);
   });
 
+  it('exportiert die Gruppenadressen als ETS-CSV', async () => {
+    const g = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
+    const p = await createProject(a.member, { guidelineId: g.id, name: 'EFH Müller' });
+    await a.member.request('PUT', `/api/projects/${p.id}/plan`, {
+      revision: 0,
+      plan: samplePlan(p.plan),
+    });
+    const res = await a.member.get(`/api/projects/${p.id}/export/ets.csv`);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.headers['content-disposition']).toContain('ga-efh-mueller.csv');
+    const lines = res.body
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\r\n');
+    expect(lines[0]).toContain('"Main";"Middle";"Sub";"Address"');
+    expect(lines).toContain('"";"";"Licht Wohnen_S";"1/1/1";"";"";"Schalten";"DPST-1-1";"Auto"');
+    expect(res.body).not.toContain('Reserve');
+
+    const flat = await a.member.get(
+      `/api/projects/${p.id}/export/ets.csv?format=1/1&delimiter=comma&reserves=1`,
+    );
+    expect(flat.body).toContain('"Group name","Address"');
+    expect(flat.body).toContain('Reserve');
+    expect((await a.member.get(`/api/projects/${p.id}/export/ets.csv?format=x`)).statusCode).toBe(
+      400,
+    );
+    // Fremde sehen das Projekt nicht
+    expect((await b.member.get(`/api/projects/${p.id}/export/ets.csv`)).statusCode).toBe(404);
+  });
+
   it('validiert den Plan serverseitig', async () => {
     const p = await createProject(solo);
     const bad = await solo.request('PUT', `/api/projects/${p.id}/plan`, {

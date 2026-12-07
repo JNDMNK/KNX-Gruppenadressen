@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.7:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator und automatischer Adressvergabe. CSV-Import/-Export, 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.8:** Setup-Assistent, Login, Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit JSON-Export/-Import sowie Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS. 2FA/Passkeys und Admin-Dashboard folgen in den nächsten Versionen (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -119,6 +119,21 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Nachbearbeitung:** Adressen umbenennen, verschieben, löschen, DPT ändern, freie Adressen hinzufügen. Manuelle Änderungen hängen an der jeweiligen Adresse und bleiben bei jeder Neuberechnung erhalten. Mit **Adressen fixieren** werden alle aktuellen Adressen festgeschrieben, z. B. nach dem Import in die ETS.
 - **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.
 - Jede Funktion im Raum enthält eine Kopie ihrer Funktionsvorlage. Spätere Änderungen an der Richtlinie wirken erst nach **Vorlage aktualisieren** (unter Bearbeiten).
+
+## Austausch mit der ETS (CSV)
+
+- **ETS-Export** (im Projekt oben rechts): erzeugt eine CSV-Datei für „Gruppenadressen → Importieren“ in der ETS 5/6.
+  - Format **3/1** (Haupt-, Mittel- und Untergruppe in eigenen Spalten, empfohlen) oder **1/1** (ein Name je Zeile)
+  - Trennzeichen Semikolon, Komma oder Tabulator; Kodierung UTF-8 mit BOM
+  - Spalten: Name, Adresse, Beschreibung (Objektbeschreibung der Vorlage), Datenpunkttyp (`DPST-1-1`), Security `Auto`
+  - Reserven nur auf Wunsch; gelöschte Adressen werden nicht exportiert. Konflikte, doppelte Adressen und Adressen außerhalb des KNX-Bereichs werden vorher angezeigt.
+  - Die zuletzt gewählten Einstellungen merkt sich der Browser.
+- **Import:** liest einen Gruppenadressen-Export der ETS (3/1 oder 1/1, mit oder ohne Kopfzeile, englische oder deutsche Spaltennamen, UTF-8 oder Windows-1252) oder eine mit dem GA-Planer exportierte Datei.
+  - Neue Adressen werden als eigene Adressen angelegt, Gruppennamen übernommen, wenn das Projekt noch keinen eigenen hat.
+  - Bereits belegte Adressen: behalten oder Name und DPT aus der Datei übernehmen
+  - Vorschau mit Hinweisen zu fehlerhaften Zeilen; der Import lässt sich rückgängig machen.
+  - Das Adressschema (3- oder 2-stufig) wird nur in leeren Projekten umgestellt.
+- **API:** `GET /api/projects/:id/export/ets.csv?format=3/1&delimiter=semicolon&reserves=0`
 
 ---
 
