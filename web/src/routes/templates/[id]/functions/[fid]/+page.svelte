@@ -87,7 +87,7 @@
           }),
     ),
   );
-  const objectCount = $derived(objects.filter((o) => o.kind === 'object').length);
+  const objectCount = $derived(objects.filter((o) => o.kind !== 'reserve').length);
   const reserveCount = $derived(objects.length - objectCount);
 
   const newObject = (kind: TemplateObjectKind = 'object'): EditObject => ({
@@ -372,11 +372,11 @@
                     type="button"
                     aria-label={t('fn.removeObject')}
                     title={t('fn.removeObject')}
-                    disabled={o.kind === 'object' && objectCount <= 1}
+                    disabled={o.kind !== 'reserve' && objectCount <= 1}
                     onclick={() => (objects = objects.filter((x) => x.key !== o.key))}>✕</button
                   >
                 </div>
-                {#if o.kind === 'object'}
+                {#if o.kind !== 'reserve'}
                   <div class="obj-grid">
                     <label>
                       {t('fn.suffix')}

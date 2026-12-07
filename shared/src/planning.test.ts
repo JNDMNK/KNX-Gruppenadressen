@@ -430,3 +430,18 @@ describe('Reserve-Zeilen in der Objektliste', () => {
     expect(templateDiffers(legacy, t)).toBe(true);
   });
 });
+
+describe('Vorlagen aus älteren Versionen', () => {
+  it('ergänzt fehlendes kind bei Objekten (vor 0.0.14)', async () => {
+    const { normalizeReserves } = await import('./schemas/templates.js');
+    const base = fn('Licht schalten');
+    const old = {
+      ...base,
+      reservePerInstance: 0,
+      objects: base.objects.map(({ kind: _k, ...o }) => o),
+    } as unknown as typeof base;
+    const n = normalizeReserves(old);
+    expect(n.objects.map((o) => o.kind)).toEqual(['object', 'object']);
+    expect(n.objects[0]).toMatchObject({ suffix: '_S', description: 'Schalten' });
+  });
+});

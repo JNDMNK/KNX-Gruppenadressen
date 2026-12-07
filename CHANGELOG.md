@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.15] – 2026-12-07
+
+### Behoben
+
+- Funktionsvorlagen, die vor 0.0.14 angelegt wurden, zeigten ihre Objekte ohne Eingabefelder und ließen sich nicht bearbeiten. Objekte aus älteren Versionen werden beim Lesen jetzt als normale Objekte erkannt; der Editor ist zusätzlich gegen fehlende Angaben abgesichert.
+
 ## [0.0.14] – 2026-12-07
 
 ### Geändert

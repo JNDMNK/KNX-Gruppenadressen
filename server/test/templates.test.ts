@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { exampleGuideline } from '@ga-planer/shared';
+import { functionTemplates } from '../src/db/schema.js';
 import {
   acceptInvite,
   createCompanyFixture,
@@ -193,6 +195,32 @@ describe('Richtlinien und Funktionsvorlagen', () => {
       const res = await solo.post(`/api/templates/guidelines/${g.id}/functions`, body);
       expect(res.statusCode, JSON.stringify(body)).toBe(400);
     }
+  });
+
+  it('liest Vorlagen aus älteren Versionen (Objekte ohne kind, Reserve je Instanz)', async () => {
+    const g = (await solo.post('/api/templates/guidelines', { name: 'Alt' })).json();
+    const f = (await solo.post(`/api/templates/guidelines/${g.id}/functions`, FN)).json();
+    // Zustand wie vor 0.0.14 direkt in die Datenbank schreiben
+    t.ctx.db
+      .update(functionTemplates)
+      .set({
+        objects: [
+          { suffix: '_S', description: 'Schalten', dpt: 'DPST-1-1', flags: null, note: '' },
+        ] as never,
+        reservePerInstance: 1,
+        reserveNames: [],
+      })
+      .where(eq(functionTemplates.id, f.id))
+      .run();
+    const read = (await solo.get(`/api/templates/functions/${f.id}`)).json();
+    expect(read.objects).toEqual([
+      expect.objectContaining({ kind: 'object', suffix: '_S', description: 'Schalten' }),
+      expect.objectContaining({ kind: 'reserve', description: '' }),
+    ]);
+    // unverändert zurückspeichern funktioniert
+    const { id: _i, guidelineId: _g, sortOrder: _s, updatedAt: _u, ...data } = read;
+    const saved = await solo.request('PUT', `/api/templates/functions/${f.id}`, data);
+    expect(saved.statusCode, saved.body).toBe(200);
   });
 
   it('legt die Beispielrichtlinie an (Seed)', async () => {

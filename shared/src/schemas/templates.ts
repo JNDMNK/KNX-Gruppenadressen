@@ -185,12 +185,16 @@ export function reservesPerInstance(
 }
 
 /**
- * Wandelt Reserven im Altformat (`reservePerInstance` + `reserveNames`) in Reserve-Zeilen am Ende
- * der Objektliste um. Die erzeugten Adressen und ihre Schlüssel bleiben dabei gleich.
+ * Bringt eine Funktionsvorlage aus älteren Versionen ins aktuelle Format:
+ * - Objekte ohne `kind` (vor 0.0.14) sind normale Objekte
+ * - Reserven im Altformat (`reservePerInstance` + `reserveNames`) werden zu Reserve-Zeilen am Ende
+ *   der Objektliste. Die erzeugten Adressen und ihre Schlüssel bleiben dabei gleich.
  */
 export function normalizeReserves<T extends FunctionTemplateData>(f: T): T {
+  const objects = f.objects.map((o) =>
+    o.kind ? o : { ...o, kind: 'object' as const },
+  ) as TemplateObject[];
   const n = f.reservePerInstance ?? 0;
-  if (!n && !(f.reserveNames ?? []).length) return f;
   const rows: TemplateObject[] = Array.from({ length: n }, (_, i) => ({
     kind: 'reserve',
     suffix: '',
@@ -199,5 +203,5 @@ export function normalizeReserves<T extends FunctionTemplateData>(f: T): T {
     flags: null,
     note: '',
   }));
-  return { ...f, objects: [...f.objects, ...rows], reservePerInstance: 0, reserveNames: [] };
+  return { ...f, objects: [...objects, ...rows], reservePerInstance: 0, reserveNames: [] };
 }
