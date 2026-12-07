@@ -8,7 +8,9 @@
   } from '@ga-planer/shared';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { t } from '$lib/i18n';
+  import { SvelteSet } from 'svelte/reactivity';
   import AddressDialog from './AddressDialog.svelte';
+  import BulkBar from './BulkBar.svelte';
   import type { PlanEditor } from './editor.svelte';
 
   let { editor }: { editor: PlanEditor } = $props();
@@ -29,6 +31,21 @@
   /** Auswahl aus der Plausibilitätsprüfung („Anzeigen“) */
   let focus = $state<{ label: string; keys: Set<string> } | null>(null);
   let showChecks = $state(false);
+  /** Mehrfachauswahl für die Massenbearbeitung */
+  let selecting = $state(false);
+  const selected = new SvelteSet<string>();
+
+  function toggleSelecting() {
+    selecting = !selecting;
+    selected.clear();
+  }
+  function toggleSelect(key: string) {
+    if (selected.has(key)) selected.delete(key);
+    else selected.add(key);
+  }
+  function selectAll() {
+    for (const a of rows) selected.add(a.key);
+  }
   let collapsed = $state<Record<string, boolean>>({});
 
   const r = $derived(editor.result);
@@ -156,22 +173,35 @@
 
 {#snippet addrRow(a: PlannedAddress)}
   <li>
-    <button
-      type="button"
-      class="arow"
-      class:reserve={a.kind === 'reserve'}
-      class:bad={conflictKeys.has(a.key)}
-      disabled={ro}
-      onclick={() => open(a)}
-    >
-      <span class="mono addr">{a.text}</span>
-      <span class="aname">
-        {a.name}
-        {#if modified(a)}<span class="mod" title={t('plan.modified')}>✎</span>{/if}
-        {#if a.kind === 'free'}<span class="badge">{t('plan.free')}</span>{/if}
-      </span>
-      <span class="mono adpt" title={dptLabel(a.dpt)}>{a.dpt ? dptLabel(a.dpt) : ''}</span>
-    </button>
+    {#if selecting}
+      <label
+        class="arow sel"
+        class:reserve={a.kind === 'reserve'}
+        class:picked={selected.has(a.key)}
+      >
+        <input type="checkbox" checked={selected.has(a.key)} onchange={() => toggleSelect(a.key)} />
+        <span class="mono addr">{a.text}</span>
+        <span class="aname">{a.name}</span>
+        <span class="mono adpt" title={dptLabel(a.dpt)}>{a.dpt ? dptLabel(a.dpt) : ''}</span>
+      </label>
+    {:else}
+      <button
+        type="button"
+        class="arow"
+        class:reserve={a.kind === 'reserve'}
+        class:bad={conflictKeys.has(a.key)}
+        disabled={ro}
+        onclick={() => open(a)}
+      >
+        <span class="mono addr">{a.text}</span>
+        <span class="aname">
+          {a.name}
+          {#if modified(a)}<span class="mod" title={t('plan.modified')}>✎</span>{/if}
+          {#if a.kind === 'free'}<span class="badge">{t('plan.free')}</span>{/if}
+        </span>
+        <span class="mono adpt" title={dptLabel(a.dpt)}>{a.dpt ? dptLabel(a.dpt) : ''}</span>
+      </button>
+    {/if}
   </li>
 {/snippet}
 
@@ -208,6 +238,15 @@
         ? t('plan.filtersActive', { count: activeFilters })
         : t('plan.filters')}</button
     >
+    {#if !ro}
+      <button
+        class="btn btn-sm"
+        class:btn-primary={selecting}
+        type="button"
+        aria-pressed={selecting}
+        onclick={toggleSelecting}>{selecting ? t('bulk.done_select') : t('bulk.select')}</button
+      >
+    {/if}
     <label class="check"
       ><input type="checkbox" bind:checked={showReserves} /> {t('plan.showReserves')}</label
     >
@@ -358,6 +397,15 @@
     </div>
   {/if}
 
+  {#if selecting}
+    <BulkBar
+      {editor}
+      keys={[...selected]}
+      onselectall={selectAll}
+      onclear={() => selected.clear()}
+    />
+  {/if}
+
   {#if r.addresses.length === 0}
     <p class="empty">{t('plan.noAddresses')}</p>
   {:else if view === 'table'}
@@ -368,6 +416,8 @@
         <table class="data atable">
           <thead>
             <tr>
+              {#if selecting}<th class="selcol"><span class="sr-only">{t('bulk.select')}</span></th
+                >{/if}
               <th>{t('plan.address')}</th>
               <th>{t('plan.name')}</th>
               <th>{t('plan.dpt')}</th>
@@ -381,12 +431,24 @@
                 class:reserve={a.kind === 'reserve'}
                 class:bad={conflictKeys.has(a.key)}
                 class:clickable={!ro}
+                class:picked={selecting && selected.has(a.key)}
                 tabindex={ro ? undefined : 0}
-                onclick={() => open(a)}
+                onclick={() => (selecting ? toggleSelect(a.key) : open(a))}
                 onkeydown={(e) => {
-                  if (e.key === 'Enter') open(a);
+                  if (e.key === 'Enter') selecting ? toggleSelect(a.key) : open(a);
                 }}
               >
+                {#if selecting}
+                  <td class="selcol"
+                    ><input
+                      type="checkbox"
+                      checked={selected.has(a.key)}
+                      aria-label={a.text}
+                      onclick={(e) => e.stopPropagation()}
+                      onchange={() => toggleSelect(a.key)}
+                    /></td
+                  >
+                {/if}
                 <td class="mono" data-label={t('plan.address')}>{a.text}</td>
                 <td data-label={t('plan.name')}>
                   <span
@@ -730,5 +792,24 @@
   .focus span {
     flex: 1;
     min-width: 0;
+  }
+  .arow.sel {
+    grid-template-columns: 1.4rem 5.2rem 1fr minmax(0, 13rem);
+    font-weight: 400;
+    font-size: inherit;
+    flex-direction: initial;
+  }
+  .picked {
+    background: color-mix(in srgb, var(--accent) 12%, transparent) !important;
+  }
+  .selcol {
+    width: 2rem;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
   }
 </style>

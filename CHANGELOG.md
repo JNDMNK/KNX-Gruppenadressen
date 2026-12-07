@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.26] – 2026-12-07
+
+### Neu
+
+- **Massenbearbeitung in der Adressliste:** Über „Auswählen“ lassen sich mehrere Adressen markieren, einzeln oder mit „Alle angezeigten“ (zusammen mit Suche und Filtern). Danach gibt es diese Aktionen:
+  - **DPT setzen** für alle markierten Adressen
+  - **Suchen & Ersetzen** in den Namen, z. B. „Wohnen“ → „Wohnzimmer“, mit Vorschau und wahlweise mit Groß-/Kleinschreibung
+  - **Neu nummerieren:** fortlaufend ab einer Startadresse; belegte Adressen werden übersprungen
+  - **Änderungen zurücksetzen:** manuelle Namen, Adressen und DPTs zurück auf die erzeugten Werte
+  - **Löschen**
+
+  Alles lässt sich mit „Rückgängig“ zurücknehmen.
+
 ## [0.0.25] – 2026-12-07
 
 ### Behoben

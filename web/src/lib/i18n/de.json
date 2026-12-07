@@ -1008,5 +1008,31 @@
     "changed": "{name} hat das Projekt um {time} geändert.",
     "changedUnknown": "Das Projekt wurde um {time} an anderer Stelle geändert.",
     "reload": "Neu laden"
+  },
+  "bulk": {
+    "title": "Massenbearbeitung",
+    "select": "Auswählen",
+    "done_select": "Auswahl beenden",
+    "selected": "{count} ausgewählt",
+    "selectAll": "Alle angezeigten",
+    "clear": "Auswahl aufheben",
+    "dpt": "DPT setzen",
+    "dptLabel": "Datenpunkttyp für alle ausgewählten Adressen",
+    "dptHint": "Leer lassen, um den DPT zu entfernen.",
+    "replace": "Suchen & Ersetzen",
+    "search": "Suchen nach",
+    "replaceWith": "Ersetzen durch",
+    "caseSensitive": "Groß-/Kleinschreibung beachten",
+    "matches": "{count} Name(n) werden geändert.",
+    "renumber": "Neu nummerieren",
+    "start": "Fortlaufend ab Adresse",
+    "renumberHint": "Die ausgewählten Adressen erhalten in ihrer bisherigen Reihenfolge fortlaufende Adressen ab dieser Adresse. Belegte Adressen werden übersprungen.",
+    "reset": "Änderungen zurücksetzen",
+    "apply": "Anwenden",
+    "done": "{count} Adresse(n) geändert. Mit „Rückgängig“ lässt sich das zurücknehmen.",
+    "deleteTitle": "Adressen löschen?",
+    "deleteMessage": "{count} Adresse(n) werden gelöscht. Erzeugte Adressen lassen sich unter „Gelöschte Adressen“ wiederherstellen.",
+    "error_overflow": "Die Adressen passen ab dieser Startadresse nicht mehr in die Gruppe.",
+    "error_empty_name": "Nach dem Ersetzen wäre der Name leer."
   }
 }
