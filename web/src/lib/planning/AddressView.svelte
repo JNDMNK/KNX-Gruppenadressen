@@ -10,6 +10,15 @@
   let view = $state<'tree' | 'table'>('tree');
   let query = $state('');
   let showReserves = $state(true);
+  let showFilters = $state(false);
+  let fMain = $state('');
+  let fFloor = $state('');
+  let fRoom = $state('');
+  let fFunction = $state('');
+  let onlyConflicts = $state(false);
+  let onlyModified = $state(false);
+  let onlyNoDpt = $state(false);
+  let onlyFree = $state(false);
   let editing = $state<PlannedAddress | null | undefined>(undefined);
   let collapsed = $state<Record<string, boolean>>({});
 
@@ -18,13 +27,50 @@
   const conflictKeys = $derived(new Set(r.conflicts.flatMap((c) => c.keys)));
   const deleted = $derived(r.all.filter((a) => a.deleted));
 
+  // Auswahllisten für die Filter aus den vorhandenen Adressen
+  const mains = $derived(
+    r.tree.map((n) => ({ value: String(n.main), label: `${n.main} ${n.name}` })),
+  );
+  const floors = $derived([...new Set(r.addresses.map((a) => a.floor).filter(Boolean))]);
+  const rooms = $derived([
+    ...new Set(
+      r.addresses
+        .filter((a) => !fFloor || a.floor === fFloor)
+        .map((a) => a.room)
+        .filter(Boolean),
+    ),
+  ]);
+  const functions = $derived(
+    [...new Set(r.addresses.map((a) => a.functionName).filter(Boolean))].sort((x, y) =>
+      x.localeCompare(y, 'de'),
+    ),
+  );
+  const activeFilters = $derived(
+    [fMain, fFloor, fRoom, fFunction].filter(Boolean).length +
+      [onlyConflicts, onlyModified, onlyNoDpt, onlyFree].filter(Boolean).length,
+  );
+
+  function resetFilters() {
+    fMain = fFloor = fRoom = fFunction = '';
+    onlyConflicts = onlyModified = onlyNoDpt = onlyFree = false;
+  }
+
   function match(a: PlannedAddress): boolean {
     if (!showReserves && a.kind === 'reserve') return false;
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return `${a.text} ${a.name} ${a.dpt} ${dptLabel(a.dpt)} ${a.room} ${a.floor} ${a.functionName}`
-      .toLowerCase()
-      .includes(q);
+    if (fMain && String(a.address.main) !== fMain) return false;
+    if (fFloor && a.floor !== fFloor) return false;
+    if (fRoom && (fRoom === '-' ? a.room !== '' : a.room !== fRoom)) return false;
+    if (fFunction && a.functionName !== fFunction) return false;
+    if (onlyConflicts && !conflictKeys.has(a.key)) return false;
+    if (onlyModified && !modified(a)) return false;
+    if (onlyNoDpt && (a.dpt || a.kind === 'reserve')) return false;
+    if (onlyFree && a.kind !== 'free') return false;
+    // Mehrere Suchbegriffe: alle müssen vorkommen
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length) return true;
+    const hay =
+      `${a.text} ${a.name} ${a.dpt} ${dptLabel(a.dpt)} ${a.room} ${a.floor} ${a.functionName} ${a.description}`.toLowerCase();
+    return terms.every((q) => hay.includes(q));
   }
 
   const rows = $derived(r.addresses.filter(match));
@@ -128,15 +174,84 @@
       placeholder={t('plan.search')}
       aria-label={t('plan.search')}
     />
+    <button
+      class="btn btn-sm"
+      class:btn-primary={activeFilters > 0}
+      type="button"
+      aria-expanded={showFilters}
+      onclick={() => (showFilters = !showFilters)}
+      >{activeFilters
+        ? t('plan.filtersActive', { count: activeFilters })
+        : t('plan.filters')}</button
+    >
     <label class="check"
       ><input type="checkbox" bind:checked={showReserves} /> {t('plan.showReserves')}</label
     >
   </div>
 
+  {#if showFilters}
+    <div class="filters">
+      <label>
+        {t('plan.filterMain')}
+        <select bind:value={fMain}>
+          <option value="">{t('plan.filterAll')}</option>
+          {#each mains as m (m.value)}<option value={m.value}>{m.label}</option>{/each}
+        </select>
+      </label>
+      <label>
+        {t('plan.filterFloor')}
+        <select bind:value={fFloor} onchange={() => (fRoom = '')}>
+          <option value="">{t('plan.filterAll')}</option>
+          {#each floors as f (f)}<option value={f}>{f}</option>{/each}
+        </select>
+      </label>
+      <label>
+        {t('plan.filterRoom')}
+        <select bind:value={fRoom}>
+          <option value="">{t('plan.filterAll')}</option>
+          <option value="-">{t('plan.filterNoRoom')}</option>
+          {#each rooms as rm (rm)}<option value={rm}>{rm}</option>{/each}
+        </select>
+      </label>
+      <label>
+        {t('plan.filterFunction')}
+        <select bind:value={fFunction}>
+          <option value="">{t('plan.filterAll')}</option>
+          {#each functions as fn (fn)}<option value={fn}>{fn}</option>{/each}
+        </select>
+      </label>
+      <div class="flags">
+        <label class="check"
+          ><input type="checkbox" bind:checked={onlyConflicts} /> {t('plan.filterConflicts')}</label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={onlyModified} /> {t('plan.filterModified')}</label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={onlyNoDpt} /> {t('plan.filterNoDpt')}</label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={onlyFree} /> {t('plan.filterFree')}</label
+        >
+        {#if activeFilters}
+          <button class="btn btn-sm btn-ghost" type="button" onclick={resetFilters}
+            >{t('plan.filterReset')}</button
+          >
+        {/if}
+      </div>
+    </div>
+  {/if}
+
   <div class="row counts muted">
     <span>{t('plan.countObjects', { count: r.count.objects })}</span>
     <span>· {t('plan.countReserves', { count: r.count.reserves })}</span>
     {#if r.count.free}<span>· {t('plan.countFree', { count: r.count.free })}</span>{/if}
+    {#if activeFilters || query.trim() || !showReserves}
+      <span
+        >· <strong>{t('plan.hits', { shown: rows.length, total: r.addresses.length })}</strong
+        ></span
+      >
+    {/if}
     <span class="spacer"></span>
     {#if !ro}
       <button class="btn btn-sm" type="button" onclick={() => open(null)}
@@ -155,6 +270,14 @@
         {#each r.conflicts.slice(0, 8) as c, i (i)}<li>{conflictText(c)}</li>{/each}
         {#if r.conflicts.length > 8}<li>…</li>{/if}
       </ul>
+      {#if !onlyConflicts}
+        <button
+          class="btn btn-sm"
+          type="button"
+          onclick={() => ((onlyConflicts = true), (showFilters = true))}
+          >{t('plan.showConflicts')}</button
+        >
+      {/if}
     </div>
   {/if}
   {#if r.orphans.length}
@@ -301,6 +424,24 @@
   .search {
     flex: 1 1 10rem;
     min-width: 0;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+    gap: 0.6rem 0.75rem;
+    padding: 0.75rem;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+  }
+  .filters label {
+    font-size: 0.85rem;
+  }
+  .flags {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
   }
   .seg {
     display: inline-flex;

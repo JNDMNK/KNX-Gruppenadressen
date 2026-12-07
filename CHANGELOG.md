@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.20] – 2026-12-07
+
+### Neu
+
+- **Filter in der Adressliste:** Hinter „Filter“ lässt sich die Liste eingrenzen.
+  - Nach Hauptgruppe, Geschoss, Raum (auch „ohne Raum“) und Funktion.
+  - Auf Wunsch nur Konflikte, nur manuell geänderte Adressen, nur Objekte ohne DPT oder nur freie Adressen.
+
+  Die Zahl aktiver Filter steht am Button, „Zurücksetzen“ hebt alle auf.
+- **Suche mit mehreren Begriffen:** Alle Wörter müssen passen (z. B. „Küche dimmen“). Durchsucht werden auch Beschreibungen.
+- **Trefferzähler:** Unter dem Filter steht, wie viele Adressen angezeigt werden, z. B. „6 von 9 Adressen“.
+- **Konflikte finden:** Der Konflikt-Hinweis hat einen Button „Betroffene Adressen anzeigen“.
+
 ## [0.0.19] – 2026-12-07
 
 ### Neu
