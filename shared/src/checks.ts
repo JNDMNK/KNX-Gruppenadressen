@@ -1,3 +1,4 @@
+import { channelAssignments, functionInstances, orphanChannels } from './devices.js';
 import { findDpt } from './dpt.js';
 import { generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import type { Plan } from './schemas/projects.js';
@@ -8,7 +9,14 @@ export const BLOCK_WARN_FREE = 16;
 const MAX_DUPLICATE_HINTS = 20;
 
 export type CheckType =
-  'no_dpt' | 'unknown_dpt' | 'no_name' | 'duplicate_name' | 'block_full' | 'empty_room';
+  | 'no_dpt'
+  | 'unknown_dpt'
+  | 'no_name'
+  | 'duplicate_name'
+  | 'block_full'
+  | 'empty_room'
+  | 'no_channel'
+  | 'orphan_channel';
 
 export interface PlanCheck {
   type: CheckType;
@@ -119,6 +127,37 @@ export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): 
       params: { count: empty.length, rooms: empty.join(', ') },
       keys: [],
     });
+  }
+
+  // Aktorkanäle (nur wenn Aktoren geplant sind)
+  if (plan.devices.length) {
+    const assigned = channelAssignments(plan);
+    const open = functionInstances(plan).filter((f) => !assigned.has(f.key));
+    if (open.length) {
+      const pos = new Set(open.map((f) => f.positionId));
+      checks.push({
+        type: 'no_channel',
+        level: 'info',
+        params: { count: open.length },
+        keys: result.addresses
+          .filter(
+            (a) =>
+              a.positionId &&
+              pos.has(a.positionId) &&
+              open.some((f) => f.positionId === a.positionId && f.instance === a.instance),
+          )
+          .map((a) => a.key),
+      });
+    }
+    const orphans = orphanChannels(plan);
+    if (orphans.length) {
+      checks.push({
+        type: 'orphan_channel',
+        level: 'warning',
+        params: { count: orphans.length },
+        keys: [],
+      });
+    }
   }
 
   return checks;

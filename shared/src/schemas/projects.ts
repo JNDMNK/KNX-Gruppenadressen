@@ -82,6 +82,35 @@ export const freeAddressSchema = z.object({
 });
 export type FreeAddress = z.output<typeof freeAddressSchema>;
 
+/** Aktortypen für die Kanalplanung */
+export const DEVICE_TYPES = ['switch', 'dimmer', 'blind', 'heating', 'input', 'other'] as const;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+export const MAX_CHANNELS = 64;
+
+/** Belegung eines Kanals: eine Instanz einer Position (null = frei) */
+export const channelRefSchema = z
+  .object({
+    positionId: shortId,
+    instance: z.number().int().min(0).max(MAX_INSTANCES),
+  })
+  .nullable();
+export type ChannelRef = z.output<typeof channelRefSchema>;
+
+export const deviceSchema = z.object({
+  id: shortId,
+  type: z.enum(DEVICE_TYPES).default('switch'),
+  name: z.string().trim().min(1, { error: 'name_required' }).max(80, { error: 'too_long' }),
+  /** Verteiler / Einbauort, z. B. "UV EG" */
+  cabinet: text(60).default(''),
+  /** Hersteller und Artikel, z. B. "MDT AKS-1616.03" */
+  article: text(120).default(''),
+  /** Physikalische Adresse, z. B. "1.1.5" */
+  physicalAddress: text(20).default(''),
+  channels: z.array(channelRefSchema).min(1).max(MAX_CHANNELS),
+});
+export type Device = z.output<typeof deviceSchema>;
+export type DeviceInput = z.input<typeof deviceSchema>;
+
 export const planSchema = z.object({
   addressScheme: z.enum(ADDRESS_SCHEMES).default('three_level'),
   mainGroups: z.array(mainGroupSchema).max(32).default([]),
@@ -94,6 +123,8 @@ export const planSchema = z.object({
   positions: z.array(positionSchema).max(MAX_POSITIONS).default([]),
   overrides: z.record(z.string().max(160), addressOverrideSchema).default({}),
   freeAddresses: z.array(freeAddressSchema).max(5000).default([]),
+  /** Aktoren mit Kanalbelegung */
+  devices: z.array(deviceSchema).max(500).default([]),
 });
 export type Plan = z.output<typeof planSchema>;
 export type PlanInput = z.input<typeof planSchema>;
@@ -149,7 +180,7 @@ export const copyProjectSchema = z.object({
 /** Reduziert einen Plan auf das, was beim Duplizieren übernommen werden soll. */
 export function planForCopy(plan: Plan, content: CopyContent): Plan {
   if (content === 'all') return plan;
-  const base = { ...plan, overrides: {}, freeAddresses: [] };
+  const base = { ...plan, overrides: {}, freeAddresses: [], devices: [] };
   return content === 'functions' ? base : { ...base, positions: [] };
 }
 

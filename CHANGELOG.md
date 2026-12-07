@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.27] – 2026-12-07
+
+### Neu
+
+- **Aktor-Kanalplanung** (neuer Reiter „Aktoren“):
+  - Aktoren mit Typ, Kanalzahl, Verteiler, Hersteller/Artikel und physikalischer Adresse anlegen. Typen sind Schalt-, Dimm-, Jalousie- und Heizungsaktor, Binäreingang und sonstige Geräte.
+  - Jedem Kanal (A, B, C …) eine Funktion zuordnen. Passende Funktionen stehen oben in der Auswahl, z. B. dimmbares Licht auf einem Dimmaktor.
+  - „Automatisch belegen“ verteilt alle noch freien Funktionen in Gebäudereihenfolge auf passende Kanäle.
+  - Übersicht der belegten und freien Kanäle, gruppiert nach Verteiler, dazu eine Liste der Funktionen ohne Kanal und eine Stückliste (gleiche Aktoren zusammengefasst).
+  - Im Raum-Konfigurator steht bei jeder Funktion ihr Kanal, z. B. „⚡ SA1 C“.
+  - Die Plausibilitätsprüfung meldet Funktionen ohne Kanal und Kanäle, deren Funktion entfernt wurde. Solche Kanäle lassen sich mit einem Klick bereinigen.
+
+### Geändert
+
+- Auf schmalen Handys stehen die Projekt-Reiter jetzt in zwei Zeilen.
+
 ## [0.0.26] – 2026-12-07
 
 ### Neu

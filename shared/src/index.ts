@@ -13,3 +13,4 @@ export * from './ets-csv.js';
 export * from './versions.js';
 export * from './checks.js';
 export * from './bulk.js';
+export * from './devices.js';

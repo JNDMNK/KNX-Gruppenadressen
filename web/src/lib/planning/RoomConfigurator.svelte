@@ -1,5 +1,8 @@
 <script lang="ts">
   import {
+    channelAssignments,
+    channelLabel,
+    instanceKey,
     newId,
     positionLabels,
     templateDiffers,
@@ -28,6 +31,17 @@
   );
 
   const plan = $derived(editor.plan);
+  const channels = $derived(channelAssignments(plan));
+  /** Aktorkanäle einer Position, z. B. „SA1 A, SA1 B“ */
+  function channelText(p: Position): string {
+    const out: string[] = [];
+    for (let i = 0; i < p.count; i++) {
+      const c = channels.get(instanceKey(p.id, i));
+      if (c) out.push(`${c.device.name} ${channelLabel(c.channel, c.device.channels.length)}`);
+    }
+    if (out.length > 3) return `${out.slice(0, 3).join(', ')} … (+${out.length - 3})`;
+    return out.join(', ');
+  }
   const ro = $derived(editor.readOnly);
 
   const byRoom = $derived.by(() => {
@@ -271,6 +285,9 @@
             {#if s?.count}{t('plan.range', { from: s.from, to: s.to })}{/if}
             {#if s?.conflict}<span class="warn">⚠ {t('plan.conflicts')}</span>{/if}
           </span>
+          {#if plan.devices.length && channelText(p)}
+            <span class="chan small mono">⚡ {channelText(p)}</span>
+          {/if}
           {#if outdated.has(p.id)}
             <span class="changed small">⟳ {t('plan.templateChanged')}</span>
           {/if}
@@ -709,5 +726,8 @@
       width: var(--touch);
       height: var(--touch);
     }
+  }
+  .chan {
+    color: var(--text-muted);
   }
 </style>

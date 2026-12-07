@@ -13,11 +13,12 @@
   import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
   import VersionsPanel from '$lib/planning/VersionsPanel.svelte';
+  import DevicesPanel from '$lib/planning/DevicesPanel.svelte';
   import EtsExportDialog from '$lib/planning/EtsExportDialog.svelte';
   import EtsImportDialog from '$lib/planning/EtsImportDialog.svelte';
   import type { CsvImportSummary } from '@ga-planer/shared';
 
-  type Tab = 'rooms' | 'addresses' | 'building' | 'versions' | 'project';
+  type Tab = 'rooms' | 'addresses' | 'building' | 'devices' | 'versions' | 'project';
 
   const id = $derived(page.params.id ?? '');
   let editor = $state<PlanEditor | null>(null);
@@ -111,7 +112,7 @@
   });
 
   const stateLabel = $derived(editor ? t(`plan.${editor.saveState}`) : '');
-  const tabs: Tab[] = ['rooms', 'addresses', 'building', 'versions', 'project'];
+  const tabs: Tab[] = ['rooms', 'addresses', 'building', 'devices', 'versions', 'project'];
   const tabLabel = (x: Tab) => t(`plan.tab${x[0]!.toUpperCase()}${x.slice(1)}`);
   const leftTab = $derived<Tab>(tab === 'addresses' ? 'rooms' : tab);
 </script>
@@ -293,6 +294,8 @@
           <RoomConfigurator {editor} functions={fns.functions} />
         {:else if leftTab === 'building'}
           <section class="card"><BuildingEditor {editor} /></section>
+        {:else if leftTab === 'devices'}
+          <section class="card"><DevicesPanel {editor} /></section>
         {:else if leftTab === 'versions'}
           <section class="card"><VersionsPanel {editor} /></section>
         {:else}
@@ -384,11 +387,13 @@
   @media (max-width: 480px) {
     .ptabs {
       gap: 0;
+      flex-wrap: wrap;
+      overflow: visible;
     }
     .ptabs button {
-      padding: 0.6rem 0.4rem;
+      padding: 0.55rem 0.3rem;
       font-size: 0.88rem;
-      flex: 1 1 auto;
+      flex: 1 1 30%;
     }
   }
   .layout {
