@@ -6,6 +6,7 @@
   import { formatDate, formatDateTime } from '$lib/format';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
+  import { addTask } from './tasks';
 
   let { editor }: { editor: PlanEditor } = $props();
 
@@ -115,6 +116,16 @@
       error = errorMessage(err);
     }
   }
+
+  /** Anmerkung als offenen Punkt übernehmen und als erledigt markieren */
+  async function toTask(c: ShareCommentView) {
+    const roomId = c.roomId && editor.plan.rooms.some((r) => r.id === c.roomId) ? c.roomId : null;
+    const text = roomId || !c.roomName ? c.text : `${c.roomName}: ${c.text}`;
+    if (!addTask(editor, roomId, text, c.authorName)) return;
+    await resolve(c);
+    taskMsg = t('shares.taskCreated');
+  }
+  let taskMsg = $state('');
 
   async function removeComment(c: ShareCommentView) {
     const ok = await confirmDialog({
@@ -240,6 +251,7 @@
       >
     {/if}
   </div>
+  {#if taskMsg}<div class="alert alert-success small" role="status">{taskMsg}</div>{/if}
   {#if loaded && visible.length === 0}
     <p class="muted small">{t('shares.noComments')}</p>
   {/if}
@@ -265,6 +277,11 @@
             <button class="btn btn-sm" type="button" onclick={() => resolve(c)}
               >{c.resolvedAt ? t('shares.reopen') : t('shares.resolve')}</button
             >
+            {#if !c.resolvedAt}
+              <button class="btn btn-sm" type="button" onclick={() => toTask(c)}
+                >{t('shares.toTask')}</button
+              >
+            {/if}
             <button
               class="btn btn-sm btn-ghost danger"
               type="button"

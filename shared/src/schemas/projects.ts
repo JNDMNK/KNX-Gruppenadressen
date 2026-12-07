@@ -111,6 +111,22 @@ export const deviceSchema = z.object({
 export type Device = z.output<typeof deviceSchema>;
 export type DeviceInput = z.input<typeof deviceSchema>;
 
+export const MAX_TASKS = 1000;
+
+/** Offener Punkt (Aufgabe/Klärung) zu einem Raum oder zum ganzen Projekt */
+export const planTaskSchema = z.object({
+  id: z.string().min(1).max(64),
+  /** null = allgemein (kein Raum) */
+  roomId: z.string().max(64).nullable().default(null),
+  text: z.string().trim().min(1).max(500),
+  done: z.boolean().default(false),
+  createdAt: z.number().int().min(0),
+  doneAt: z.number().int().min(0).nullable().default(null),
+  /** Herkunft, z. B. Name eines Kunden bei übernommener Anmerkung */
+  source: text(80).default(''),
+});
+export type PlanTask = z.output<typeof planTaskSchema>;
+
 export const planSchema = z.object({
   addressScheme: z.enum(ADDRESS_SCHEMES).default('three_level'),
   mainGroups: z.array(mainGroupSchema).max(32).default([]),
@@ -125,6 +141,8 @@ export const planSchema = z.object({
   freeAddresses: z.array(freeAddressSchema).max(5000).default([]),
   /** Aktoren mit Kanalbelegung */
   devices: z.array(deviceSchema).max(500).default([]),
+  /** Offene Punkte je Raum */
+  tasks: z.array(planTaskSchema).max(MAX_TASKS).default([]),
 });
 export type Plan = z.output<typeof planSchema>;
 export type PlanInput = z.input<typeof planSchema>;
@@ -180,7 +198,7 @@ export const copyProjectSchema = z.object({
 /** Reduziert einen Plan auf das, was beim Duplizieren übernommen werden soll. */
 export function planForCopy(plan: Plan, content: CopyContent): Plan {
   if (content === 'all') return plan;
-  const base = { ...plan, overrides: {}, freeAddresses: [], devices: [] };
+  const base = { ...plan, overrides: {}, freeAddresses: [], devices: [], tasks: [] };
   return content === 'functions' ? base : { ...base, positions: [] };
 }
 

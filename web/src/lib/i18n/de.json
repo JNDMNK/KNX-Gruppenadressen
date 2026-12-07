@@ -1024,7 +1024,8 @@
     "docTitleCabinet": "Verteiler-Belegung",
     "colChannel": "Kanal",
     "channelFree": "frei (Reserve)",
-    "colDevices": "Aktoren"
+    "colDevices": "Aktoren",
+    "tasks": "Offene Punkte"
   },
   "presence": {
     "editing": "{names} bearbeitet dieses Projekt gerade.",
@@ -1170,7 +1171,9 @@
     "reopen": "Wieder öffnen",
     "resolvedBy": "Erledigt von {name} am {date}",
     "deleteCommentTitle": "Anmerkung löschen?",
-    "deleteCommentMessage": "Die Anmerkung von {name} wird endgültig gelöscht."
+    "deleteCommentMessage": "Die Anmerkung von {name} wird endgültig gelöscht.",
+    "toTask": "Als offenen Punkt übernehmen",
+    "taskCreated": "Anmerkung als offener Punkt übernommen und als erledigt markiert."
   },
   "share": {
     "central": "Zentral",
@@ -1224,5 +1227,21 @@
     "deleteTitle": "Raumvorlage löschen?",
     "deleteMessage": "Die Raumvorlage „{name}“ wird gelöscht. Bereits geplante Räume bleiben unverändert.",
     "savedAll": "Raumvorlagen gespeichert."
+  },
+  "tasks": {
+    "title": "Offene Punkte",
+    "openCount": "{count} offen",
+    "noneOpen": "keine offenen",
+    "empty": "Keine offenen Punkte. Notieren Sie Klärungen und Aufgaben direkt beim Raum.",
+    "showDone": "Erledigte anzeigen ({count})",
+    "room": "Raum",
+    "general": "Allgemein",
+    "roomDeleted": "Raum gelöscht",
+    "placeholder": "z. B. Kabelweg zur Terrasse klären",
+    "new": "Neuer offener Punkt",
+    "add": "Hinzufügen",
+    "addRoom": "Offener Punkt",
+    "roomTitle": "Offene Punkte",
+    "doneOn": "erledigt {date}"
   }
 }

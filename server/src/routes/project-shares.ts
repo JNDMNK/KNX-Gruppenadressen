@@ -295,7 +295,8 @@ export default async function projectShareRoutes(app: FastifyInstance) {
 
   /** Nur der Plan geht hinaus, nicht die internen Projektnotizen */
   function publicPlan(raw: unknown): Plan {
-    return planSchema.parse(raw);
+    // Offene Punkte sind intern und gehen nicht an Kunden
+    return { ...planSchema.parse(raw), tasks: [] };
   }
 
   app.get('/api/share/:token', strict, async (req, reply): Promise<PublicShareView> => {

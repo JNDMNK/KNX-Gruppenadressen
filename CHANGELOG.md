@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.32] – 2026-12-07
+
+### Neu
+
+- **Offene Punkte pro Raum:**
+  - Im Raum-Konfigurator lassen sich bei jedem Raum Klärungen und Aufgaben notieren („+ Offener Punkt“). Abhaken blendet sie aus.
+  - Über den Räumen steht die Übersicht „Offene Punkte“ mit allen Punkten des Projekts in Gebäudereihenfolge. Allgemeine Punkte ohne Raum lassen sich dort ergänzen, erledigte Punkte auf Wunsch einblenden.
+  - Offene Punkte gehören zum Planungsstand: Rückgängig/Wiederholen, Versionen und Autosave gelten auch für sie.
+  - Anmerkungen von Kunden lassen sich mit einem Klick als offenen Punkt beim richtigen Raum übernehmen.
+  - Die Druckansicht listet die offenen Punkte zum Abhaken (abschaltbar).
+  - Über Kunden-Links sind offene Punkte nicht sichtbar.
+
 ## [0.0.31] – 2026-12-07
 
 ### Neu

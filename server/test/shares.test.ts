@@ -33,6 +33,7 @@ async function projectWithRoom() {
     floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
     rooms: [{ id: 'wz', floorId: 'eg', name: 'Wohnen', short: 'WZ', middleGroup: 1 }],
     positions: [{ id: 'p1', template: { ...fn, sourceId: null }, count: 1, roomId: 'wz' }],
+    tasks: [{ id: 't1', roomId: 'wz', text: 'intern: Kabelweg klären', createdAt: 1 }],
   });
   const saved = await a.member.request('PUT', `/api/projects/${p.id}/plan`, { revision: 0, plan });
   expect(saved.statusCode, saved.body).toBe(200);
@@ -56,6 +57,7 @@ describe('Kunden-Links', () => {
     expect(v).toMatchObject({ projectName: 'EFH Muster', versionName: null, allowComments: true });
     expect(v.plan.rooms).toHaveLength(1);
     expect(JSON.stringify(v)).not.toContain('Preis');
+    expect(JSON.stringify(v)).not.toContain('Kabelweg');
 
     const c = await guest.post(`/api/share/${share.token}/comments`, {
       authorName: 'Frau Muster',

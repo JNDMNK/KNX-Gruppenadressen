@@ -32,6 +32,7 @@
   let showDescription = $state(true);
   let showFunction = $state(true);
   let showNotes = $state(false);
+  let showTasks = $state(true);
   /** Breite eines Kanalfelds auf dem Etikett in mm */
   let labelWidth = $state(18);
   let ready = false;
@@ -48,6 +49,7 @@
       showDescription = flag(saved.showDescription, showDescription);
       showFunction = flag(saved.showFunction, showFunction);
       showNotes = flag(saved.showNotes, showNotes);
+      showTasks = flag(saved.showTasks, showTasks);
     } catch {
       /* Standardwerte */
     }
@@ -60,7 +62,16 @@
   });
 
   $effect(() => {
-    const v = { layout, reserves, showDpt, showDescription, showFunction, showNotes, labelWidth };
+    const v = {
+      layout,
+      reserves,
+      showDpt,
+      showDescription,
+      showFunction,
+      showNotes,
+      showTasks,
+      labelWidth,
+    };
     if (ready) localStorage.setItem(STORE, JSON.stringify(v));
   });
 
@@ -124,6 +135,20 @@
     });
   }
   const typeLabel = (d: Device) => t(`devices.type_${d.type}`);
+
+  // ---------- Offene Punkte ----------
+  const openTasks = $derived.by(() => {
+    if (!project) return [];
+    const order = new Map(project.plan.rooms.map((r, i) => [r.id, i]));
+    const rank = (id: string | null) => (id && order.has(id) ? order.get(id)! : -1);
+    return project.plan.tasks
+      .filter((x) => !x.done)
+      .sort((a, b) => rank(a.roomId) - rank(b.roomId) || a.createdAt - b.createdAt);
+  });
+  function taskRoom(roomId: string | null): string {
+    const r = roomId ? project?.plan.rooms.find((x) => x.id === roomId) : undefined;
+    return r ? r.name : t('tasks.general');
+  }
 
   const roomTitle = (floor: string, room: string) =>
     !floor && !room ? t('print.central') : [floor, room || t('print.floorGeneral')].join(' · ');
@@ -220,6 +245,10 @@
         <label class="check"
           ><input type="checkbox" bind:checked={showNotes} />
           <span>{t('print.notes')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={showTasks} />
+          <span>{t('print.tasks')}</span></label
         >
       </fieldset>
     {/if}
@@ -376,6 +405,20 @@
           {/each}
         </section>
       {/each}
+    {/if}
+    {#if showTasks && (layout === 'rooms' || layout === 'addresses') && openTasks.length}
+      <section class="group tasks">
+        <h2>{t('tasks.title')} ({openTasks.length})</h2>
+        <ul>
+          {#each openTasks as task (task.id)}
+            <li>
+              <span class="box">☐</span>
+              <strong>{taskRoom(task.roomId)}:</strong>
+              {task.text}{task.source ? ` (${task.source})` : ''}
+            </li>
+          {/each}
+        </ul>
+      </section>
     {/if}
     <footer class="dfoot muted">
       {t('print.footer', { version: __APP_VERSION__ })}
@@ -590,5 +633,17 @@
   .cell.free .ct {
     color: #777;
     font-style: italic;
+  }
+  .tasks ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tasks li {
+    padding: 0.2rem 0;
+    break-inside: avoid;
+  }
+  .tasks .box {
+    margin-right: 0.3rem;
   }
 </style>

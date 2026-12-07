@@ -11,6 +11,7 @@
   import { PlanEditor } from '$lib/planning/editor.svelte';
   import { ProjectPresence } from '$lib/planning/presence.svelte';
   import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
+  import TasksOverview from '$lib/planning/TasksOverview.svelte';
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
   import VersionsPanel from '$lib/planning/VersionsPanel.svelte';
   import SharesPanel from '$lib/planning/SharesPanel.svelte';
@@ -298,6 +299,7 @@
               >
             </div>
           {/if}
+          <TasksOverview {editor} />
           <RoomConfigurator
             {editor}
             functions={fns.functions}

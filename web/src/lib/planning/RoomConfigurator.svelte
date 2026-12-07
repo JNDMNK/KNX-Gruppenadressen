@@ -20,6 +20,8 @@
   import AddressDialog from './AddressDialog.svelte';
   import type { PlanEditor } from './editor.svelte';
   import PositionForm, { type PositionData } from './PositionForm.svelte';
+  import TaskList from './TaskList.svelte';
+  import { addTask } from './tasks';
 
   let {
     editor,
@@ -36,6 +38,24 @@
     guidelineEditable?: boolean;
     onroomtemplates?: (list: RoomTemplate[]) => void;
   } = $props();
+
+  /** Raum mit geöffnetem Eingabefeld für einen offenen Punkt */
+  let taskFor = $state<string | null>(null);
+  let taskText = $state('');
+  const tasksByRoom = $derived.by(() => {
+    const m = new Map<string, typeof plan.tasks>();
+    for (const x of plan.tasks) {
+      if (!x.roomId) continue;
+      m.set(x.roomId, [...(m.get(x.roomId) ?? []), x]);
+    }
+    return m;
+  });
+  function submitTask(e: SubmitEvent, roomId: string) {
+    e.preventDefault();
+    if (addTask(editor, roomId, taskText)) {
+      taskText = '';
+    }
+  }
 
   /** Raum mit geöffnetem Vorlagen-Menü */
   let tplFor = $state<string | null>(null);
@@ -612,6 +632,44 @@
         {key === CENTRAL ? t('plan.centralEmpty') : t('plan.roomEmpty')}
       </p>
     {/if}
+
+    {#if key !== CENTRAL}
+      {@const roomTasks = (tasksByRoom.get(key) ?? []).filter((x) => !x.done)}
+      {#if roomTasks.length || taskFor === key}
+        <div class="rtasks">
+          <span class="rtlabel small">{t('tasks.roomTitle')}</span>
+          <TaskList {editor} tasks={roomTasks} />
+          {#if taskFor === key}
+            <form class="taskadd" onsubmit={(e) => submitTask(e, key)}>
+              <!-- svelte-ignore a11y_autofocus -->
+              <input
+                bind:value={taskText}
+                maxlength="500"
+                autofocus
+                placeholder={t('tasks.placeholder')}
+                aria-label={t('tasks.new')}
+              />
+              <button class="btn btn-sm" type="submit" disabled={!taskText.trim()}
+                >{t('tasks.add')}</button
+              >
+              <button class="btn btn-sm btn-ghost" type="button" onclick={() => (taskFor = null)}
+                >{t('plan.done')}</button
+              >
+            </form>
+          {/if}
+        </div>
+      {/if}
+      {#if !ro && taskFor !== key}
+        <button
+          class="btn btn-sm btn-ghost addtask"
+          type="button"
+          onclick={() => {
+            taskFor = key;
+            taskText = '';
+          }}>+ {t('tasks.addRoom')}</button
+        >
+      {/if}
+    {/if}
   </section>
 {/snippet}
 
@@ -938,5 +996,33 @@
   .tplsave input {
     flex: 1;
     min-width: 10rem;
+  }
+  .rtasks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border-left: 3px solid var(--warning-text);
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+  }
+  .rtlabel {
+    font-weight: 600;
+  }
+  .taskadd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .taskadd input {
+    flex: 1;
+    min-width: 10rem;
+  }
+  .addtask {
+    align-self: flex-start;
+    margin-top: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
   }
 </style>
