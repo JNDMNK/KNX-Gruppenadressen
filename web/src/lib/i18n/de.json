@@ -600,6 +600,9 @@
   },
   "plan": {
     "tabPositions": "Positionen",
+    "sideShow": "Adressliste daneben einblenden",
+    "sideHide": "Adressliste ausblenden",
+    "sideToggleHint": "Adressliste neben den Räumen anzeigen oder ausblenden (gilt für diesen Browser)",
     "tabAddresses": "Adressen",
     "tabBuilding": "Gebäude",
     "tabProject": "Projekt",

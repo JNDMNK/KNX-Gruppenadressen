@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.38] – 2026-12-08
+
+### Geändert
+
+- **Übersichtlichere Projektansicht am PC:**
+  - Die Adressliste steht nur noch im Reiter „Räume“ rechts daneben. Dort kann man sie mit „Adressliste ausblenden“ abschalten, die Einstellung merkt sich der Browser.
+  - Gebäude, Aktoren, Versionen & Links und Projekt nutzen jetzt die volle Breite. So passen z. B. das Formular für neue Aktoren und die Raumliste in eine Zeile.
+  - Der Reiter „Adressen“ ist auch am PC sichtbar und zeigt die Adressliste in voller Breite.
+  - Die Reiter bleiben beim Scrollen oben stehen.
+- **Handy:** Der Hinweis „Projekt auch in einem anderen Tab geöffnet“ ist kompakter, und der Abstand unter den Reitern ist kleiner.
+
 ## [0.0.37] – 2026-12-08
 
 ### Behoben

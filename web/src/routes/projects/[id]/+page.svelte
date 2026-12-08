@@ -123,6 +123,17 @@
   const tabs: Tab[] = ['rooms', 'addresses', 'building', 'devices', 'versions', 'project'];
   const tabLabel = (x: Tab) => t(`plan.tab${x[0]!.toUpperCase()}${x.slice(1)}`);
   const leftTab = $derived<Tab>(tab === 'addresses' ? 'rooms' : tab);
+
+  // PC: Adressliste nur neben den Räumen (abschaltbar); andere Reiter nutzen die volle Breite
+  const SIDE_KEY = 'ga-planer.sideAddresses';
+  let sideAddresses = $state(true);
+  onMount(() => {
+    sideAddresses = localStorage.getItem(SIDE_KEY) !== '0';
+  });
+  function toggleSide() {
+    sideAddresses = !sideAddresses;
+    localStorage.setItem(SIDE_KEY, sideAddresses ? '1' : '0');
+  }
 </script>
 
 <svelte:window {onkeydown} {onbeforeunload} />
@@ -252,7 +263,7 @@
           {:else}
             <strong>{t('presence.self')}</strong>
           {/if}
-          {#if !editor.readOnly}<div class="small">{t('presence.hint')}</div>{/if}
+          {#if !editor.readOnly}<div class="small phint">{t('presence.hint')}</div>{/if}
         </div>
       </div>
     {/if}
@@ -278,7 +289,6 @@
           type="button"
           role="tab"
           class:active={tab === x}
-          class:addr-tab={x === 'addresses'}
           aria-selected={tab === x}
           onclick={() => (tab = x)}
         >
@@ -286,9 +296,22 @@
           {#if x === 'addresses' && editor.result.conflicts.length}<span class="warn">⚠</span>{/if}
         </button>
       {/each}
+      {#if tab === 'rooms'}
+        <button
+          type="button"
+          class="side-toggle"
+          aria-pressed={sideAddresses}
+          title={t('plan.sideToggleHint')}
+          onclick={toggleSide}>{sideAddresses ? t('plan.sideHide') : t('plan.sideShow')}</button
+        >
+      {/if}
     </div>
 
-    <div class="layout" class:show-addresses={tab === 'addresses'}>
+    <div
+      class="layout"
+      class:show-addresses={tab === 'addresses'}
+      class:split={tab === 'rooms' && sideAddresses}
+    >
       <div class="left">
         {#if leftTab === 'rooms'}
           {#if !editor.readOnly && fns.functions.length === 0}
@@ -358,6 +381,19 @@
   }
   .viewers {
     margin: 0;
+  }
+  /* Handy: Hinweis auf gleichzeitige Bearbeitung kompakt */
+  @media (max-width: 600px) {
+    .presence {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.88rem;
+    }
+    .presence .dot {
+      margin-top: 0.35rem;
+    }
+    .phint {
+      display: none;
+    }
   }
   .titles {
     display: flex;
@@ -440,24 +476,36 @@
   .layout.show-addresses .right {
     display: block;
   }
-  /* Desktop: Positionen links, Adressvorschau rechts */
+  .ptabs {
+    margin-bottom: 0;
+  }
+  .side-toggle {
+    display: none;
+  }
+  /* PC: Reiter bleiben beim Scrollen sichtbar; Räume links, Adressliste rechts,
+     alle anderen Reiter in voller Breite */
   @media (min-width: 1100px) {
-    .layout {
+    .ptabs {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--bg);
+      padding-top: 0.25rem;
+    }
+    .side-toggle {
+      display: inline-block;
+      margin-left: auto;
+      font-size: 0.85rem !important;
+    }
+    .layout.split {
       grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     }
-    .layout .left,
-    .layout.show-addresses .left {
-      display: flex;
-    }
-    .layout .right {
+    .layout.split .right {
       display: block;
       position: sticky;
-      top: 1rem;
-      max-height: calc(100dvh - 2rem);
+      top: 4rem;
+      max-height: calc(100dvh - 5rem);
       overflow: auto;
-    }
-    .addr-tab {
-      display: none;
     }
   }
 </style>
