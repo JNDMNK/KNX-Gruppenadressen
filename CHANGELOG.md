@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.40] – 2026-12-08
+
+### Geändert
+
+- **Große Monitore:** Die Projektansicht war auf 1400 Pixel Breite begrenzt, auf einem 27"-Monitor blieb rechts viel Platz leer. Jetzt nutzt sie die ganze Breite.
+  - Ab 1800 Pixel bekommen die Räume mehr Platz als die Adressliste.
+  - Bei „Alle Räume“ stehen die Raumkarten auf breiten Bildschirmen in mehreren Spalten.
+  - Andere Seiten wie die Projektliste behalten ihre Breite.
+
 ## [0.0.39] – 2026-12-08
 
 ### Neu

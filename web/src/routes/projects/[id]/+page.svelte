@@ -71,6 +71,10 @@
     }
   }
   onMount(load);
+  onMount(() => {
+    document.body.classList.add('wide-content');
+    return () => document.body.classList.remove('wide-content');
+  });
   onDestroy(() => presence?.stop());
 
   const timeFmt = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -626,6 +630,12 @@
     }
     .layout.split {
       grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    }
+    /* großer Monitor: mehr Platz für die Räume (zwei Spalten), Adressliste daneben */
+    @media (min-width: 1800px) {
+      .layout.split {
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      }
     }
     .layout.split .right {
       display: block;

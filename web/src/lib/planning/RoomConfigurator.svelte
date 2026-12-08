@@ -1010,10 +1010,15 @@
     width: 1rem;
     color: var(--text-muted);
   }
+  /* Räume untereinander; auf breiten Monitoren mehrere Spalten */
   .rooms {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(28rem, 100%), 1fr));
     gap: 0.6rem;
+    align-items: start;
+  }
+  .rooms > .addroom {
+    grid-column: 1 / -1;
   }
   .room {
     border: 1px solid var(--border);

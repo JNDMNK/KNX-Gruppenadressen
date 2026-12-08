@@ -148,6 +148,10 @@
     max-width: 1400px;
     margin: 0 auto;
   }
+  /* Arbeitsseiten (z. B. Projekt) nutzen auf großen Monitoren die ganze Breite */
+  :global(body.wide-content) .content {
+    max-width: none;
+  }
   .footer {
     margin-top: 2rem;
     font-size: 0.8rem;
