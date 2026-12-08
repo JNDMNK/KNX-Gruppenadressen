@@ -516,6 +516,7 @@ export function brandName(name: string): string {
 
 export function guessType(text: string): DeviceType {
   const t = text.toLowerCase();
+  if (/\bdali\b/.test(t)) return 'dali';
   if (/dimm/.test(t)) return 'dimmer';
   if (/jalousie|rollladen|rolladen|blind|shutter|beschattung/.test(t)) return 'blind';
   if (/heiz|heating|stellantrieb|valve|ventil/.test(t)) return 'heating';

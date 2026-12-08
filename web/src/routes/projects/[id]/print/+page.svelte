@@ -5,7 +5,7 @@
     billOfMaterials,
     buildLinkCsv,
     buildLinkList,
-    channelLabel,
+    deviceChannelLabel,
     formatDpt,
     dptLabel,
     functionInstances,
@@ -144,11 +144,12 @@
       const k = c ? instanceKey(c.positionId, c.instance) : '';
       const f = k ? instances.get(k) : undefined;
       return {
-        label: channelLabel(i, d.channels.length),
+        label: deviceChannelLabel(d, i),
         text: f?.label ?? '',
         room: f ? [f.floor, f.room].filter(Boolean).join(' · ') : '',
         ga: k ? (firstGa.get(k) ?? '') : '',
         free: !f,
+        ecg: d.type === 'dali' && d.daliMode === 'group' ? (d.daliEcg[i] ?? null) : null,
       };
     });
   }
@@ -354,7 +355,10 @@
                   {#each channelRows(d) as r (r.label)}
                     <tr class:reserve={r.free}>
                       <td class="c-ch mono">{r.label}</td>
-                      <td>{r.free ? t('print.channelFree') : r.text}</td>
+                      <td
+                        >{r.free ? t('print.channelFree') : r.text}{#if r.ecg !== null}
+                          <span class="muted">· {r.ecg} {t('devices.ecg')}</span>{/if}</td
+                      >
                       <td>{r.room}</td>
                       <td class="c-ga mono">{r.ga}</td>
                     </tr>

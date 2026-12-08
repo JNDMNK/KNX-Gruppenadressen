@@ -1,7 +1,7 @@
-import { channelAssignments, functionInstances, orphanChannels } from './devices.js';
+import { channelAssignments, daliLines, functionInstances, orphanChannels } from './devices.js';
 import { findDpt } from './dpt.js';
 import { generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
-import type { Plan } from './schemas/projects.js';
+import { DALI_ECG_PER_LINE, type Plan } from './schemas/projects.js';
 import { ADDRESS_LIMITS } from './schemas/templates.js';
 
 /** Ab dieser Zahl freier Untergruppen wird vor einem vollen Block gewarnt */
@@ -16,7 +16,8 @@ export type CheckType =
   | 'block_full'
   | 'empty_room'
   | 'no_channel'
-  | 'orphan_channel';
+  | 'orphan_channel'
+  | 'dali_line_full';
 
 export interface PlanCheck {
   type: CheckType;
@@ -158,6 +159,18 @@ export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): 
         params: { count: orphans.length },
         keys: [],
       });
+    }
+    for (const d of plan.devices) {
+      for (const l of daliLines(d)) {
+        if (l.ecg > DALI_ECG_PER_LINE) {
+          checks.push({
+            type: 'dali_line_full',
+            level: 'warning',
+            params: { device: d.name, line: l.line, ecg: l.ecg, max: DALI_ECG_PER_LINE },
+            keys: [],
+          });
+        }
+      }
     }
   }
 

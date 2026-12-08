@@ -756,7 +756,8 @@
     "check_empty_room": "{count} Raum/Räume ohne Funktionen: {rooms}.",
     "tabDevices": "Aktoren",
     "check_no_channel": "{count} Funktion(en) noch ohne Aktorkanal (Reiter „Aktoren“).",
-    "check_orphan_channel": "{count} Aktorkanal/-kanäle verweisen auf entfernte Funktionen (Reiter „Aktoren“ → Bereinigen)."
+    "check_orphan_channel": "{count} Aktorkanal/-kanäle verweisen auf entfernte Funktionen (Reiter „Aktoren“ → Bereinigen).",
+    "check_dali_line_full": "{device}, DALI-Linie {line}: {ecg} EVG – je Linie sind höchstens {max} möglich."
   },
   "csv": {
     "exportShort": "Export",
@@ -1119,12 +1120,14 @@
     "count": "Anzahl",
     "type_switch": "Schaltaktor",
     "type_dimmer": "Dimmaktor",
+    "type_dali": "DALI-Gateway",
     "type_blind": "Jalousieaktor",
     "type_heating": "Heizungsaktor",
     "type_input": "Binäreingang",
     "type_other": "Sonstiges Gerät",
     "prefix_switch": "SA",
     "prefix_dimmer": "DA",
+    "prefix_dali": "DG",
     "prefix_blind": "JA",
     "prefix_heating": "HA",
     "prefix_input": "BE",
@@ -1136,7 +1139,18 @@
     "sum": "Summe",
     "missingPrice": "{count} Aktor(en) ohne Preis",
     "missingTe": "{count} Aktor(en) ohne TE-Angabe",
-    "manufacturer": "Hersteller"
+    "manufacturer": "Hersteller",
+    "daliMode": "DALI-Adressierung",
+    "daliMode_group": "DALI-Gruppen (16 je Linie)",
+    "daliMode_ecg": "Einzelne EVG (64 je Linie)",
+    "daliHint": "Je Kanal eine DALI-Gruppe; die Anzahl der EVG je Gruppe prüft die 64er-Grenze der Linie.",
+    "daliHintEcg": "Je Kanal ein einzeln adressiertes EVG (Leuchte).",
+    "ecg": "EVG",
+    "ecgLabel": "Anzahl EVG in {channel}",
+    "daliLine": "Linie {line}: {ecg} von {max} EVG",
+    "daliLineUnknown": "{count} Gruppe(n) ohne EVG-Angabe",
+    "daliModeChange": "Adressierung ändern?",
+    "daliModeChangeMessage": "Die Kanalbezeichnungen ändern sich (Gruppen ↔ EVG). Die Belegung bleibt erhalten."
   },
   "ha": {
     "target": "Home Assistant (YAML)",

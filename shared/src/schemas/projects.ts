@@ -84,9 +84,23 @@ export const freeAddressSchema = z.object({
 export type FreeAddress = z.output<typeof freeAddressSchema>;
 
 /** Aktortypen für die Kanalplanung */
-export const DEVICE_TYPES = ['switch', 'dimmer', 'blind', 'heating', 'input', 'other'] as const;
+export const DEVICE_TYPES = [
+  'switch',
+  'dimmer',
+  'dali',
+  'blind',
+  'heating',
+  'input',
+  'other',
+] as const;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
 export const MAX_CHANNELS = 64;
+
+/** DALI: Kanäle sind DALI-Gruppen (16 je Linie) oder einzelne EVG (64 je Linie) */
+export const DALI_MODES = ['group', 'ecg'] as const;
+export type DaliMode = (typeof DALI_MODES)[number];
+export const DALI_GROUPS_PER_LINE = 16;
+export const DALI_ECG_PER_LINE = 64;
 
 /** Belegung eines Kanals: eine Instanz einer Position (null = frei) */
 export const channelRefSchema = z
@@ -120,6 +134,13 @@ export const deviceSchema = z.object({
   priceList: z.number().min(0).max(1_000_000).nullable().default(null),
   /** Kommunikationsobjekte aus der KNX-Produktdatei (Kopie aus dem Katalog) */
   profile: deviceProfileSchema.nullable().default(null),
+  /** Nur DALI-Gateway: Adressierung der Kanäle */
+  daliMode: z.enum(DALI_MODES).default('group'),
+  /** Nur DALI-Gruppen: Anzahl EVG je Gruppe (Index = Kanal, null = nicht angegeben) */
+  daliEcg: z
+    .array(z.number().int().min(0).max(DALI_ECG_PER_LINE).nullable())
+    .max(MAX_CHANNELS)
+    .default([]),
 });
 export type Device = z.output<typeof deviceSchema>;
 export type DeviceInput = z.input<typeof deviceSchema>;

@@ -1,11 +1,20 @@
 import { orderedPositions, positionLabels } from './planning.js';
-import type { ChannelRef, Device, DeviceType, Plan } from './schemas/projects.js';
+import {
+  DALI_ECG_PER_LINE,
+  DALI_GROUPS_PER_LINE,
+  type ChannelRef,
+  type DaliMode,
+  type Device,
+  type DeviceType,
+  type Plan,
+} from './schemas/projects.js';
 import type { TemplateIcon } from './schemas/templates.js';
 
 /** Welche Funktionsarten (Vorlagen-Icon) zu welchem Aktortyp passen */
 export const DEVICE_ICONS: Record<DeviceType, TemplateIcon[] | null> = {
   switch: ['light', 'socket', 'fan', 'generic'],
   dimmer: ['dimmer'],
+  dali: ['light', 'dimmer'],
   blind: ['blind', 'window'],
   heating: ['heating'],
   input: ['sensor', 'window'],
@@ -16,6 +25,7 @@ export const DEVICE_ICONS: Record<DeviceType, TemplateIcon[] | null> = {
 export const DEVICE_PRESETS: Record<DeviceType, number[]> = {
   switch: [4, 8, 12, 16, 20, 24],
   dimmer: [1, 2, 4, 6, 8],
+  dali: [16, 32, 64],
   blind: [4, 8, 16],
   heating: [6, 8, 12, 16],
   input: [4, 8, 16],
@@ -25,6 +35,63 @@ export const DEVICE_PRESETS: Record<DeviceType, number[]> = {
 /** Kanalbezeichnung: A, B, C … (bis 26 Kanäle), sonst 1, 2, 3 … */
 export function channelLabel(index: number, total: number): string {
   return total <= 26 ? String.fromCharCode(65 + index) : String(index + 1);
+}
+
+/** Übliche Kanalzahl eines DALI-Gateways je Adressierung */
+export const DALI_PRESET: Record<DaliMode, number> = {
+  group: DALI_GROUPS_PER_LINE,
+  ecg: DALI_ECG_PER_LINE,
+};
+
+/** DALI-Linie (1-basiert) eines Kanals */
+export function daliLine(mode: DaliMode, index: number): number {
+  return Math.floor(index / (mode === 'group' ? DALI_GROUPS_PER_LINE : DALI_ECG_PER_LINE)) + 1;
+}
+
+/**
+ * Kanalbezeichnung eines Aktors. DALI: Gruppen „G1“ … „G16“ (bei mehreren
+ * Linien „1G1“, „2G1“ …), einzelne EVG „E1“ … „E64“.
+ */
+export function deviceChannelLabel(
+  d: Pick<Device, 'type' | 'daliMode' | 'channels'>,
+  index: number,
+): string {
+  if (d.type !== 'dali') return channelLabel(index, d.channels.length);
+  if (d.daliMode === 'ecg') return `E${(index % DALI_ECG_PER_LINE) + 1}`;
+  const g = `G${(index % DALI_GROUPS_PER_LINE) + 1}`;
+  return d.channels.length > DALI_GROUPS_PER_LINE ? `${daliLine('group', index)}${g}` : g;
+}
+
+export interface DaliLineUsage {
+  line: number;
+  /** Belegte Kanäle (Gruppen bzw. EVG) */
+  used: number;
+  channels: number;
+  /** EVG an der Linie (Gruppen: Summe der Angaben; Einzel-EVG: belegte Kanäle) */
+  ecg: number;
+  /** Gruppen ohne EVG-Angabe, aber mit Funktion */
+  unknown: number;
+}
+
+/** Auslastung je DALI-Linie (max. 64 EVG) */
+export function daliLines(d: Device): DaliLineUsage[] {
+  if (d.type !== 'dali') return [];
+  const lines = new Map<number, DaliLineUsage>();
+  d.channels.forEach((c, i) => {
+    const line = daliLine(d.daliMode, i);
+    const u = lines.get(line) ?? { line, used: 0, channels: 0, ecg: 0, unknown: 0 };
+    u.channels++;
+    if (c) u.used++;
+    if (d.daliMode === 'ecg') {
+      if (c) u.ecg++;
+    } else {
+      const n = d.daliEcg[i];
+      if (typeof n === 'number') u.ecg += n;
+      else if (c) u.unknown++;
+    }
+    lines.set(line, u);
+  });
+  return [...lines.values()];
 }
 
 export const instanceKey = (positionId: string, instance: number) => `${positionId}:${instance}`;

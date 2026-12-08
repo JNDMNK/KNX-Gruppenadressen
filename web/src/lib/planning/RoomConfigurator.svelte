@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     channelAssignments,
-    channelLabel,
+    deviceChannelLabel,
     defaultLabel,
     instanceKey,
     newId,
@@ -81,7 +81,7 @@
     const out: string[] = [];
     for (let i = 0; i < p.count; i++) {
       const c = channels.get(instanceKey(p.id, i));
-      if (c) out.push(`${c.device.name} ${channelLabel(c.channel, c.device.channels.length)}`);
+      if (c) out.push(`${c.device.name} ${deviceChannelLabel(c.device, c.channel)}`);
     }
     if (out.length > 3) return `${out.slice(0, 3).join(', ')} … (+${out.length - 3})`;
     return out.join(', ');

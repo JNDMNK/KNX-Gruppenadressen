@@ -1,4 +1,4 @@
-import { channelLabel, instanceKey } from './devices.js';
+import { deviceChannelLabel, instanceKey } from './devices.js';
 import { generatePlan, type PlanResult } from './planning.js';
 import type { Device, Plan } from './schemas/projects.js';
 import type { ProfileChannel, ProfileObject } from './schemas/knx-profile.js';
@@ -144,7 +144,7 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
           product,
           cabinet: device.cabinet,
           channel: ci,
-          channelLabel: pch?.label || channelLabel(ci, device.channels.length),
+          channelLabel: pch?.label || deviceChannelLabel(device, ci),
           functionLabel: a.label,
           gaKey: a.key,
           ga: a.text,

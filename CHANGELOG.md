@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.36] – 2026-12-08
+
+### Neu
+
+- **DALI-Gateways in der Aktor-Kanalplanung:** neuer Aktortyp „DALI-Gateway“ (Kürzel DG) für geschaltetes und dimmbares Licht.
+  - Die Adressierung ist wählbar:
+    - **DALI-Gruppen:** 16 je Linie, Kanäle „G1“ bis „G16“, bei zwei Linien „1G1“ … „2G16“.
+    - **Einzelne EVG:** 64 je Linie, Kanäle „E1“ bis „E64“.
+  - „Automatisch belegen“ ordnet Licht- und Dimmfunktionen zu.
+  - Bei Gruppen lässt sich je Gruppe die Anzahl der EVG eintragen. Der GA-Planer zeigt daraus die Auslastung je Linie und warnt in der Plausibilitätsprüfung, wenn eine Linie mehr als 64 EVG hätte. Die EVG-Zahl erscheint auch im Druck der Kanalbelegung.
+  - DALI wird beim Katalog-CSV (Typ „DALI-Gateway“) und beim Import von KNX-Produktdateien erkannt.
+
 ## [0.0.35] – 2026-12-08
 
 ### Neu

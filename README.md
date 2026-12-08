@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.35:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.36:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -147,6 +147,15 @@ Unter **Vorlagen** werden die Regeln gepflegt, nach denen der GA-Planer später 
 - **Rückgängig/Wiederholen** (Strg+Z / Strg+Umschalt+Z) und automatisches Speichern. Bearbeiten zwei Personen gleichzeitig, wird das erkannt und nichts überschrieben.
 - Jede Funktion im Raum enthält eine Kopie ihrer Funktionsvorlage. Wird die Vorlage in der Richtlinie geändert, markiert der Raum-Konfigurator die betroffenen Funktionen; **Vorlage aktualisieren** (je Funktion oder „Alle aktualisieren“) übernimmt die neue Fassung, rückgängig machbar.
 
+## DALI-Gateways
+
+In der Aktor-Kanalplanung gibt es den Typ **DALI-Gateway**. Beim Anlegen wählst du die Adressierung:
+
+- **DALI-Gruppen:** Jeder Kanal ist eine DALI-Gruppe (16 je Linie, Kanäle `G1` bis `G16`; mit 32 Kanälen zwei Linien, `1G1` bis `2G16`). Je Gruppe kann die Anzahl der EVG/Leuchten eingetragen werden. Daraus zeigt der GA-Planer die Auslastung je Linie, und die Plausibilitätsprüfung warnt, wenn eine Linie mehr als 64 EVG hätte.
+- **Einzelne EVG:** Jeder Kanal ist ein einzeln adressiertes Vorschaltgerät (`E1` bis `E64`).
+
+Passende Funktionen für „Automatisch belegen“ sind Licht geschaltet und Licht dimmbar. Die Gruppenadressen ändern sich durch den Aktortyp nicht: Schalten, Dimmen, Helligkeitswert und Rückmeldungen kommen wie bisher aus der Vorlage der Funktion.
+
 ## Aktoren-Katalog
 
 Unter **Katalog** (Navigation) werden Aktoren und andere Geräte gepflegt: Hersteller (z. B. ABB, Gira, MDT), Bezeichnung, Artikelnummer, Typ, Kanäle, Breite in TE, EK und LP netto sowie eine Beschreibung (bis 20.000 Zeichen, mit einfacher Formatierung: `# Überschrift`, `**fett**`, `*kursiv*`, `- Liste`, `1. Liste`, `` `Code` ``, `[Datenblatt](https://…)`; Editor mit Vorschau). Aus Sicherheitsgründen wird kein HTML übernommen, Links sind nur mit `https://`, `http://` oder `mailto:` erlaubt. Persönliche Einträge sieht nur der Ersteller. Firmen-Einträge sehen alle Mitglieder, bearbeiten dürfen sie Firmen-Admins.
@@ -159,7 +168,7 @@ Der Katalog wird **nicht** mit Herstellerdaten vorbefüllt, weil sich Artikelnum
 Hersteller;Bezeichnung;Artikelnummer;Typ;Kanäle;TE;EK;LP;Beschreibung
 ```
 
-Typ ist z. B. `Schaltaktor`, `Dimmaktor`, `Jalousieaktor`, `Heizungsaktor`, `Binäreingang` oder `Sonstiges`. Vor dem Import zeigt eine Vorschau, was neu angelegt, aktualisiert oder übersprungen wird und welche Zeilen fehlerhaft sind. Gleiche Einträge (Hersteller + Artikelnummer, ohne Artikelnummer Hersteller + Bezeichnung) werden wahlweise aktualisiert oder übersprungen. Höchstens 5000 Einträge je Katalog.
+Typ ist z. B. `Schaltaktor`, `Dimmaktor`, `DALI-Gateway`, `Jalousieaktor`, `Heizungsaktor`, `Binäreingang` oder `Sonstiges`. Vor dem Import zeigt eine Vorschau, was neu angelegt, aktualisiert oder übersprungen wird und welche Zeilen fehlerhaft sind. Gleiche Einträge (Hersteller + Artikelnummer, ohne Artikelnummer Hersteller + Bezeichnung) werden wahlweise aktualisiert oder übersprungen. Höchstens 5000 Einträge je Katalog.
 
 ### KNX-Produktdateien und Verknüpfungsliste
 

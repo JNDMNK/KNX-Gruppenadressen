@@ -161,6 +161,7 @@ export const CATALOG_CSV_HEADER = [
 export const CATALOG_TYPE_NAMES: Record<DeviceType, string> = {
   switch: 'Schaltaktor',
   dimmer: 'Dimmaktor',
+  dali: 'DALI-Gateway',
   blind: 'Jalousieaktor',
   heating: 'Heizungsaktor',
   input: 'Binäreingang',
@@ -168,6 +169,7 @@ export const CATALOG_TYPE_NAMES: Record<DeviceType, string> = {
 };
 
 const TYPE_ALIASES: [RegExp, DeviceType][] = [
+  [/^dali/i, 'dali'],
   [/^(switch|schalt)/i, 'switch'],
   [/^(dimmer|dimm)/i, 'dimmer'],
   [/^(blind|jalousie|rollladen|rolladen|shutter)/i, 'blind'],

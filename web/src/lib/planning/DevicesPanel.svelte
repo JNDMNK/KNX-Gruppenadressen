@@ -8,8 +8,12 @@
     bomTotals,
     cabinetWidth,
     channelAssignments,
-    channelLabel,
     clearOrphanChannels,
+    DALI_ECG_PER_LINE,
+    DALI_MODES,
+    DALI_PRESET,
+    daliLines,
+    deviceChannelLabel,
     DEVICE_PRESETS,
     DEVICE_TYPES,
     deviceFits,
@@ -25,6 +29,7 @@
     type DeviceProfile,
     type LinkRow,
     type DeviceType,
+    type DaliMode,
   } from '@ga-planer/shared';
   import { apiGet } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
@@ -54,7 +59,7 @@
   let openLinks = $state<string | null>(null);
   const chLabel = (d: Device, i: number) => {
     const p = d.profile?.channels[i]?.label;
-    return p && p.length <= 4 ? p : channelLabel(i, d.channels.length);
+    return p && p.length <= 4 ? p : deviceChannelLabel(d, i);
   };
   const linkHint = (r: LinkRow) =>
     r.noProfile
@@ -112,6 +117,7 @@
 
   // Neuer Aktor
   let newType = $state<DeviceType>('switch');
+  let newDaliMode = $state<DaliMode>('group');
   let newChannels = $state(8);
   let newName = $state('');
   let newCabinet = $state('');
@@ -167,8 +173,43 @@
     newTe = '';
     newPriceBuy = '';
     newPriceList = '';
+    if (newType === 'dali') {
+      newChannels = DALI_PRESET[newDaliMode];
+      return;
+    }
     const presets = DEVICE_PRESETS[newType];
     if (!presets.includes(newChannels)) newChannels = presets[Math.min(1, presets.length - 1)]!;
+  }
+
+  async function setDaliMode(d: Device, mode: DaliMode) {
+    if (mode === d.daliMode) return;
+    if (d.channels.some(Boolean)) {
+      const ok = await confirmDialog({
+        title: t('devices.daliModeChange'),
+        message: t('devices.daliModeChangeMessage'),
+        confirmLabel: t('common.confirm'),
+      });
+      if (!ok) return;
+    }
+    update(d.id, (x) => {
+      x.daliMode = mode;
+      x.daliEcg = [];
+    });
+  }
+
+  function setEcg(d: Device, index: number, value: string) {
+    const n = value.trim() === '' ? null : Math.round(Number(value));
+    update(
+      d.id,
+      (x) => {
+        const list = Array.from({ length: x.channels.length }, (_, i) => x.daliEcg[i] ?? null);
+        list[index] =
+          n === null || !Number.isFinite(n) ? null : Math.max(0, Math.min(DALI_ECG_PER_LINE, n));
+        while (list.length && list[list.length - 1] === null) list.pop();
+        x.daliEcg = list;
+      },
+      `de-${d.id}-${index}`,
+    );
   }
 
   function add(e: SubmitEvent) {
@@ -190,6 +231,8 @@
         priceBuy: num(newPriceBuy),
         priceList: num(newPriceList),
         profile: catalogId && newProfile ? $state.snapshot(newProfile) : null,
+        daliMode: newDaliMode,
+        daliEcg: [],
       });
     });
     newName = '';
@@ -230,6 +273,7 @@
         count < x.channels.length
           ? x.channels.slice(0, count)
           : [...x.channels, ...Array.from({ length: count - x.channels.length }, () => null)];
+      x.daliEcg = x.daliEcg.slice(0, count);
     });
   }
 
@@ -347,6 +391,18 @@
           {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{typeLabel(ty)}</option>{/each}
         </select>
       </label>
+      {#if newType === 'dali'}
+        <label>
+          {t('devices.daliMode')}
+          <select
+            bind:value={newDaliMode}
+            onchange={() => (newChannels = DALI_PRESET[newDaliMode])}
+          >
+            {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
+              >{/each}
+          </select>
+        </label>
+      {/if}
       <label>
         {t('devices.channels')}
         <input
@@ -470,6 +526,24 @@
                   {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{typeLabel(ty)}</option>{/each}
                 </select>
               </label>
+              {#if d.type === 'dali'}
+                <label>
+                  {t('devices.daliMode')}
+                  <select
+                    value={d.daliMode}
+                    onchange={(e) => {
+                      const sel = e.currentTarget;
+                      void setDaliMode(d, sel.value as DaliMode).then(() => {
+                        sel.value = d.daliMode;
+                      });
+                    }}
+                  >
+                    {#each DALI_MODES as m (m)}<option value={m}
+                        >{t(`devices.daliMode_${m}`)}</option
+                      >{/each}
+                  </select>
+                </label>
+              {/if}
               <label>
                 {t('devices.channels')}
                 <input
@@ -570,7 +644,22 @@
             </div>
           {/if}
 
-          <ol class="channels">
+          {#if d.type === 'dali'}
+            <p class="muted small dali">
+              {d.daliMode === 'group' ? t('devices.daliHint') : t('devices.daliHintEcg')}
+              {#each daliLines(d) as l (l.line)}
+                <span class:warn={l.ecg > DALI_ECG_PER_LINE}
+                  >· {t('devices.daliLine', {
+                    line: l.line,
+                    ecg: l.ecg,
+                    max: DALI_ECG_PER_LINE,
+                  })}{#if l.unknown}
+                    ({t('devices.daliLineUnknown', { count: l.unknown })}){/if}</span
+                >
+              {/each}
+            </p>
+          {/if}
+          <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
             {#each d.channels as c, i (i)}
               {@const o = options(d, i)}
               <li class:used={!!c} class:orphan={!!c && !o.current}>
@@ -615,6 +704,24 @@
                       </optgroup>
                     {/if}
                   </select>
+                {/if}
+                {#if d.type === 'dali' && d.daliMode === 'group'}
+                  {#if ro}
+                    <span class="muted small ecgval">{d.daliEcg[i] ?? '–'} {t('devices.ecg')}</span>
+                  {:else}
+                    <input
+                      class="ecgval"
+                      type="number"
+                      min="0"
+                      max={DALI_ECG_PER_LINE}
+                      inputmode="numeric"
+                      placeholder={t('devices.ecg')}
+                      title={t('devices.ecgLabel', { channel: chLabel(d, i) })}
+                      aria-label={t('devices.ecgLabel', { channel: chLabel(d, i) })}
+                      value={d.daliEcg[i] ?? ''}
+                      oninput={(e) => setEcg(d, i, e.currentTarget.value)}
+                    />
+                  {/if}
                 {/if}
               </li>
             {/each}
@@ -834,10 +941,25 @@
   }
   .channels li {
     display: grid;
-    grid-template-columns: 2.4rem minmax(0, 1fr);
+    grid-template-columns: 2.6rem minmax(0, 1fr);
     gap: 0.4rem;
     align-items: center;
     font-size: 0.9rem;
+  }
+  .channels.ecg li {
+    grid-template-columns: 2.6rem minmax(0, 1fr) 3.6rem;
+  }
+  .ecgval {
+    min-height: 2.1rem;
+    padding: 0.2rem 0.3rem;
+    font-size: 0.85rem;
+  }
+  .dali {
+    margin: 0;
+  }
+  .dali .warn {
+    color: var(--danger);
+    font-weight: 600;
   }
   .channels select {
     min-height: 2.1rem;
