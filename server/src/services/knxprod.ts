@@ -380,7 +380,9 @@ function profileChannels(app: AppData): ProfileChannel[] {
     const transmit = flagOn(attr('TransmitFlag'));
     return {
       number,
-      text: subst(t.Text || ref.Text || t2.Text || co.Text, ctx).slice(0, 200),
+      text: subst(t.Text || ref.Text || t2.Text || co.Text, ctx)
+        .replace(/[\s:]+$/, '')
+        .slice(0, 200),
       func: subst(
         t.FunctionText || ref.FunctionText || t2.FunctionText || co.FunctionText,
         ctx,
@@ -401,6 +403,42 @@ function profileChannels(app: AppData): ProfileChannel[] {
     const g = groups.get(h.ctx.group) ?? { ctx: h.ctx, objects: new Map() };
     g.objects.set(o.number, o);
     groups.set(h.ctx.group, g);
+  }
+  // Applikationen ohne Kanal-Elemente (z. B. MDT): Kanäle aus dem Objektnamen ("Kanal A: …")
+  if (!groups.size) {
+    const root: Ctx = { module: null, argNames: new Map(), group: null, label: '' };
+    const allRefs: string[] = [];
+    const collectAll = (n: DynNode) => {
+      for (const c of n.children) {
+        if (c.type === 'ref') allRefs.push(c.attrs.RefId ?? '');
+        else collectAll(c);
+      }
+    };
+    collectAll(app.dynamic);
+    const visibleRefs = new Set(hits.map((h) => h.refId));
+    const byLabel = new Map<string, { ctx: Ctx; objects: Map<number, ProfileObject> }>();
+    const seen = new Set<string>();
+    // Erst die sichtbaren, dann die übrigen Objekte
+    for (const pass of [true, false]) {
+      for (const refId of allRefs) {
+        if (visibleRefs.has(refId) !== pass) continue;
+        const o = toObject(refId, root, pass);
+        const label = o ? channelPrefix(o.text) : '';
+        if (!o || !label) continue;
+        const k = `${label}|${o.text}|${o.func}|${o.dpt}`.toLowerCase();
+        if (seen.has(k)) continue;
+        const g = byLabel.get(label) ?? {
+          ctx: { ...root, group: label, label },
+          objects: new Map(),
+        };
+        if (g.objects.has(o.number)) continue;
+        seen.add(k);
+        g.objects.set(o.number, o);
+        byLabel.set(label, g);
+      }
+    }
+    for (const [label, g] of byLabel)
+      if ([...g.objects.values()].some((o) => o.visible)) groups.set(label, g);
   }
   // Nicht sichtbare Objekte derselben Gruppe ergänzen
   for (const [id, g] of groups) {
@@ -470,6 +508,35 @@ function profileChannels(app: AppData): ProfileChannel[] {
       (a.objects[0]?.number ?? 0) - (b.objects[0]?.number ?? 0),
   );
   return list.slice(0, 64).map(({ label, objects }) => ({ label, objects }));
+}
+
+/** Kanalname am Anfang eines Objektnamens, z. B. "Kanal A: Fahren" → "Kanal A" */
+const CHANNEL_PREFIX =
+  /^\s*((?:kanal|channel|ausgang|output|eingang|input|gruppe|group|kreis|circuit)\s*[A-Z]?\d{0,3}[A-Z]?)\s*(?:[:\-–]|$)/i;
+export function channelPrefix(text: string): string {
+  const m = CHANNEL_PREFIX.exec(text);
+  return m && /[A-Z0-9]$/i.test(m[1]!.trim()) ? m[1]!.trim() : '';
+}
+
+/**
+ * Wählt die Gerätekanäle aus den gefundenen Kanälen: Liefert die Applikation mehr Kanäle
+ * als das Gerät hat (z. B. zusätzlich „Manuelle Bedienung“), zählen die gleichartigen.
+ */
+export function pickChannels(channels: ProfileChannel[], count: number): ProfileChannel[] {
+  const clean = channels.map((c) => ({ ...c, label: c.label.replace(/[\s:–-]+$/, '').trim() }));
+  if (clean.length <= count) return clean;
+  const stem = (l: string) =>
+    l
+      .replace(/\s*[A-Z]?\d{0,3}[A-Z]?$/i, '')
+      .trim()
+      .toLowerCase();
+  const freq = new Map<string, number>();
+  for (const c of clean) freq.set(stem(c.label), (freq.get(stem(c.label)) ?? 0) + 1);
+  const [best, n] = [...freq].sort((a, b) => b[1] - a[1])[0]!;
+  if (n < 2) return clean.slice(0, count);
+  const main = clean.filter((c) => stem(c.label) === best);
+  const rest = clean.filter((c) => stem(c.label) !== best);
+  return [...main, ...rest].slice(0, count);
 }
 
 function findChannel(n: DynNode): DynNode | null {
@@ -571,7 +638,7 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
 
   // Hardware: Produkte und zugehörige Applikationen
   const products = new Map<string, HwProduct>();
-  const h2pApp = new Map<string, string>();
+  const h2pApp = new Map<string, string[]>();
   {
     const tr = translationCollector((id) => id.includes('_P-'));
     let hwName = '';
@@ -591,7 +658,8 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
             hardwareName: hwName,
           });
         } else if (name === 'Hardware2Program' && a.Id) h2p = a.Id;
-        else if (name === 'ApplicationProgramRef' && h2p) h2pApp.set(h2p, a.RefId ?? '');
+        else if (name === 'ApplicationProgramRef' && h2p && a.RefId)
+          h2pApp.set(h2p, [...(h2pApp.get(h2p) ?? []), a.RefId]);
       },
       (name) => tr.close(name),
     );
@@ -655,13 +723,19 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
     appCache.set(appId, res);
     return res;
   };
+  // Manche Hersteller (z. B. ABB) verweisen je Gerät auf mehrere Applikationen, von denen
+  // nur eine Kommunikationsobjekte enthält (die andere ist z. B. reine Firmware)
+  const objectCount = (r: { channels: ProfileChannel[] } | null) =>
+    r ? r.channels.reduce((n, c) => n + c.objects.length, 0) : -1;
+  const bestApp = (ids: string[]) =>
+    ids.map(appFor).reduce((best, r) => (objectCount(r) > objectCount(best) ? r : best), null);
 
   const out: KnxprodProduct[] = [];
   for (const it of items) {
     const p = products.get(it.productId);
-    const appId = h2pApp.get(it.h2p);
-    if (!p || !appId) continue;
-    const app = appFor(appId);
+    const appIds = h2pApp.get(it.h2p);
+    if (!p || !appIds?.length) continue;
+    const app = bestApp(appIds);
     const name = (p.text || it.name || p.hardwareName).trim();
     const fromName = channelsFromName(p.hardwareName) ?? channelsFromName(name);
     const channels = app?.channels ?? [];
@@ -672,7 +746,8 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
       name: name.slice(0, 120),
       orderNumber: p.orderNumber.slice(0, 60),
       widthMm: p.widthMm,
-      te: p.widthMm ? Math.round((p.widthMm / 18) * 2) / 2 : null,
+      // Breite auf ganze TE (18 mm); Hersteller geben z. B. 207 mm für 12 TE an
+      te: p.widthMm ? Math.max(1, Math.round(p.widthMm / 18)) : null,
       type: guessType(`${it.section} ${p.hardwareName} ${name} ${app?.label ?? ''}`),
       channels: count,
       profile: {
@@ -681,7 +756,7 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
         product: (p.hardwareName || name).slice(0, 200),
         orderNumber: p.orderNumber.slice(0, 60),
         application: (app?.label ?? '').slice(0, 160),
-        channels: channels.slice(0, count),
+        channels: pickChannels(channels, count),
       },
     });
   }

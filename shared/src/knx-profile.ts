@@ -21,6 +21,7 @@ export function formatDpt(dpt: string): string {
   return n ? `${n[1]}.xxx` : dpt;
 }
 
+const CHANNEL_NAME = /^\s*(?:kanal|channel|ausgang|output)\s*(?=[a-z0-9])[a-z]?\d{0,3}[a-z]?\b/i;
 const STATUS_WORDS = /(rückmeld|status|zustand|istwert|\brm\b|feedback|meldung)/i;
 const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'eingang', 'ausgang', 'objekt', 'kanal']);
 const tokens = (s: string) =>
@@ -43,7 +44,10 @@ export function objectScore(ga: { name: string; dpt: string }, o: ProfileObject)
     else return -100;
   }
   const wantsStatus = STATUS_WORDS.test(ga.name);
-  const isStatus = o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(o.text);
+  // "Ausgang"/"Output" im Objektnamen kennzeichnet Rückmeldungen (Gira: "A1 - Ausgang"),
+  // nicht aber als Kanalname am Anfang (ABB: "Ausgang A - Direkt")
+  const text = o.text.replace(CHANNEL_NAME, '');
+  const isStatus = o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(text);
   score += wantsStatus === isStatus ? 3 : -3;
   const words = new Set(tokens(o.func));
   let named = 0;

@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.37] – 2026-12-08
+
+### Behoben
+
+- **KNX-Produktdateien von MDT und ABB:** Bisher wurden die Produkte erkannt, aber ohne Kommunikationsobjekte.
+  - **MDT** legt in der Applikation keine Kanäle an. Die Kanäle werden jetzt aus dem Objektnamen gebildet („Kanal A: Rollladen Auf/Ab“).
+  - **ABB** verweist je Gerät auf zwei Applikationen, von denen eine nur die Firmware enthält. Jetzt wird die Applikation mit den Objekten genommen. Gerätekanäle wie „Manuelle Bedienung“ werden nicht mehr als Ausgang gezählt.
+  - Die Zuordnung Gruppenadresse → Objekt hielt bei ABB jedes Objekt für eine Rückmeldung, weil der Kanal „Ausgang A“ heißt. Das ist korrigiert.
+  - Geprüft mit MDT JAL-xx.02 (Applikation 3.8), ABB JRA/S x.230.5.2 und Gira-Schaltaktoren. Bei einer Jalousie werden jeweils Auf/Ab, Stopp/Lamelle, Position, Lamellenposition und beide Rückmeldungen zugeordnet.
+- Die Breite aus der Produktdatei wird auf ganze TE gerundet. Der ABB JRA/S 12fach hat jetzt 12 statt 11,5 TE.
+
 ## [0.0.36] – 2026-12-08
 
 ### Neu

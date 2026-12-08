@@ -169,3 +169,49 @@ describe('ETS-Export mit Aktor-Hinweisen', () => {
     expect(buildEtsCsv(plan).csv).not.toContain('Obj. 598');
   });
 });
+
+describe('Kanalname im Objektnamen', () => {
+  it('hält „Ausgang A“ am Anfang nicht für eine Rückmeldung', () => {
+    const ch = {
+      label: 'Ausgang A',
+      objects: [
+        {
+          number: 95,
+          text: 'Ausgang A - Direkt',
+          func: 'auf/ab',
+          dpt: 'DPST-1-8',
+          size: '1 Bit',
+          dir: 'in' as const,
+          visible: true,
+        },
+        {
+          number: 107,
+          text: 'Ausgang A - Status',
+          func: 'Status Höhe',
+          dpt: 'DPST-5-1',
+          size: '1 Byte',
+          dir: 'out' as const,
+          visible: false,
+        },
+        {
+          number: 98,
+          text: 'Ausgang A - Direkt',
+          func: 'Höhe anfahren',
+          dpt: 'DPST-5-1',
+          size: '1 Byte',
+          dir: 'in' as const,
+          visible: false,
+        },
+      ],
+    };
+    const r = matchObjects(
+      [
+        { name: 'Auf/Ab', dpt: 'DPST-1-8' },
+        { name: 'Position', dpt: 'DPST-5-1' },
+        { name: 'Rückmeldung Position', dpt: 'DPST-5-1' },
+      ],
+      ch,
+    );
+    expect(r.map((o) => o?.number ?? null)).toEqual([95, 98, 107]);
+  });
+});

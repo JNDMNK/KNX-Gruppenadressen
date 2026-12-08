@@ -226,3 +226,84 @@ describe('Katalog-Import aus KNX-Produktdatei', () => {
     expect(bad.json().error).toBe('knxprod_invalid');
   });
 });
+
+describe('parseKnxprod: Aufbau anderer Hersteller', () => {
+  // MDT-ähnlich: keine Kanal-Elemente, Kanal steht im Objektnamen ("Channel A: …").
+  // ABB-ähnlich: je Gerät zwei Applikationen, die erste ohne Objekte (nur Firmware).
+  const B = `${M}_A-0002-10-BEEF`;
+  const PEI = `${M}_A-0002-20-F00D`;
+  const hw = hardware
+    .replace('Schaltaktor 2fach 16 A REG', 'Jalousieaktor 2fach')
+    .replace(
+      `<ApplicationProgramRef RefId="${A}" />`,
+      `<ApplicationProgramRef RefId="${B}" /><ApplicationProgramRef RefId="${PEI}" />`,
+    );
+  const obj = (n: number, text: string, func: string, dpt: string, write = true) =>
+    `<ComObject Id="${B}_O-${n}" Name="o${n}" Text="${text}" Number="${n}" FunctionText="${func}" ObjectSize="1 Bit" WriteFlag="${write ? 'Enabled' : 'Disabled'}" TransmitFlag="${write ? 'Disabled' : 'Enabled'}" DatapointType="${dpt}" />`;
+  const objs = [
+    obj(0, 'Central function', 'Up/Down', 'DPST-1-8'),
+    obj(10, 'Channel A: {{1}}', 'Up/Down', 'DPST-1-8'),
+    obj(11, 'Channel A:', 'Stop', 'DPST-1-17'),
+    obj(12, 'Channel A:', 'Absolute position', 'DPST-5-1'),
+    obj(13, 'Channel A:', 'Status current position', 'DPST-5-1', false),
+    obj(20, 'Channel B: {{1}}', 'Up/Down', 'DPST-1-8'),
+    obj(21, 'Channel B:', 'Stop', 'DPST-1-17'),
+    obj(22, 'Channel B:', 'Absolute position', 'DPST-5-1'),
+    obj(23, 'Channel B:', 'Status current position', 'DPST-5-1', false),
+  ];
+  const nums = [0, 10, 11, 12, 13, 20, 21, 22, 23];
+  const ref = (n: number) => `<ComObjectRefRef RefId="${B}_O-${n}_R-${n}" />`;
+  const app = `<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="${NS}"><ManufacturerData><Manufacturer RefId="${M}"><ApplicationPrograms>
+<ApplicationProgram Id="${B}" Name="Shutters 2-fold" ApplicationVersion="56">
+  <Static>
+    <Parameters><Parameter Id="${B}_P-1" Name="Pos" Value="0" /></Parameters>
+    <ParameterRefs><ParameterRef Id="${B}_P-1_R-1" RefId="${B}_P-1" /></ParameterRefs>
+    <ComObjectTable>${objs.join('')}</ComObjectTable>
+    <ComObjectRefs>${nums.map((n) => `<ComObjectRef Id="${B}_O-${n}_R-${n}" RefId="${B}_O-${n}" />`).join('')}</ComObjectRefs>
+  </Static>
+  <Dynamic>
+    <ChannelIndependentBlock><ParameterBlock Id="${B}_PB-1" Text="General">${ref(0)}</ParameterBlock></ChannelIndependentBlock>
+    <ParameterBlock Id="${B}_PB-2" Text="Channel A">${ref(10)}${ref(11)}
+      <choose ParamRefId="${B}_P-1_R-1"><when test="1">${ref(12)}${ref(13)}</when></choose>
+    </ParameterBlock>
+    <ParameterBlock Id="${B}_PB-3" Text="Channel B">${ref(20)}${ref(21)}
+      <choose ParamRefId="${B}_P-1_R-1"><when test="1">${ref(22)}${ref(23)}</when></choose>
+    </ParameterBlock>
+  </Dynamic>
+</ApplicationProgram>
+</ApplicationPrograms>
+<Languages><Language Identifier="de-DE"><TranslationUnit RefId="${B}">
+  <TranslationElement RefId="${B}_O-10"><Translation AttributeName="FunctionText" Text="Auf/Ab" /></TranslationElement>
+</TranslationUnit></Language></Languages>
+</Manufacturer></ManufacturerData></KNX>`;
+  const pei = `<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="${NS}"><ManufacturerData><Manufacturer RefId="${M}"><ApplicationPrograms>
+<ApplicationProgram Id="${PEI}" Name="Shutters firmware" ApplicationVersion="32"><Static><Code /></Static></ApplicationProgram>
+</ApplicationPrograms></Manufacturer></ManufacturerData></KNX>`;
+
+  it('findet Kanäle über den Objektnamen und nimmt die Applikation mit Objekten', () => {
+    const r = parseKnxprod(
+      zipSync({
+        'knx_master.xml': strToU8(master),
+        [`${M}/Hardware.xml`]: strToU8(hw),
+        [`${M}/Catalog.xml`]: strToU8(catalog),
+        [`${M}/${B}.xml`]: strToU8(app),
+        [`${M}/${PEI}.xml`]: strToU8(pei),
+      }),
+    );
+    const p = r.products[0]!;
+    expect(p.type).toBe('blind');
+    expect(p.profile.application).toBe('Shutters 2-fold v3.8');
+    expect(p.profile.channels.map((c) => c.label)).toEqual(['Channel A', 'Channel B']);
+    expect(
+      p.profile.channels[0]!.objects.map((o) => [o.number, o.text, o.func, o.visible]),
+    ).toEqual([
+      [10, 'Channel A', 'Auf/Ab', true],
+      [11, 'Channel A', 'Stop', true],
+      [12, 'Channel A', 'Absolute position', false],
+      [13, 'Channel A', 'Status current position', false],
+    ]);
+    expect(p.profile.channels[1]!.objects.map((o) => o.number)).toEqual([20, 21, 22, 23]);
+  });
+});
