@@ -13,7 +13,8 @@
   import BulkBar from './BulkBar.svelte';
   import type { PlanEditor } from './editor.svelte';
 
-  let { editor }: { editor: PlanEditor } = $props();
+  let { editor, openChecks = 0 }: { editor: PlanEditor; openChecks?: number } = $props();
+  let checksEl = $state<HTMLElement>();
 
   let view = $state<'tree' | 'table'>('tree');
   let query = $state('');
@@ -31,6 +32,13 @@
   /** Auswahl aus der Plausibilitätsprüfung („Anzeigen“) */
   let focus = $state<{ label: string; keys: Set<string> } | null>(null);
   let showChecks = $state(false);
+  // Aus der Statuszeile im Projektkopf: Prüfung aufklappen und hinscrollen
+  $effect(() => {
+    if (openChecks > 0) {
+      showChecks = true;
+      requestAnimationFrame(() => checksEl?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    }
+  });
   /** Mehrfachauswahl für die Massenbearbeitung */
   let selecting = $state(false);
   const selected = new SvelteSet<string>();
@@ -344,7 +352,7 @@
     </div>
   {/if}
   {#if r.addresses.length}
-    <div class="checks" class:ok={checks.length === 0}>
+    <div class="checks" class:ok={checks.length === 0} bind:this={checksEl}>
       {#if checks.length === 0}
         <span>✓ {t('plan.checksOk')}</span>
       {:else}

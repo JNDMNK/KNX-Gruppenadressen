@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import {
     channelAssignments,
     deviceChannelLabel,
@@ -370,15 +371,16 @@
     tplName = room?.name ?? '';
   }
 
-  function addRoom(floorId: string | null, key: string) {
+  function addRoom(floorId: string | null, key: string): string | null {
     const name = (newRoom[key] ?? '').trim();
-    if (!name) return;
+    if (!name) return null;
+    const id = newId();
     const rt = roomTemplates.find((r) => r.name === newRoomTpl[key]);
     editor.change((d) => {
       const inFloor = d.rooms.filter((r) => r.floorId === floorId).length;
       const lastIdx = d.rooms.findLastIndex((r) => r.floorId === floorId);
       const room: Room = {
-        id: newId(),
+        id,
         floorId,
         name,
         short: '',
@@ -388,6 +390,37 @@
       if (rt) insertTemplate(d, room, rt);
     });
     newRoom[key] = '';
+    return id;
+  }
+
+  // Ansicht: alle Räume untereinander oder ein Raum mit Raumauswahl (für große Projekte)
+  const VIEW_KEY = 'ga-planer.roomView';
+  const SINGLE_FROM = 8;
+  let view = $state<'all' | 'single'>('all');
+  onMount(() => {
+    const v = localStorage.getItem(VIEW_KEY);
+    view = v === 'all' || v === 'single' ? v : plan.rooms.length >= SINGLE_FROM ? 'single' : 'all';
+  });
+  function setView(v: 'all' | 'single') {
+    view = v;
+    localStorage.setItem(VIEW_KEY, v);
+  }
+  let selected = $state<string | null>(null);
+  const selectedKey = $derived(
+    selected && (selected === CENTRAL || plan.rooms.some((r) => r.id === selected))
+      ? selected
+      : (plan.rooms[0]?.id ?? CENTRAL),
+  );
+  const selectedRoom = $derived(plan.rooms.find((r) => r.id === selectedKey));
+  const openTaskCount = (roomId: string) =>
+    (tasksByRoom.get(roomId) ?? []).filter((x) => !x.done).length;
+  const SINGLE_NEW = '__single__';
+  let newRoomFloor = $state('');
+  function addRoomSingle(e: SubmitEvent) {
+    e.preventDefault();
+    const floorId = newRoomFloor || plan.floors[0]?.id || null;
+    const id = addRoom(floorId, SINGLE_NEW);
+    if (id) selected = id;
   }
 
   function openPicker(key: string) {
@@ -686,63 +719,166 @@
     <div class="alert alert-warning">{t('plan.noBuilding')}</div>
   {/if}
 
-  {#each groups as g (g.id)}
-    <section class="floor">
-      <button
-        class="fhead"
-        type="button"
-        aria-expanded={!collapsed[g.id]}
-        onclick={() => (collapsed[g.id] = !collapsed[g.id])}
-      >
-        <span class="caret">{collapsed[g.id] ? '▸' : '▾'}</span>
-        <h3>{g.title}</h3>
-        {#if g.short}<span class="badge mono">{g.short}</span>{/if}
-        <span class="muted small">{t('plan.roomCount', { count: g.rooms.length })}</span>
-      </button>
-      {#if !collapsed[g.id]}
-        <div class="rooms">
-          {#each g.rooms as r (r.id)}
-            {@render roomCard(r.id, r.name, r.short)}
-          {/each}
-          {#if !ro && g.id !== '__nofloor__'}
-            <form
-              class="addroom"
-              onsubmit={(e) => {
-                e.preventDefault();
-                addRoom(g.id, g.id);
-              }}
-            >
-              <input
-                bind:value={newRoom[g.id]}
-                placeholder={t('plan.newRoomPlaceholder')}
-                maxlength="60"
-                aria-label={t('plan.addRoom')}
-              />
-              {#if roomTemplates.length}
-                <select bind:value={newRoomTpl[g.id]} aria-label={t('roomTpl.forNewRoom')}>
-                  <option value="">{t('roomTpl.noTemplate')}</option>
-                  {#each roomTemplates as rt (rt.name)}
-                    <option value={rt.name}>{rt.name}</option>
-                  {/each}
-                </select>
-              {/if}
-              <button class="btn btn-sm" type="submit" disabled={!newRoom[g.id]?.trim()}
-                >+ {t('plan.addRoom')}</button
-              >
-            </form>
-          {/if}
-        </div>
-      {/if}
-    </section>
-  {/each}
-
-  <section class="floor">
-    <div class="fhead static">
-      <h3>{t('plan.central')}</h3>
-      <span class="muted small">{t('plan.centralHint')}</span>
+  {#if plan.rooms.length}
+    <div class="viewbar">
+      <div class="seg" role="group" aria-label={t('plan.roomView')}>
+        <button
+          type="button"
+          class:on={view === 'all'}
+          aria-pressed={view === 'all'}
+          onclick={() => setView('all')}>{t('plan.roomViewAll')}</button
+        >
+        <button
+          type="button"
+          class:on={view === 'single'}
+          aria-pressed={view === 'single'}
+          onclick={() => setView('single')}>{t('plan.roomViewSingle')}</button
+        >
+      </div>
     </div>
-    <div class="rooms">{@render roomCard(CENTRAL, t('plan.centralRoom'), '')}</div>
-  </section>
+  {/if}
+
+  {#if view === 'single' && plan.rooms.length}
+    <nav class="roomnav" aria-label={t('plan.roomNav')}>
+      {#each groups as g (g.id)}
+        <div class="navrow">
+          <span class="navfloor" title={g.title}>{g.short || g.title}</span>
+          <div class="navrooms">
+            {#each g.rooms as r (r.id)}
+              {@const n = openTaskCount(r.id)}
+              <button
+                type="button"
+                class="navroom"
+                class:active={selectedKey === r.id}
+                aria-current={selectedKey === r.id ? 'true' : undefined}
+                onclick={() => (selected = r.id)}
+              >
+                <span>{r.name}</span>
+                <span class="cnt">{roomCount(r.id)}</span>
+                {#if n}<span
+                    class="tdot"
+                    title={t('plan.roomOpenTasks', { count: n })}
+                    aria-label={t('plan.roomOpenTasks', { count: n })}
+                  ></span>{/if}
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/each}
+      <div class="navrow">
+        <span class="navfloor"></span>
+        <div class="navrooms">
+          <button
+            type="button"
+            class="navroom"
+            class:active={selectedKey === CENTRAL}
+            aria-current={selectedKey === CENTRAL ? 'true' : undefined}
+            onclick={() => (selected = CENTRAL)}
+          >
+            <span>{t('plan.centralRoom')}</span>
+            <span class="cnt">{roomCount(CENTRAL)}</span>
+          </button>
+        </div>
+      </div>
+      {#if !ro}
+        <form class="addroom navadd" onsubmit={addRoomSingle}>
+          <input
+            bind:value={newRoom[SINGLE_NEW]}
+            placeholder={t('plan.newRoomPlaceholder')}
+            maxlength="60"
+            aria-label={t('plan.addRoom')}
+          />
+          {#if plan.floors.length > 1}
+            <select bind:value={newRoomFloor} aria-label={t('plan.floor')}>
+              {#each plan.floors as f (f.id)}<option value={f.id}>{f.name}</option>{/each}
+            </select>
+          {/if}
+          {#if roomTemplates.length}
+            <select bind:value={newRoomTpl[SINGLE_NEW]} aria-label={t('roomTpl.forNewRoom')}>
+              <option value="">{t('roomTpl.noTemplate')}</option>
+              {#each roomTemplates as rt (rt.name)}
+                <option value={rt.name}>{rt.name}</option>
+              {/each}
+            </select>
+          {/if}
+          <button class="btn btn-sm" type="submit" disabled={!newRoom[SINGLE_NEW]?.trim()}
+            >+ {t('plan.addRoom')}</button
+          >
+        </form>
+      {/if}
+    </nav>
+    <div class="rooms">
+      {#if selectedKey === CENTRAL}
+        {@render roomCard(CENTRAL, t('plan.centralRoom'), '')}
+      {:else if selectedRoom}
+        {@render roomCard(
+          selectedRoom.id,
+          selectedRoom.name,
+          [plan.floors.find((f) => f.id === selectedRoom.floorId)?.name, selectedRoom.short]
+            .filter(Boolean)
+            .join(' · '),
+        )}
+      {/if}
+    </div>
+  {:else}
+    {#each groups as g (g.id)}
+      <section class="floor">
+        <button
+          class="fhead"
+          type="button"
+          aria-expanded={!collapsed[g.id]}
+          onclick={() => (collapsed[g.id] = !collapsed[g.id])}
+        >
+          <span class="caret">{collapsed[g.id] ? '▸' : '▾'}</span>
+          <h3>{g.title}</h3>
+          {#if g.short}<span class="badge mono">{g.short}</span>{/if}
+          <span class="muted small">{t('plan.roomCount', { count: g.rooms.length })}</span>
+        </button>
+        {#if !collapsed[g.id]}
+          <div class="rooms">
+            {#each g.rooms as r (r.id)}
+              {@render roomCard(r.id, r.name, r.short)}
+            {/each}
+            {#if !ro && g.id !== '__nofloor__'}
+              <form
+                class="addroom"
+                onsubmit={(e) => {
+                  e.preventDefault();
+                  addRoom(g.id, g.id);
+                }}
+              >
+                <input
+                  bind:value={newRoom[g.id]}
+                  placeholder={t('plan.newRoomPlaceholder')}
+                  maxlength="60"
+                  aria-label={t('plan.addRoom')}
+                />
+                {#if roomTemplates.length}
+                  <select bind:value={newRoomTpl[g.id]} aria-label={t('roomTpl.forNewRoom')}>
+                    <option value="">{t('roomTpl.noTemplate')}</option>
+                    {#each roomTemplates as rt (rt.name)}
+                      <option value={rt.name}>{rt.name}</option>
+                    {/each}
+                  </select>
+                {/if}
+                <button class="btn btn-sm" type="submit" disabled={!newRoom[g.id]?.trim()}
+                  >+ {t('plan.addRoom')}</button
+                >
+              </form>
+            {/if}
+          </div>
+        {/if}
+      </section>
+    {/each}
+
+    <section class="floor">
+      <div class="fhead static">
+        <h3>{t('plan.central')}</h3>
+        <span class="muted small">{t('plan.centralHint')}</span>
+      </div>
+      <div class="rooms">{@render roomCard(CENTRAL, t('plan.centralRoom'), '')}</div>
+    </section>
+  {/if}
 </div>
 
 {#if dialog}
@@ -755,6 +891,95 @@
 {/if}
 
 <style>
+  .viewbar {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .seg button {
+    border: 0;
+    background: var(--surface);
+    color: var(--text);
+    padding: 0.35rem 0.75rem;
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .seg button.on {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .roomnav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .navrow {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+  .navfloor {
+    flex: none;
+    width: 2.6rem;
+    padding-top: 0.35rem;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .navrooms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+  .navroom {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+  }
+  .navroom:hover {
+    border-color: var(--accent);
+  }
+  .navroom.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+  }
+  .navroom .cnt {
+    font-size: 0.75rem;
+    opacity: 0.75;
+    font-variant-numeric: tabular-nums;
+  }
+  .tdot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--warning-text);
+  }
+  .navadd {
+    margin-top: 0.2rem;
+  }
   .floor {
     display: flex;
     flex-direction: column;

@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
-  import type { ProjectDetail, ProjectFunctions } from '@ga-planer/shared';
+  import { checkPlan, type ProjectDetail, type ProjectFunctions } from '@ga-planer/shared';
   import Icon from '$lib/components/Icon.svelte';
   import { apiGet, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
@@ -124,6 +124,32 @@
   const tabLabel = (x: Tab) => t(`plan.tab${x[0]!.toUpperCase()}${x.slice(1)}`);
   const leftTab = $derived<Tab>(tab === 'addresses' ? 'rooms' : tab);
 
+  // Stand des Projekts für die Statuszeile im Kopf
+  const status = $derived.by(() => {
+    if (!editor) return null;
+    const checks = checkPlan(editor.plan, editor.result);
+    return {
+      conflicts: editor.result.conflicts.length,
+      warnings: checks.filter((c) => c.level === 'warning').length,
+      infos: checks.filter((c) => c.level === 'info' && c.type !== 'no_channel').length,
+      noChannel: Number(checks.find((c) => c.type === 'no_channel')?.params.count ?? 0),
+      tasks: editor.plan.tasks.filter((x) => !x.done).length,
+    };
+  });
+  let checksSignal = $state(0);
+  // Handy: Reiter in einer wischbaren Zeile, der aktive bleibt sichtbar
+  let tabsEl = $state<HTMLElement>();
+  $effect(() => {
+    void tab;
+    tabsEl
+      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  function showChecks() {
+    tab = 'addresses';
+    checksSignal++;
+  }
+
   // PC: Adressliste nur neben den Räumen (abschaltbar); andere Reiter nutzen die volle Breite
   const SIDE_KEY = 'ga-planer.sideAddresses';
   let sideAddresses = $state(true);
@@ -142,14 +168,22 @@
 >
 
 <div class="stack">
-  <a href="/projects">← {t('projects.back')}</a>
+  <a class="back" href="/projects">← {t('projects.back')}</a>
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
 
   {#if editor}
     {@const p = editor.project}
     <div class="page-head">
       <div class="titles">
-        <h1>{p.name}</h1>
+        <div class="trow">
+          <a
+            class="back-icon"
+            href="/projects"
+            aria-label={t('projects.back')}
+            title={t('projects.back')}>←</a
+          >
+          <h1>{p.name}</h1>
+        </div>
         <div class="row sub">
           {#if p.customer}<span class="muted">{p.customer}</span>{/if}
           {#if p.access !== 'owner'}<span class="badge">{t(`projects.access_${p.access}`)}</span
@@ -161,6 +195,35 @@
           <span class="muted small"
             >{t('projects.addresses', { count: editor.result.addresses.length })}</span
           >
+          {#if status && editor.result.addresses.length}
+            {#if status.conflicts}
+              <button class="stat bad" type="button" onclick={() => (tab = 'addresses')}
+                >⚠ {t('plan.statConflicts', { count: status.conflicts })}</button
+              >
+            {/if}
+            {#if status.warnings || status.infos}
+              <button
+                class="stat"
+                class:warnc={status.warnings > 0}
+                type="button"
+                onclick={showChecks}
+                >{t('plan.statChecks', { count: status.warnings + status.infos })}</button
+              >
+            {/if}
+            {#if status.noChannel}
+              <button class="stat" type="button" onclick={() => (tab = 'devices')}
+                >{t('plan.statNoChannel', { count: status.noChannel })}</button
+              >
+            {/if}
+            {#if status.tasks}
+              <button class="stat" type="button" onclick={() => (tab = 'rooms')}
+                >{t('plan.statTasks', { count: status.tasks })}</button
+              >
+            {/if}
+            {#if !status.conflicts && !status.warnings && !status.infos && !status.noChannel && !status.tasks}
+              <span class="stat ok">✓ {t('plan.statOk')}</span>
+            {/if}
+          {/if}
         </div>
       </div>
       <div class="row tools">
@@ -283,7 +346,7 @@
     {/if}
     {#if editor.readOnly}<div class="alert alert-warning">{t('plan.readOnly')}</div>{/if}
 
-    <div class="tabs ptabs" role="tablist">
+    <div class="tabs ptabs" role="tablist" bind:this={tabsEl}>
       {#each tabs as x (x)}
         <button
           type="button"
@@ -332,7 +395,7 @@
             onroomtemplates={(list) => (fns.roomTemplates = list)}
           />
         {:else if leftTab === 'building'}
-          <section class="card"><BuildingEditor {editor} /></section>
+          <section class="card narrow"><BuildingEditor {editor} /></section>
         {:else if leftTab === 'devices'}
           <section class="card"><DevicesPanel {editor} /></section>
         {:else if leftTab === 'versions'}
@@ -345,7 +408,7 @@
       <div class="right">
         <section class="card">
           <h2 class="ahead">{t('plan.tabAddresses')}</h2>
-          <AddressView {editor} />
+          <AddressView {editor} openChecks={checksSignal} />
         </section>
       </div>
     </div>
@@ -405,6 +468,31 @@
     gap: 0.4rem;
     flex-wrap: wrap;
   }
+  .stat {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  button.stat:hover {
+    border-color: var(--accent);
+  }
+  .stat.warnc {
+    color: var(--warning-text);
+    border-color: color-mix(in srgb, var(--warning-text) 40%, var(--border));
+  }
+  .stat.bad {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  }
+  .stat.ok {
+    color: var(--accent);
+    cursor: default;
+  }
   .small {
     font-size: 0.85rem;
   }
@@ -437,16 +525,50 @@
     color: var(--danger);
     margin-left: 0.25rem;
   }
-  @media (max-width: 480px) {
+  .trow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .trow h1 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .back-icon {
+    display: none;
+  }
+  /* Handy: kompakter Kopf (Zurück-Pfeil neben dem Titel), Reiter in einer wischbaren Zeile */
+  @media (max-width: 600px) {
+    .back {
+      display: none;
+    }
+    .back-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 50%;
+      font-size: 1.25rem;
+      text-decoration: none;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .trow h1 {
+      font-size: 1.35rem;
+    }
     .ptabs {
       gap: 0;
-      flex-wrap: wrap;
-      overflow: visible;
+      scrollbar-width: none;
+    }
+    .ptabs::-webkit-scrollbar {
+      display: none;
     }
     .ptabs button {
-      padding: 0.55rem 0.3rem;
-      font-size: 0.88rem;
-      flex: 1 1 30%;
+      padding: 0.55rem 0.65rem;
+      font-size: 0.9rem;
     }
   }
   .layout {
@@ -462,6 +584,11 @@
   }
   .right {
     min-width: 0;
+  }
+  /* Gebäude: Eingabefelder nicht über die ganze Bildschirmbreite ziehen */
+  .narrow {
+    width: 100%;
+    max-width: 58rem;
   }
   .ahead {
     margin-bottom: 0.75rem;

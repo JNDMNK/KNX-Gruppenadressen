@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.39] – 2026-12-08
+
+### Neu
+
+- **Einzelraum-Ansicht im Reiter „Räume“:** Umschalter „Alle Räume / Einzelraum“.
+  - In der Einzelraum-Ansicht stehen oben alle Räume je Geschoss als Auswahl, mit Adresszahl und einem Punkt bei offenen Punkten. Darunter steht nur der gewählte Raum. Neue Räume lassen sich direkt dort anlegen und werden gleich ausgewählt.
+  - Ab 8 Räumen startet der GA-Planer in dieser Ansicht. Die Wahl merkt sich der Browser.
+- **Statuszeile im Projektkopf:** Neben der Adresszahl stehen Konflikte, Hinweise der Plausibilitätsprüfung, Funktionen ohne Aktorkanal und offene Punkte. Ein Klick führt direkt hin, Hinweise klappen die Prüfung auf.
+
+### Geändert
+
+- **Handy:**
+  - Der Zurück-Pfeil steht neben dem Projektnamen.
+  - Die Reiter liegen in einer wischbaren Zeile statt in zwei, der aktive Reiter bleibt sichtbar.
+- **Gebäude am PC:** Die Eingabefelder sind nicht mehr bildschirmbreit.
+
 ## [0.0.38] – 2026-12-08
 
 ### Geändert
