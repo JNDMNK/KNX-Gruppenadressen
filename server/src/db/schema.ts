@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { PlanInput, RoomTemplate, TemplateObject } from '@ga-planer/shared';
+import type { DeviceProfile, PlanInput, RoomTemplate, TemplateObject } from '@ga-planer/shared';
 
 /**
  * Hinweis zur Portierbarkeit (PostgreSQL): IDs sind Text-UUIDs, Zeitstempel sind
@@ -364,6 +364,8 @@ export const deviceCatalog = sqliteTable(
     priceBuyCents: integer('price_buy_cents'),
     priceListCents: integer('price_list_cents'),
     description: text('description').notNull().default(''),
+    /** Geräteprofil (Kommunikationsobjekte) aus einer KNX-Produktdatei, JSON */
+    profile: text('profile', { mode: 'json' }).$type<DeviceProfile>(),
     createdAt: integer('created_at').notNull().default(now),
     updatedAt: integer('updated_at').notNull().default(now),
   },

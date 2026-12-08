@@ -29,6 +29,8 @@ export interface EtsExportOptions {
   delimiter?: CsvDelimiterName;
   /** Reserveadressen mit exportieren (Standard: nein) */
   reserves?: boolean;
+  /** Zusatz je Gruppenadresse (Schlüssel = PlannedAddress.key), z. B. Aktor/Kanal/Objekt */
+  hints?: Map<string, string>;
 }
 
 export interface EtsExportResult {
@@ -117,7 +119,8 @@ export function buildEtsCsv(
       }
       seen.add(id);
       const name = clean(a.name) || a.text;
-      const desc = clean(a.description);
+      const hint = options.hints?.get(a.key);
+      const desc = clean([a.description, hint].filter(Boolean).join(' | '));
       rows.push(
         format === '3/1'
           ? ['', '', name, a.text, '', '', desc, a.dpt, 'Auto']

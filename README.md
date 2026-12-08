@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.34:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.35:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -160,6 +160,20 @@ Hersteller;Bezeichnung;Artikelnummer;Typ;Kanäle;TE;EK;LP;Beschreibung
 ```
 
 Typ ist z. B. `Schaltaktor`, `Dimmaktor`, `Jalousieaktor`, `Heizungsaktor`, `Binäreingang` oder `Sonstiges`. Vor dem Import zeigt eine Vorschau, was neu angelegt, aktualisiert oder übersprungen wird und welche Zeilen fehlerhaft sind. Gleiche Einträge (Hersteller + Artikelnummer, ohne Artikelnummer Hersteller + Bezeichnung) werden wahlweise aktualisiert oder übersprungen. Höchstens 5000 Einträge je Katalog.
+
+### KNX-Produktdateien und Verknüpfungsliste
+
+Unter „KNX-Produktdatei“ lässt sich die `.knxprod`-Datei eines Herstellers hochladen, direkt oder als ZIP, das sie enthält. Der GA-Planer liest daraus jedes Produkt mit Bezeichnung, Bestellnummer, Kanalzahl, Breite (TE, aus der Breite in mm) und den **Kommunikationsobjekten je Kanal** mit Nummer, Name, Funktion, DPT und Richtung. Welche Kanäle und Objekte es gibt, hängt von den Parametern der Applikation ab. Ausgewertet wird der Auslieferungszustand. Objekte, die erst nach dem Aktivieren eines Parameters erscheinen (z. B. Sperrfunktion), werden mitgeliefert und gekennzeichnet. Gespeichert wird nur diese Objektliste, nicht die Produktdatei.
+
+Wird ein solcher Artikel im Projekt als Aktor übernommen, ordnet der GA-Planer jeder Gruppenadresse eines belegten Kanals das passende Objekt zu, nach DPT, Richtung (Eingang/Status) und Name. Ergebnis:
+
+- je Aktor die Liste „Gruppenadresse → Objekt“ im Reiter „Aktoren“,
+- die Druckansicht **Verknüpfungsliste (ETS)** mit Kästchen zum Abhaken und ein CSV-Export,
+- im ETS-Export optional Aktor, Kanal und Objektnummer in der Beschreibung jeder Gruppenadresse.
+
+Eine fertige ETS-Projektdatei mit Geräten und Verknüpfungen erzeugt der GA-Planer bewusst nicht. Die ETS prüft die signierten Herstellerdaten, und ein außerhalb erzeugtes Projekt ließe sich nicht verlässlich importieren. Die Geräte werden daher wie gewohnt in der ETS eingefügt und anhand der Liste verknüpft. Die Zuordnung ist ein Vorschlag: Objektnummern und Parametrierung vor dem Programmieren in der ETS prüfen. Getestet ist der Import bisher mit Gira-Schaltaktoren. Bei anderen Herstellern kann die Zuordnung noch Lücken haben.
+
+API: `POST /api/catalog/knxprod` (Rohdaten, `application/octet-stream`, max. 64 MB; liefert die Produkte zur Auswahl), `POST /api/catalog/knxprod/import`, `GET /api/catalog/:id/profile`.
 
 API: `GET/POST /api/catalog`, `PUT/DELETE /api/catalog/:id`, `POST /api/catalog/import` (`dryRun` für die Vorschau), `GET /api/catalog/export.csv?scope=all|personal|company`.
 

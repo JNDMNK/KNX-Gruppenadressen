@@ -1,0 +1,218 @@
+import { channelLabel, instanceKey } from './devices.js';
+import { generatePlan, type PlanResult } from './planning.js';
+import type { Device, Plan } from './schemas/projects.js';
+import type { ProfileChannel, ProfileObject } from './schemas/knx-profile.js';
+
+export * from './schemas/knx-profile.js';
+
+// ---------- Zuordnung Gruppenadresse → Kommunikationsobjekt ----------
+
+/** Haupttyp aus "DPST-1-1", "DPT-5", "1.001", "9.xxx" */
+export function dptMain(dpt: string): number | null {
+  const m = /^DPS?T-(\d+)/i.exec(dpt) ?? /^(\d+)(?:\.|$)/.exec(dpt);
+  return m ? Number(m[1]) : null;
+}
+
+/** "DPST-1-1" → "1.001" (für die Anzeige) */
+export function formatDpt(dpt: string): string {
+  const m = /^DPST-(\d+)-(\d+)$/i.exec(dpt);
+  if (m) return `${m[1]}.${m[2]!.padStart(3, '0')}`;
+  const n = /^DPT-(\d+)$/i.exec(dpt);
+  return n ? `${n[1]}.xxx` : dpt;
+}
+
+const STATUS_WORDS = /(rückmeld|status|zustand|istwert|\brm\b|feedback|meldung)/i;
+const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'eingang', 'ausgang', 'objekt', 'kanal']);
+const tokens = (s: string) =>
+  s
+    .toLowerCase()
+    .split(/[^a-zäöüß0-9]+/)
+    .filter((w) => w.length >= 4 && !STOP.has(w));
+
+/** Wie gut passt ein Objekt zu einer Gruppenadresse (Name/Beschreibung + DPT)? */
+export function objectScore(ga: { name: string; dpt: string }, o: ProfileObject): number {
+  let score = 0;
+  const gm = dptMain(ga.dpt);
+  const om = dptMain(o.dpt);
+  let exact = false;
+  if (ga.dpt && o.dpt) {
+    if (ga.dpt.toUpperCase() === o.dpt.toUpperCase()) {
+      score += 4;
+      exact = true;
+    } else if (gm !== null && gm === om) score += 2;
+    else return -100;
+  }
+  const wantsStatus = STATUS_WORDS.test(ga.name);
+  const isStatus = o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(o.text);
+  score += wantsStatus === isStatus ? 3 : -3;
+  const words = new Set(tokens(o.func));
+  let named = 0;
+  for (const w of tokens(ga.name)) {
+    if (words.has(w)) named += 1;
+    else if ([...words].some((x) => x.startsWith(w.slice(0, 5)))) named += 0.5;
+  }
+  // Ohne exakt passenden DPT muss wenigstens der Name passen (z. B. 5.001 ≠ Zeitfaktor 5.010)
+  if (!exact && named === 0) return -100;
+  score += named;
+  if (o.visible) score += 1;
+  return score;
+}
+
+const MIN_SCORE = 4;
+
+/**
+ * Ordnet Gruppenadressen eines Kanals Objekten zu (jedes Objekt höchstens einmal).
+ * Rückgabe in der Reihenfolge der Eingabe, null = kein passendes Objekt.
+ */
+export function matchObjects(
+  gas: { name: string; dpt: string }[],
+  channel: ProfileChannel | undefined,
+): (ProfileObject | null)[] {
+  const result: (ProfileObject | null)[] = gas.map(() => null);
+  if (!channel) return result;
+  const pairs: { gi: number; o: ProfileObject; s: number }[] = [];
+  gas.forEach((ga, gi) => {
+    for (const o of channel.objects) {
+      const s = objectScore(ga, o);
+      if (s >= MIN_SCORE) pairs.push({ gi, o, s });
+    }
+  });
+  // Bestes Paar zuerst; bei Gleichstand das niedrigere Objekt
+  pairs.sort((a, b) => b.s - a.s || a.o.number - b.o.number);
+  const used = new Set<number>();
+  for (const p of pairs) {
+    if (result[p.gi] || used.has(p.o.number)) continue;
+    result[p.gi] = p.o;
+    used.add(p.o.number);
+  }
+  return result;
+}
+
+// ---------- Verknüpfungsliste ----------
+
+export interface LinkRow {
+  deviceId: string;
+  deviceName: string;
+  physicalAddress: string;
+  product: string;
+  cabinet: string;
+  channel: number;
+  /** "A" bzw. Kanalname des Herstellers, z. B. "A1" */
+  channelLabel: string;
+  functionLabel: string;
+  gaKey: string;
+  ga: string;
+  gaName: string;
+  dpt: string;
+  object: ProfileObject | null;
+  /** Kein Profil hinterlegt: Objekt muss in der ETS selbst gesucht werden */
+  noProfile: boolean;
+}
+
+export interface LinkDevice {
+  device: Device;
+  rows: LinkRow[];
+}
+
+/** Alle Gruppenadressen belegter Kanäle mit dem zugeordneten Kommunikationsobjekt */
+export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan)): LinkDevice[] {
+  const byInstance = new Map<string, typeof result.addresses>();
+  for (const a of result.addresses) {
+    if (a.kind !== 'object' || a.deleted || !a.positionId) continue;
+    const k = instanceKey(a.positionId, a.instance - 1);
+    byInstance.set(k, [...(byInstance.get(k) ?? []), a]);
+  }
+  return plan.devices.map((device) => {
+    const rows: LinkRow[] = [];
+    const profile = device.profile;
+    const product = profile
+      ? [profile.product, profile.orderNumber].filter(Boolean).join(' · ')
+      : [device.manufacturer, device.article].filter(Boolean).join(' ');
+    device.channels.forEach((ref, ci) => {
+      if (!ref) return;
+      const gas = byInstance.get(instanceKey(ref.positionId, ref.instance)) ?? [];
+      const pch = profile?.channels[ci];
+      const matched = matchObjects(
+        gas.map((a) => ({ name: `${a.description} ${a.name}`, dpt: a.dpt })),
+        pch,
+      );
+      gas.forEach((a, i) => {
+        rows.push({
+          deviceId: device.id,
+          deviceName: device.name,
+          physicalAddress: device.physicalAddress,
+          product,
+          cabinet: device.cabinet,
+          channel: ci,
+          channelLabel: pch?.label || channelLabel(ci, device.channels.length),
+          functionLabel: a.label,
+          gaKey: a.key,
+          ga: a.text,
+          gaName: a.name,
+          dpt: a.dpt,
+          object: matched[i] ?? null,
+          noProfile: !profile,
+        });
+      });
+    });
+    return { device, rows };
+  });
+}
+
+/** Kurztext je Gruppenadresse für die ETS-Beschreibung, z. B. "SA1 (1.1.5) A1 · Obj. 598" */
+export function linkHints(links: LinkDevice[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const { rows } of links) {
+    for (const r of rows) {
+      const dev = r.physicalAddress ? `${r.deviceName} (${r.physicalAddress})` : r.deviceName;
+      const obj = r.object ? ` · Obj. ${r.object.number}` : '';
+      map.set(r.gaKey, `${dev} ${r.channelLabel}${obj}`);
+    }
+  }
+  return map;
+}
+
+const csvCell = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** Verknüpfungsliste als CSV (Semikolon, UTF-8 mit BOM) */
+export function buildLinkCsv(links: LinkDevice[]): string {
+  const header = [
+    'Aktor',
+    'Physikalische Adresse',
+    'Produkt',
+    'Verteiler',
+    'Kanal',
+    'Funktion',
+    'Objekt-Nr.',
+    'Objektname',
+    'Objektfunktion',
+    'Hinweis',
+    'Gruppenadresse',
+    'Name',
+    'DPT',
+  ];
+  const rows = links.flatMap(({ rows }) =>
+    rows.map((r) => [
+      r.deviceName,
+      r.physicalAddress,
+      r.product,
+      r.cabinet,
+      r.channelLabel,
+      r.functionLabel,
+      r.object ? String(r.object.number) : '',
+      r.object?.text ?? '',
+      r.object?.func ?? '',
+      r.noProfile
+        ? 'kein Geräteprofil'
+        : !r.object
+          ? 'kein passendes Objekt'
+          : r.object.visible
+            ? ''
+            : 'Parameter aktivieren',
+      r.ga,
+      r.gaName,
+      formatDpt(r.dpt),
+    ]),
+  );
+  return '﻿' + [header, ...rows].map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
+}

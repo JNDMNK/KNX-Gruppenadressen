@@ -1,0 +1,690 @@
+import { unzipSync, type UnzipFileInfo } from 'fflate';
+import { SaxesParser, type SaxesTagPlain } from 'saxes';
+import type {
+  DeviceType,
+  KnxprodProduct,
+  KnxprodResult,
+  ProfileChannel,
+  ProfileObject,
+} from '@ga-planer/shared';
+
+/**
+ * Liest KNX-Produktdateien (.knxprod, ZIP mit XML nach dem KNX-Projektschema).
+ *
+ * Ermittelt je Produkt Name, Bestellnummer, Breite und die Kommunikationsobjekte je Kanal.
+ * Welche Kanäle und Objekte es gibt, hängt von den Parametern der Applikation ab; ausgewertet
+ * wird der Auslieferungszustand (Standardwerte). Objekte, die erst nach dem Aktivieren eines
+ * Parameters erscheinen, werden als "nicht sichtbar" mitgeliefert.
+ */
+
+export class KnxprodError extends Error {
+  constructor(public code: string) {
+    super(code);
+  }
+}
+
+const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
+const MAX_ENTRIES = 5000;
+const LANG = 'de-DE';
+
+// ---------- ZIP ----------
+
+function unzip(data: Uint8Array, want: (name: string) => boolean): Record<string, Uint8Array> {
+  let entries = 0;
+  try {
+    return unzipSync(data, {
+      filter: (f: UnzipFileInfo) => {
+        if (++entries > MAX_ENTRIES) throw new KnxprodError('knxprod_invalid');
+        if (!want(f.name)) return false;
+        if (f.originalSize > MAX_ENTRY_BYTES) throw new KnxprodError('knxprod_too_large');
+        return true;
+      },
+    });
+  } catch (e) {
+    if (e instanceof KnxprodError) throw e;
+    throw new KnxprodError('knxprod_invalid');
+  }
+}
+
+/** .knxprod direkt oder eine ZIP-Datei, die genau eine .knxprod enthält */
+function openKnxprod(data: Uint8Array): Uint8Array {
+  const names: string[] = [];
+  const inner = unzip(data, (n) => {
+    names.push(n);
+    return /\.knxprod$/i.test(n);
+  });
+  if (names.some((n) => n === 'knx_master.xml' || /^M-[0-9A-F]{4}\//i.test(n))) return data;
+  const list = Object.values(inner);
+  if (list.length !== 1) throw new KnxprodError('knxprod_invalid');
+  return list[0]!;
+}
+
+// ---------- XML ----------
+
+type Attrs = Record<string, string>;
+
+function sax(
+  bytes: Uint8Array,
+  open: (name: string, attrs: Attrs) => void,
+  close?: (name: string) => void,
+): void {
+  const parser = new SaxesParser({ xmlns: false, position: false });
+  parser.on('opentag', (t: SaxesTagPlain) => {
+    const name = t.name.includes(':') ? t.name.slice(t.name.indexOf(':') + 1) : t.name;
+    open(name, t.attributes as Attrs);
+    if (t.isSelfClosing) close?.(name);
+  });
+  if (close) {
+    parser.on('closetag', (t) => {
+      if (t.isSelfClosing) return;
+      const name = t.name.includes(':') ? t.name.slice(t.name.indexOf(':') + 1) : t.name;
+      close(name);
+    });
+  }
+  parser.on('error', () => {
+    throw new KnxprodError('knxprod_invalid');
+  });
+  const text = new TextDecoder('utf-8').decode(bytes);
+  parser.write(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text).close();
+}
+
+/** Übersetzungen einer Sprache: RefId → Attribut → Text */
+type Translations = Map<string, Record<string, string>>;
+
+function translationCollector(keep: (refId: string) => boolean) {
+  const tr: Translations = new Map();
+  let inLang = false;
+  let current: Record<string, string> | null = null;
+  return {
+    tr,
+    open(name: string, a: Attrs) {
+      if (name === 'Language') inLang = a.Identifier === LANG;
+      else if (inLang && name === 'TranslationElement') {
+        current = keep(a.RefId ?? '') ? {} : null;
+        if (current) tr.set(a.RefId!, current);
+      } else if (inLang && current && name === 'Translation' && a.AttributeName) {
+        current[a.AttributeName] = a.Text ?? '';
+      }
+    },
+    close(name: string) {
+      if (name === 'Language') inLang = false;
+      if (name === 'TranslationElement') current = null;
+    },
+  };
+}
+
+// ---------- Applikation ----------
+
+interface DynNode {
+  type: 'root' | 'choose' | 'when' | 'module' | 'ref' | 'channel' | 'assign';
+  attrs: Attrs;
+  args?: Record<string, string>;
+  children: DynNode[];
+}
+
+interface AppData {
+  name: string;
+  version: string;
+  params: Map<string, string | undefined>;
+  paramRefs: Map<string, { ref: string; value: string | undefined }>;
+  comObjects: Map<string, Attrs>;
+  comObjectRefs: Map<string, Attrs>;
+  moduleDefs: Map<string, { argNames: Map<string, string>; dynamic: DynNode }>;
+  dynamic: DynNode;
+  tr: Translations;
+}
+
+const DYN_TYPES: Record<string, DynNode['type']> = {
+  choose: 'choose',
+  when: 'when',
+  Module: 'module',
+  ComObjectRefRef: 'ref',
+  Channel: 'channel',
+  Assign: 'assign',
+};
+
+function readApplication(bytes: Uint8Array): AppData {
+  const app: AppData = {
+    name: '',
+    version: '',
+    params: new Map(),
+    paramRefs: new Map(),
+    comObjects: new Map(),
+    comObjectRefs: new Map(),
+    moduleDefs: new Map(),
+    dynamic: { type: 'root', attrs: {}, children: [] },
+    tr: new Map(),
+  };
+  const translations = translationCollector((id) => /_(O|CH)-/.test(id));
+  app.tr = translations.tr;
+  let moduleDef: { argNames: Map<string, string>; dynamic: DynNode } | null = null;
+  /** Stapel der Dynamic-Knoten; null-Einträge = übersprungene Elemente */
+  const dyn: (DynNode | null)[] = [];
+  let inDynamic = 0;
+  let currentModule: DynNode | null = null;
+
+  sax(
+    bytes,
+    (name, a) => {
+      translations.open(name, a);
+      if (inDynamic) {
+        const type = DYN_TYPES[name];
+        if (currentModule && (name === 'NumericArg' || name === 'TextArg')) {
+          currentModule.args![a.RefId ?? ''] = a.Value ?? '';
+          dyn.push(null);
+          return;
+        }
+        if (!type) {
+          dyn.push(null);
+          return;
+        }
+        const node: DynNode = { type, attrs: a, children: [] };
+        if (type === 'module') {
+          node.args = {};
+          currentModule = node;
+        }
+        const parent = [...dyn].reverse().find((n) => n) ?? null;
+        parent?.children.push(node);
+        dyn.push(node);
+        return;
+      }
+      switch (name) {
+        case 'ApplicationProgram':
+          app.name = a.Name ?? '';
+          app.version = a.ApplicationVersion ?? '';
+          break;
+        case 'Parameter':
+          if (a.Id) app.params.set(a.Id, a.Value);
+          break;
+        case 'ParameterRef':
+          if (a.Id) app.paramRefs.set(a.Id, { ref: a.RefId ?? '', value: a.Value });
+          break;
+        case 'ComObject':
+          if (a.Id) app.comObjects.set(a.Id, a);
+          break;
+        case 'ComObjectRef':
+          if (a.Id) app.comObjectRefs.set(a.Id, a);
+          break;
+        case 'ModuleDef':
+          moduleDef = { argNames: new Map(), dynamic: { type: 'root', attrs: {}, children: [] } };
+          app.moduleDefs.set(a.Id ?? '', moduleDef);
+          break;
+        case 'Argument':
+          if (moduleDef && a.Id) moduleDef.argNames.set(a.Id, a.Name ?? '');
+          break;
+        case 'Dynamic':
+          inDynamic = 1;
+          dyn.length = 0;
+          dyn.push(moduleDef ? moduleDef.dynamic : app.dynamic);
+          break;
+      }
+    },
+    (name) => {
+      translations.close(name);
+      if (inDynamic) {
+        if (name === 'Dynamic' && dyn.length === 1) {
+          inDynamic = 0;
+          dyn.length = 0;
+          return;
+        }
+        const node = dyn.pop();
+        if (node && node === currentModule) currentModule = null;
+        return;
+      }
+      if (name === 'ModuleDef') moduleDef = null;
+    },
+  );
+  return app;
+}
+
+function testValue(value: string, test: string): boolean {
+  for (const tok of test.split(/\s+/).filter(Boolean)) {
+    const m = /^(<=|>=|!=|<|>)?(.*)$/.exec(tok)!;
+    const op = m[1];
+    const x = m[2]!;
+    const a = Number(value);
+    const b = Number(x);
+    const numeric = value.trim() !== '' && x.trim() !== '' && !isNaN(a) && !isNaN(b);
+    const cmp = numeric ? a - b : value === x ? 0 : value < x ? -1 : 1;
+    if (!op && cmp === 0) return true;
+    if (op === '<' && cmp < 0) return true;
+    if (op === '>' && cmp > 0) return true;
+    if (op === '<=' && cmp <= 0) return true;
+    if (op === '>=' && cmp >= 0) return true;
+    if (op === '!=' && cmp !== 0) return true;
+  }
+  return false;
+}
+
+interface Ctx {
+  module: DynNode | null;
+  argNames: Map<string, string>;
+  /** Kanal-Element (bzw. Modul), zu dem die Objekte gehören */
+  group: string | null;
+  label: string;
+}
+
+interface Hit {
+  refId: string;
+  ctx: Ctx;
+  visible: boolean;
+}
+
+const flagOn = (v: string | undefined) => v === 'Enabled';
+
+function profileChannels(app: AppData): ProfileChannel[] {
+  const values = new Map<string, string | undefined>();
+  const paramValue = (refId: string): string | undefined => {
+    if (values.has(refId)) return values.get(refId);
+    const r = app.paramRefs.get(refId);
+    if (!r) return undefined;
+    return r.value ?? app.params.get(r.ref);
+  };
+  const subst = (s: string | undefined, ctx: Ctx): string => {
+    if (!s) return '';
+    let out = s;
+    if (ctx.module?.args) {
+      for (const [id, v] of Object.entries(ctx.module.args)) {
+        out = out.split(`{{${ctx.argNames.get(id) ?? '\0'}}}`).join(v);
+      }
+    }
+    return out
+      .replace(/\s*\(\{\{\d+:[^}]*\}\}\)/g, '')
+      .replace(/\{\{\d+:([^}]*)\}\}/g, '$1')
+      .replace(/\{\{[^}]*\}\}/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+  const channelText = (n: DynNode, ctx: Ctx) =>
+    subst(app.tr.get(n.attrs.Id ?? '')?.Text ?? n.attrs.Text ?? n.attrs.Name, ctx);
+
+  const hits: Hit[] = [];
+  /** Zu jeder Gruppe (Modul/Kanal) alle Objekte, auch die nicht sichtbaren */
+  const groupAll = new Map<string, { ctx: Ctx; root: DynNode }>();
+  let depth = 0;
+
+  const walk = (node: DynNode, ctx: Ctx) => {
+    if (++depth > 200) throw new KnxprodError('knxprod_invalid');
+    for (const c of node.children) {
+      switch (c.type) {
+        case 'choose': {
+          const v = paramValue(c.attrs.ParamRefId ?? '');
+          const whens = c.children.filter((w) => w.type === 'when');
+          let hit = false;
+          for (const w of whens) {
+            if (w.attrs.test !== undefined && v !== undefined && testValue(v, w.attrs.test)) {
+              hit = true;
+              walk(w, ctx);
+            }
+          }
+          if (!hit) for (const w of whens) if (w.attrs.default === 'true') walk(w, ctx);
+          break;
+        }
+        case 'assign': {
+          const target = c.attrs.TargetParamRefRef;
+          if (target) {
+            values.set(
+              target,
+              c.attrs.SourceParamRefRef ? paramValue(c.attrs.SourceParamRefRef) : c.attrs.Value,
+            );
+          }
+          break;
+        }
+        case 'ref':
+          hits.push({ refId: c.attrs.RefId ?? '', ctx, visible: true });
+          break;
+        case 'module': {
+          const def = app.moduleDefs.get(c.attrs.RefId ?? '');
+          if (!def) break;
+          const mctx: Ctx = {
+            module: c,
+            argNames: def.argNames,
+            group: c.attrs.Id ?? null,
+            label: '',
+          };
+          const ch = findChannel(def.dynamic);
+          if (ch) mctx.label = channelText(ch, mctx);
+          groupAll.set(mctx.group!, { ctx: mctx, root: def.dynamic });
+          walk(def.dynamic, mctx);
+          break;
+        }
+        case 'channel': {
+          if (ctx.module) {
+            walk(c, ctx);
+          } else {
+            const cctx: Ctx = { ...ctx, group: c.attrs.Id ?? null, label: channelText(c, ctx) };
+            groupAll.set(cctx.group!, { ctx: cctx, root: c });
+            walk(c, cctx);
+          }
+          break;
+        }
+        default:
+          walk(c, ctx);
+      }
+    }
+    depth--;
+  };
+  walk(app.dynamic, { module: null, argNames: new Map(), group: null, label: '' });
+
+  const toObject = (refId: string, ctx: Ctx, visible: boolean): ProfileObject | null => {
+    const ref = app.comObjectRefs.get(refId);
+    const co = ref ? app.comObjects.get(ref.RefId ?? '') : undefined;
+    if (!ref || !co) return null;
+    let number = Number(co.Number);
+    if (co.BaseNumber && ctx.module?.args) number += Number(ctx.module.args[co.BaseNumber] ?? 0);
+    if (!Number.isInteger(number) || number < 0 || number > 65535) return null;
+    const t = app.tr.get(refId) ?? {};
+    const t2 = app.tr.get(co.Id ?? '') ?? {};
+    const attr = (k: string) => ref[k] ?? co[k];
+    const write = flagOn(attr('WriteFlag'));
+    const transmit = flagOn(attr('TransmitFlag'));
+    return {
+      number,
+      text: subst(t.Text || ref.Text || t2.Text || co.Text, ctx).slice(0, 200),
+      func: subst(
+        t.FunctionText || ref.FunctionText || t2.FunctionText || co.FunctionText,
+        ctx,
+      ).slice(0, 200),
+      dpt: (attr('DatapointType') ?? '').split(/\s+/)[0]!.slice(0, 40),
+      size: (attr('ObjectSize') ?? '').slice(0, 20),
+      dir: write && !transmit ? 'in' : transmit && !write ? 'out' : 'both',
+      visible,
+    };
+  };
+
+  // Sichtbare Objekte nach Gruppen
+  const groups = new Map<string, { ctx: Ctx; objects: Map<number, ProfileObject> }>();
+  for (const h of hits) {
+    if (!h.ctx.group) continue; // gerätebezogene Objekte (z. B. Zentralfunktionen)
+    const o = toObject(h.refId, h.ctx, true);
+    if (!o) continue;
+    const g = groups.get(h.ctx.group) ?? { ctx: h.ctx, objects: new Map() };
+    g.objects.set(o.number, o);
+    groups.set(h.ctx.group, g);
+  }
+  // Nicht sichtbare Objekte derselben Gruppe ergänzen
+  for (const [id, g] of groups) {
+    const all = groupAll.get(id);
+    if (!all) continue;
+    const refs: string[] = [];
+    const collect = (n: DynNode) => {
+      for (const c of n.children) {
+        if (c.type === 'ref') refs.push(c.attrs.RefId ?? '');
+        else if (c.type !== 'module') collect(c);
+      }
+    };
+    collect(all.root);
+    // Varianten (z. B. Kanalpaare) liefern dieselben Funktionen unter anderen Nummern:
+    // je Funktion nur das Objekt behalten, das am nächsten am Kanal liegt
+    const key = (o: ProfileObject) =>
+      `${o.text}|${o.func}|${o.dpt}`.toLowerCase().replace(/\s+/g, '');
+    const anchor = Math.min(...g.objects.keys());
+    const seen = new Set([...g.objects.values()].map(key));
+    // Kanalname als Filter nur, wenn die sichtbaren Objekte ihn als Präfix tragen (z. B. "A1 - …")
+    const labelRe = g.ctx.label
+      ? new RegExp(`^${g.ctx.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![0-9A-Za-z])`)
+      : null;
+    const useLabel = !!labelRe && [...g.objects.values()].some((o) => labelRe.test(o.text));
+    const ownLabel = (t: string) => !useLabel || !t || labelRe!.test(t);
+    const hidden = refs
+      .map((refId) => toObject(refId, g.ctx, false))
+      .filter((o): o is ProfileObject => !!o && !g.objects.has(o.number) && ownLabel(o.text))
+      .sort((a, b) => Math.abs(a.number - anchor) - Math.abs(b.number - anchor));
+    for (const o of hidden) {
+      if (seen.has(key(o)) || g.objects.has(o.number)) continue;
+      seen.add(key(o));
+      g.objects.set(o.number, o);
+    }
+  }
+  // Nummern, die mehrere Kanäle beanspruchen: sichtbar gewinnt, sonst der nächstgelegene Kanal
+  const anchors = new Map([...groups].map(([id, g]) => [id, Math.min(...g.objects.keys())]));
+  const owner = new Map<number, string>();
+  for (const [id, g] of groups) {
+    for (const o of g.objects.values()) {
+      const prev = owner.get(o.number);
+      if (prev === undefined) {
+        owner.set(o.number, id);
+        continue;
+      }
+      const po = groups.get(prev)!.objects.get(o.number)!;
+      const better =
+        o.visible !== po.visible
+          ? o.visible
+          : Math.abs(o.number - anchors.get(id)!) < Math.abs(o.number - anchors.get(prev)!);
+      if (better) owner.set(o.number, id);
+    }
+  }
+  for (const [id, g] of groups) {
+    for (const n of [...g.objects.keys()]) if (owner.get(n) !== id) g.objects.delete(n);
+  }
+  const list = [...groups.values()].map((g) => {
+    const objects = [...g.objects.values()].sort((a, b) => a.number - b.number).slice(0, 300);
+    const label =
+      g.ctx.label || (objects.find((o) => o.visible)?.text.split(/\s[-:]\s/)[0] ?? '').trim();
+    return { module: Boolean(g.ctx.module), label: label.slice(0, 60), objects };
+  });
+  // Modul-Kanäle zuerst, jeweils nach Objektnummer
+  list.sort(
+    (a, b) =>
+      Number(b.module) - Number(a.module) ||
+      (a.objects[0]?.number ?? 0) - (b.objects[0]?.number ?? 0),
+  );
+  return list.slice(0, 64).map(({ label, objects }) => ({ label, objects }));
+}
+
+function findChannel(n: DynNode): DynNode | null {
+  for (const c of n.children) {
+    if (c.type === 'channel') return c;
+    if (c.type !== 'module') {
+      const f = findChannel(c);
+      if (f) return f;
+    }
+  }
+  return null;
+}
+
+// ---------- Produkte ----------
+
+const BRANDS = [
+  'ABB',
+  'Gira',
+  'Jung',
+  'MDT',
+  'Siemens',
+  'Theben',
+  'Hager',
+  'Schneider',
+  'Merten',
+  'Berker',
+  'Busch-Jaeger',
+  'Elsner',
+  'Zennio',
+  'Weinzierl',
+  'Lingg',
+  'Steinel',
+  'Basalte',
+  'Ekinex',
+  'Enertex',
+  'Arcus',
+  'Eelectron',
+];
+
+export function brandName(name: string): string {
+  const lower = name.toLowerCase();
+  return BRANDS.find((b) => lower.includes(b.toLowerCase())) ?? name.trim();
+}
+
+export function guessType(text: string): DeviceType {
+  const t = text.toLowerCase();
+  if (/dimm/.test(t)) return 'dimmer';
+  if (/jalousie|rollladen|rolladen|blind|shutter|beschattung/.test(t)) return 'blind';
+  if (/heiz|heating|stellantrieb|valve|ventil/.test(t)) return 'heating';
+  if (/binäreingang|binary input|tasterschnittstelle|push.?button interface|eingang/.test(t))
+    return 'input';
+  if (/schalt|switch|binary output|relais/.test(t)) return 'switch';
+  return 'other';
+}
+
+function channelsFromName(name: string): number | null {
+  const m = /(\d+)\s*-?\s*(?:fach|fold|gang|kanal|kanälig|channel)/i.exec(name);
+  return m ? Number(m[1]) : null;
+}
+
+interface HwProduct {
+  id: string;
+  text: string;
+  orderNumber: string;
+  widthMm: number | null;
+  hardwareName: string;
+}
+
+export function parseKnxprod(input: Uint8Array): KnxprodResult {
+  const data = openKnxprod(input);
+  const meta = unzip(
+    data,
+    (n) => n === 'knx_master.xml' || /^M-[0-9A-F]{4}\/(Catalog|Hardware)\.xml$/i.test(n),
+  );
+
+  // Hersteller
+  const manufacturers = new Map<string, string>();
+  if (meta['knx_master.xml']) {
+    let inManufacturers = false;
+    sax(
+      meta['knx_master.xml'],
+      (name, a) => {
+        if (name === 'Manufacturers') inManufacturers = true;
+        else if (inManufacturers && name === 'Manufacturer' && a.Id)
+          manufacturers.set(a.Id, a.Name ?? '');
+      },
+      (name) => {
+        if (name === 'Manufacturers') inManufacturers = false;
+      },
+    );
+  }
+
+  const hwFile = Object.keys(meta).find((n) => /\/Hardware\.xml$/i.test(n));
+  const catFile = Object.keys(meta).find((n) => /\/Catalog\.xml$/i.test(n));
+  if (!hwFile || !catFile) throw new KnxprodError('knxprod_invalid');
+  const manufacturerId = hwFile.split('/')[0]!;
+  const manufacturer = brandName(manufacturers.get(manufacturerId) ?? manufacturerId);
+
+  // Hardware: Produkte und zugehörige Applikationen
+  const products = new Map<string, HwProduct>();
+  const h2pApp = new Map<string, string>();
+  {
+    const tr = translationCollector((id) => id.includes('_P-'));
+    let hwName = '';
+    let h2p = '';
+    sax(
+      meta[hwFile]!,
+      (name, a) => {
+        tr.open(name, a);
+        if (name === 'Hardware' && a.Id) hwName = a.Name ?? '';
+        else if (name === 'Product' && a.Id) {
+          const w = Number(a.WidthInMillimeter);
+          products.set(a.Id, {
+            id: a.Id,
+            text: a.Text ?? '',
+            orderNumber: a.OrderNumber ?? '',
+            widthMm: Number.isFinite(w) && w > 0 ? w : null,
+            hardwareName: hwName,
+          });
+        } else if (name === 'Hardware2Program' && a.Id) h2p = a.Id;
+        else if (name === 'ApplicationProgramRef' && h2p) h2pApp.set(h2p, a.RefId ?? '');
+      },
+      (name) => tr.close(name),
+    );
+    for (const p of products.values()) p.text = tr.tr.get(p.id)?.Text || p.text;
+  }
+
+  // Katalog: welche Produkt/Applikation-Kombinationen es gibt
+  const items: { productId: string; h2p: string; name: string; section: string }[] = [];
+  {
+    const tr = translationCollector((id) => id.includes('_CI-') || id.includes('_CS-'));
+    const sections: { id: string; name: string }[] = [];
+    sax(
+      meta[catFile]!,
+      (name, a) => {
+        tr.open(name, a);
+        if (name === 'CatalogSection') sections.push({ id: a.Id ?? '', name: a.Name ?? '' });
+        else if (name === 'CatalogItem' && a.ProductRefId && a.Hardware2ProgramRefId) {
+          items.push({
+            productId: a.ProductRefId,
+            h2p: a.Hardware2ProgramRefId,
+            name: a.Id ?? '',
+            section: sections.map((s) => s.id).join('|'),
+          });
+        }
+      },
+      (name) => {
+        tr.close(name);
+        if (name === 'CatalogSection') sections.pop();
+      },
+    );
+    // Namen/Abschnitte übersetzen (Ids wurden zwischengespeichert)
+    for (const it of items) {
+      it.section = it.section
+        .split('|')
+        .map((id) => tr.tr.get(id)?.Name ?? '')
+        .join(' ');
+      it.name = tr.tr.get(it.name)?.Name ?? '';
+    }
+  }
+
+  // Applikationen einzeln lesen (große Dateien, nacheinander)
+  const warnings: string[] = [];
+  const appCache = new Map<string, { channels: ProfileChannel[]; label: string } | null>();
+  const appFor = (appId: string) => {
+    if (appCache.has(appId)) return appCache.get(appId)!;
+    const file = `${manufacturerId}/${appId}.xml`;
+    let res: { channels: ProfileChannel[]; label: string } | null = null;
+    try {
+      const bytes = unzip(data, (n) => n === file)[file];
+      if (bytes) {
+        const app = readApplication(bytes);
+        const v = Number(app.version);
+        const version = Number.isFinite(v) ? ` v${Math.floor(v / 16)}.${v % 16}` : '';
+        res = { channels: profileChannels(app), label: `${app.name}${version}`.trim() };
+      }
+    } catch (e) {
+      if (e instanceof KnxprodError && e.code === 'knxprod_too_large') throw e;
+      res = null;
+    }
+    if (!res) warnings.push(appId);
+    appCache.set(appId, res);
+    return res;
+  };
+
+  const out: KnxprodProduct[] = [];
+  for (const it of items) {
+    const p = products.get(it.productId);
+    const appId = h2pApp.get(it.h2p);
+    if (!p || !appId) continue;
+    const app = appFor(appId);
+    const name = (p.text || it.name || p.hardwareName).trim();
+    const fromName = channelsFromName(p.hardwareName) ?? channelsFromName(name);
+    const channels = app?.channels ?? [];
+    const count = Math.max(1, Math.min(64, fromName ?? channels.length ?? 1));
+    out.push({
+      key: `${it.h2p}|${it.productId}`,
+      manufacturer,
+      name: name.slice(0, 120),
+      orderNumber: p.orderNumber.slice(0, 60),
+      widthMm: p.widthMm,
+      te: p.widthMm ? Math.round((p.widthMm / 18) * 2) / 2 : null,
+      type: guessType(`${it.section} ${p.hardwareName} ${name} ${app?.label ?? ''}`),
+      channels: count,
+      profile: {
+        source: 'knxprod',
+        manufacturer,
+        product: (p.hardwareName || name).slice(0, 200),
+        orderNumber: p.orderNumber.slice(0, 60),
+        application: (app?.label ?? '').slice(0, 160),
+        channels: channels.slice(0, count),
+      },
+    });
+  }
+  if (!out.length) throw new KnxprodError('knxprod_no_products');
+  out.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+  return { manufacturer, products: out, warnings };
+}

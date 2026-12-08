@@ -162,7 +162,10 @@
     "items_required": "Eine Raumvorlage braucht mindestens eine Funktion.",
     "catalog_limit": "Der Katalog ist voll (höchstens {max} Artikel).",
     "catalog_read_only": "Diesen Katalogeintrag dürfen nur Firmen-Admins ändern.",
-    "manufacturer_required": "Bitte einen Hersteller angeben."
+    "manufacturer_required": "Bitte einen Hersteller angeben.",
+    "knxprod_invalid": "Die Datei ist keine lesbare KNX-Produktdatei (.knxprod).",
+    "knxprod_too_large": "Die Produktdatei ist zu groß.",
+    "knxprod_no_products": "In der Datei wurden keine Produkte gefunden."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -931,7 +934,8 @@
     "project_share_created": "Kunden-Link erstellt",
     "project_share_revoked": "Kunden-Link widerrufen",
     "template_room_templates_updated": "Raumvorlagen geändert",
-    "catalog_imported": "Aktoren-Katalog importiert"
+    "catalog_imported": "Aktoren-Katalog importiert",
+    "catalog_knxprod_imported": "KNX-Produktdatei in den Katalog übernommen"
   },
   "pwa": {
     "offline": "Keine Verbindung zum Server. Änderungen können gerade nicht gespeichert werden.",
@@ -1030,7 +1034,14 @@
     "colChannel": "Kanal",
     "channelFree": "frei (Reserve)",
     "colDevices": "Aktoren",
-    "tasks": "Offene Punkte"
+    "tasks": "Offene Punkte",
+    "layoutLinks": "Verknüpfungsliste (ETS)",
+    "docTitleLinks": "Verknüpfungsliste",
+    "linksOptions": "Verknüpfungsliste",
+    "linksHint": "Je Aktor und Kanal: welche Gruppenadresse auf welches Kommunikationsobjekt gehört. Objektnummern gibt es für Aktoren mit KNX-Objektliste aus dem Katalog.",
+    "linksEmpty": "Noch keine Kanäle belegt.",
+    "colObject": "Obj.",
+    "colObjectName": "Objekt"
   },
   "presence": {
     "editing": "{names} bearbeitet dieses Projekt gerade.",
@@ -1332,5 +1343,42 @@
     "placeholder": "z. B. Merkmale, Einsatzhinweise, Link zum Datenblatt …",
     "empty": "Noch keine Beschreibung.",
     "hint": "**fett**, *kursiv*, # Überschrift, - Liste, 1. Liste, [Text](https://…)"
+  },
+  "knxprod": {
+    "button": "KNX-Produktdatei",
+    "title": "KNX-Produktdatei importieren",
+    "hint": "Die .knxprod-Datei des Herstellers (oder eine ZIP-Datei, die sie enthält) einlesen. Übernommen werden Bezeichnung, Bestellnummer, Kanäle, Breite und die Kommunikationsobjekte je Kanal. Damit kann der GA-Planer jede Gruppenadresse dem richtigen Objekt zuordnen.",
+    "choose": "Datei wählen:",
+    "reading": "Datei wird gelesen … (große Dateien brauchen einige Sekunden)",
+    "found": "{file}: {count} Produkt(e) gefunden.",
+    "warnings": "{count} Applikation(en) konnten nicht gelesen werden; diese Produkte haben keine Objektliste.",
+    "all": "Alle auswählen",
+    "objects": "Objekte",
+    "objectCount": "{visible} sichtbar · {channels} Kanäle",
+    "show": "Objekte",
+    "firstChannel": "Objekte von Kanal {label} (grau = erst nach Parametrierung sichtbar):",
+    "afterParam": "nach Parametrierung",
+    "update": "wird aktualisiert",
+    "import": "{count} Artikel übernehmen",
+    "note": "Vorhandene Artikel (gleicher Hersteller und gleiche Bestellnummer) werden aktualisiert; Preise und Beschreibung bleiben erhalten. Die Produktdatei selbst wird nicht gespeichert, nur die Objektliste.",
+    "done": "KNX-Produktdatei übernommen: {created} neu, {updated} aktualisiert.",
+    "badgeTitle": "Objektliste aus KNX-Produktdatei: {app}, {channels} Kanäle"
+  },
+  "links": {
+    "title": "Verknüpfungen ({count} GA)",
+    "matched": "{count} Objekt(e) zugeordnet",
+    "channel": "Kanal",
+    "ga": "Gruppenadresse",
+    "object": "Objekt (ETS)",
+    "noProfile": "keine Objektliste – Objekt in der ETS suchen",
+    "noMatch": "kein passendes Objekt gefunden",
+    "needsParam": "erst nach Parametrierung sichtbar",
+    "withProfile": " Inklusive KNX-Objektliste für die Verknüpfungen.",
+    "addProfile": "KNX-Objektliste aus Katalog übernehmen",
+    "refreshProfile": "KNX-Objektliste aktualisieren",
+    "removeProfile": "Objektliste entfernen",
+    "print": "Verknüpfungsliste",
+    "csv": "Verknüpfungen als CSV",
+    "hintEts": "Aktor, Kanal und Objekt in die Beschreibung schreiben"
   }
 }

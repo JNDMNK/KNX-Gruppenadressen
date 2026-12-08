@@ -3,7 +3,10 @@
   import { page } from '$app/state';
   import {
     billOfMaterials,
+    buildLinkCsv,
+    buildLinkList,
     channelLabel,
+    formatDpt,
     dptLabel,
     functionInstances,
     generatePlan,
@@ -18,8 +21,8 @@
   import { formatDateTime } from '$lib/format';
   import { t } from '$lib/i18n';
 
-  type Layout = 'rooms' | 'addresses' | 'cabinet' | 'labels';
-  const LAYOUTS: Layout[] = ['rooms', 'addresses', 'cabinet', 'labels'];
+  type Layout = 'rooms' | 'addresses' | 'cabinet' | 'labels' | 'links';
+  const LAYOUTS: Layout[] = ['rooms', 'addresses', 'cabinet', 'labels', 'links'];
   const STORE = 'ga-planer.print';
 
   const id = $derived(page.params.id ?? '');
@@ -96,8 +99,23 @@
   // ---------- Verteiler / Aktoren ----------
   const hasDevices = $derived(!!project && project.plan.devices.length > 0);
   $effect(() => {
-    if (project && !hasDevices && (layout === 'cabinet' || layout === 'labels')) layout = 'rooms';
+    if (project && !hasDevices && ['cabinet', 'labels', 'links'].includes(layout)) layout = 'rooms';
   });
+  const deviceLayout = $derived(['cabinet', 'labels', 'links'].includes(layout));
+  /** Verknüpfungsliste: nur Aktoren mit belegten Kanälen */
+  const links = $derived(
+    project && result ? buildLinkList(project.plan, result).filter((l) => l.rows.length) : [],
+  );
+  function downloadLinks() {
+    if (!project) return;
+    const blob = new Blob([buildLinkCsv(links)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const safe = project.name.replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 60) || 'projekt';
+    a.download = `${safe}_verknuepfungen.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
   const instances = $derived(
     project ? new Map(functionInstances(project.plan).map((f) => [f.key, f])) : new Map(),
   );
@@ -210,9 +228,21 @@
         ><input type="radio" bind:group={layout} value="labels" disabled={!hasDevices} />
         <span>{t('print.layoutLabels')}</span></label
       >
+      <label class="check" class:disabled={!hasDevices}
+        ><input type="radio" bind:group={layout} value="links" disabled={!hasDevices} />
+        <span>{t('print.layoutLinks')}</span></label
+      >
       {#if project && !hasDevices}<span class="muted small">{t('print.noDevices')}</span>{/if}
     </fieldset>
-    {#if layout === 'labels'}
+    {#if layout === 'links'}
+      <fieldset>
+        <legend>{t('print.linksOptions')}</legend>
+        <span class="muted small">{t('print.linksHint')}</span>
+        <button class="btn btn-sm" type="button" onclick={downloadLinks} disabled={!links.length}
+          >{t('links.csv')}</button
+        >
+      </fieldset>
+    {:else if layout === 'labels'}
       <fieldset>
         <legend>{t('print.labelOptions')}</legend>
         <label
@@ -268,9 +298,11 @@
   <article class="doc">
     <header class="dhead">
       <h1>
-        {layout === 'cabinet' || layout === 'labels'
-          ? t('print.docTitleCabinet')
-          : t('print.docTitle')} – {project.name}
+        {layout === 'links'
+          ? t('print.docTitleLinks')
+          : deviceLayout
+            ? t('print.docTitleCabinet')
+            : t('print.docTitle')} – {project.name}
       </h1>
       <dl>
         {#if project.customer}<dt>{t('projects.customer')}</dt>
@@ -360,6 +392,56 @@
           </table>
         </section>
       {/if}
+    {:else if layout === 'links'}
+      {#if !links.length}<p class="muted">{t('print.linksEmpty')}</p>{/if}
+      {#each links as l (l.device.id)}
+        {@const d = l.device}
+        <section class="device">
+          <h3>
+            {d.name}
+            <small
+              >{d.physicalAddress ? `· ${d.physicalAddress}` : ''}{d.cabinet
+                ? ` · ${d.cabinet}`
+                : ''} · {l.rows[0]?.product || typeLabel(d)}{d.profile?.application
+                ? ` · ${d.profile.application}`
+                : ''}</small
+            >
+          </h3>
+          <table class="ptable links">
+            <thead>
+              <tr>
+                <th class="c-ok"></th>
+                <th class="c-ch">{t('print.colChannel')}</th>
+                <th class="c-obj">{t('print.colObject')}</th>
+                <th>{t('print.colObjectName')}</th>
+                <th class="c-ga">{t('print.colAddress')}</th>
+                <th>{t('print.colName')}</th>
+                <th>DPT</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each l.rows as r (r.gaKey)}
+                <tr>
+                  <td class="c-ok"><span class="box"></span></td>
+                  <td class="c-ch mono">{r.channelLabel}</td>
+                  <td class="c-obj mono">{r.object?.number ?? '–'}</td>
+                  <td>
+                    {#if r.object}{r.object.text} · {r.object.func}{/if}
+                    {#if r.noProfile}<em class="muted">{t('links.noProfile')}</em
+                      >{:else if !r.object}<em class="warn">{t('links.noMatch')}</em
+                      >{:else if !r.object.visible}<em class="warn">
+                        ({t('links.needsParam')})</em
+                      >{/if}
+                  </td>
+                  <td class="c-ga mono">{r.ga}</td>
+                  <td>{r.gaName}</td>
+                  <td class="mono">{formatDpt(r.dpt)}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </section>
+      {/each}
     {:else if layout === 'labels'}
       <p class="muted small no-print">{t('print.labelScreenHint')}</p>
       {#each project.plan.devices as d (d.id)}
@@ -576,6 +658,20 @@
   }
   .opts input[type='number'] {
     max-width: 7rem;
+  }
+  .c-ok {
+    width: 1.4rem;
+  }
+  .box {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1px solid #555;
+    border-radius: 2px;
+  }
+  .c-obj {
+    width: 3.2rem;
+    text-align: right;
   }
   .c-ch {
     width: 3.5rem;

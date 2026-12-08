@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DEVICE_TYPES, MAX_CHANNELS, type DeviceType } from './schemas/projects.js';
 import { TEMPLATE_SCOPES, type TemplateScope } from './schemas/templates.js';
+import { deviceProfileSchema, type DeviceProfile } from './schemas/knx-profile.js';
 
 /** Aktoren-Katalog: Geräte von Herstellern (ABB, Gira, MDT …) mit Preisen und Breite */
 
@@ -43,11 +44,77 @@ export const createCatalogItemSchema = catalogItemDataSchema.extend({
   scope: z.enum(TEMPLATE_SCOPES).default('personal'),
 });
 
+/** Kurzinfo zum Geräteprofil aus einer KNX-Produktdatei */
+export interface ProfileInfo {
+  application: string;
+  channels: number;
+  objects: number;
+}
+
 export interface CatalogItemView extends CatalogItemData {
   id: string;
   scope: TemplateScope;
   editable: boolean;
   updatedAt: number;
+  profileInfo: ProfileInfo | null;
+}
+
+export const profileInfo = (p: DeviceProfile): ProfileInfo => ({
+  application: p.application,
+  channels: p.channels.length,
+  objects: p.channels.reduce((n, c) => n + c.objects.length, 0),
+});
+
+// ---------- KNX-Produktdateien ----------
+
+export const MAX_KNXPROD_BYTES = 64 * 1024 * 1024;
+
+/** Ein Produkt aus einer .knxprod-Datei (Vorschau vor dem Import) */
+export interface KnxprodProduct {
+  key: string;
+  manufacturer: string;
+  name: string;
+  orderNumber: string;
+  widthMm: number | null;
+  te: number | null;
+  type: DeviceType;
+  channels: number;
+  profile: DeviceProfile;
+}
+
+export interface KnxprodResult {
+  manufacturer: string;
+  products: KnxprodProduct[];
+  /** Applikationen, die nicht gelesen werden konnten */
+  warnings: string[];
+}
+
+export const knxprodImportSchema = z.object({
+  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+  items: z
+    .array(
+      z.object({
+        manufacturer: z
+          .string()
+          .trim()
+          .min(1, { error: 'manufacturer_required' })
+          .max(60, { error: 'too_long' }),
+        name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
+        article: text(60).default(''),
+        type: z.enum(DEVICE_TYPES).default('switch'),
+        channels: z.number().int().min(1).max(MAX_CHANNELS),
+        te: z.number().min(0).max(100).nullable().default(null),
+        profile: deviceProfileSchema,
+      }),
+    )
+    .min(1)
+    .max(500),
+});
+export type KnxprodImportInput = z.input<typeof knxprodImportSchema>;
+
+export interface KnxprodImportResult {
+  created: number;
+  updated: number;
 }
 
 export interface CatalogOverview {

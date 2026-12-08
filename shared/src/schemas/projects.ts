@@ -6,6 +6,7 @@ import {
   functionTemplateDataSchema,
   mainGroupSchema,
 } from './templates.js';
+import { deviceProfileSchema } from './knx-profile.js';
 
 export const PROJECT_SHARING = ['private', 'company_read', 'company_write'] as const;
 export type ProjectSharing = (typeof PROJECT_SHARING)[number];
@@ -117,6 +118,8 @@ export const deviceSchema = z.object({
   priceBuy: z.number().min(0).max(1_000_000).nullable().default(null),
   /** Listenpreis (LP) in Euro */
   priceList: z.number().min(0).max(1_000_000).nullable().default(null),
+  /** Kommunikationsobjekte aus der KNX-Produktdatei (Kopie aus dem Katalog) */
+  profile: deviceProfileSchema.nullable().default(null),
 });
 export type Device = z.output<typeof deviceSchema>;
 export type DeviceInput = z.input<typeof deviceSchema>;

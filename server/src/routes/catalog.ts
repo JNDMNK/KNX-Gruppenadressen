@@ -9,8 +9,14 @@ import {
   catalogKey,
   createCatalogItemSchema,
   idSchema,
+  knxprodImportSchema,
   MAX_CATALOG_ITEMS,
+  MAX_KNXPROD_BYTES,
   parseCatalogCsv,
+  profileInfo,
+  type DeviceProfile,
+  type KnxprodImportResult,
+  type KnxprodResult,
   type CatalogImportResult,
   type CatalogItemData,
   type CatalogItemView,
@@ -22,6 +28,7 @@ import { deviceCatalog, type DeviceCatalogRow } from '../db/schema.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
+import { KnxprodError, parseKnxprod } from '../services/knxprod.js';
 import { ownerForScope, type Owner } from '../services/templates.js';
 
 const idParams = z.object({ id: idSchema });
@@ -73,6 +80,7 @@ function toView(user: SessionUser, r: DeviceCatalogRow): CatalogItemView {
     editable: canEditRow(user, r),
     updatedAt: r.updatedAt,
     ...toData(r),
+    profileInfo: r.profile ? profileInfo(r.profile) : null,
   };
 }
 
@@ -135,6 +143,13 @@ export default async function catalogRoutes(app: FastifyInstance) {
     if (write && !canEditRow(user, r)) throw forbidden('catalog_read_only');
     return r;
   }
+
+  // KNX-Produktdatei (Rohdaten)
+  app.addContentTypeParser(
+    'application/octet-stream',
+    { parseAs: 'buffer', bodyLimit: MAX_KNXPROD_BYTES },
+    (_req, body, done) => done(null, body),
+  );
 
   app.get('/api/catalog', async (req): Promise<CatalogOverview> => {
     const user = currentUser(req);
@@ -245,6 +260,84 @@ export default async function catalogRoutes(app: FastifyInstance) {
       });
     }
     result.errors.sort((a, b) => a.line - b.line);
+    return result;
+  });
+
+  app.get('/api/catalog/:id/profile', async (req): Promise<DeviceProfile | null> => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    return load(user, id, false).profile ?? null;
+  });
+
+  /** .knxprod lesen und Produkte zur Auswahl zurückgeben (speichert nichts) */
+  app.post(
+    '/api/catalog/knxprod',
+    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (req): Promise<KnxprodResult> => {
+      const body = req.body;
+      if (!Buffer.isBuffer(body) || body.length === 0) throw badRequest('knxprod_invalid');
+      try {
+        return parseKnxprod(new Uint8Array(body.buffer, body.byteOffset, body.length));
+      } catch (e) {
+        if (e instanceof KnxprodError) throw badRequest(e.code);
+        throw e;
+      }
+    },
+  );
+
+  /** Ausgewählte Produkte übernehmen: vorhandene (Hersteller + Artikelnummer) aktualisieren */
+  app.post('/api/catalog/knxprod/import', async (req): Promise<KnxprodImportResult> => {
+    const user = currentUser(req);
+    const input = parse(knxprodImportSchema, req.body);
+    const owner = ownerForScope(user, input.scope);
+    const existing = new Map(ownerRows(db, owner).map((r) => [catalogKey(toData(r)), r]));
+    let total = existing.size;
+    const result: KnxprodImportResult = { created: 0, updated: 0 };
+    const nowMs = Date.now();
+    db.transaction(() => {
+      for (const it of input.items) {
+        const key = catalogKey(it);
+        const hit = existing.get(key);
+        const teTenths = it.te === null ? null : Math.round(it.te * 10);
+        if (hit) {
+          // Preise und Beschreibung bleiben erhalten
+          db.update(deviceCatalog)
+            .set({
+              name: it.name,
+              type: it.type,
+              channels: it.channels,
+              teTenths: teTenths ?? hit.teTenths,
+              profile: it.profile,
+              updatedAt: nowMs,
+            })
+            .where(eq(deviceCatalog.id, hit.id))
+            .run();
+          result.updated++;
+        } else {
+          if (total >= MAX_CATALOG_ITEMS)
+            throw badRequest('catalog_limit', { max: MAX_CATALOG_ITEMS });
+          total++;
+          const id = randomUUID();
+          db.insert(deviceCatalog)
+            .values({
+              id,
+              ownerUserId: owner.userId,
+              ownerCompanyId: owner.companyId,
+              manufacturer: it.manufacturer,
+              name: it.name,
+              article: it.article,
+              type: it.type,
+              channels: it.channels,
+              teTenths,
+              profile: it.profile,
+            })
+            .run();
+          existing.set(key, db.select().from(deviceCatalog).where(eq(deviceCatalog.id, id)).get()!);
+          result.created++;
+        }
+      }
+    });
+    log(user, 'catalog.knxprod_imported', req.ip, { scope: input.scope, ...result });
     return result;
   });
 

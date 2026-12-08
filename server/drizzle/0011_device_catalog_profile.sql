@@ -1,0 +1,1 @@
+ALTER TABLE `device_catalog` ADD `profile` text;

@@ -1,6 +1,6 @@
 {
   "name": "ga-planer",
-  "version": "0.0.34",
+  "version": "0.0.35",
   "private": true,
   "description": "GA-Planer – KNX-Gruppenadressen nach eigenen Richtlinien planen und als ETS-CSV exportieren",
   "type": "module",

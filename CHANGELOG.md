@@ -2,6 +2,21 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.35] – 2026-12-08
+
+### Neu
+
+- **KNX-Produktdateien (.knxprod) im Aktoren-Katalog:** Im Katalog unter „KNX-Produktdatei“ die Datei des Herstellers hochladen, auch als ZIP verpackt.
+  - Der GA-Planer liest alle Produkte der Datei mit Bezeichnung, Bestellnummer, Kanälen, Breite in TE und den Kommunikationsobjekten je Kanal, z. B. „598 A1 - Eingang · Schalten“. Ausgewertet wird der Auslieferungszustand der Applikation. Objekte, die erst nach Parametrierung erscheinen, werden als solche gekennzeichnet.
+  - Vorschau mit Auswahl der Produkte und der Objekte je Kanal. Vorhandene Artikel werden aktualisiert, Preise und Beschreibung bleiben erhalten.
+  - Gespeichert wird nur die Objektliste, nicht die Produktdatei.
+- **Verknüpfungen Gruppenadresse → Kommunikationsobjekt:**
+  - Ein aus dem Katalog übernommener Aktor bringt seine Objektliste mit. Der GA-Planer ordnet jeder Gruppenadresse eines belegten Kanals das passende Objekt zu (nach DPT, Richtung und Name).
+  - Im Reiter „Aktoren“ zeigt jeder Aktor seine Verknüpfungen. Hinweise erscheinen bei Objekten, die erst nach Parametrierung sichtbar sind, und bei Gruppenadressen ohne passendes Objekt.
+  - Neue Druckansicht „Verknüpfungsliste (ETS)“ zum Abhaken in der ETS sowie Export als CSV.
+  - Der ETS-Export schreibt auf Wunsch Aktor, Kanal und Objektnummer in die Beschreibung der Gruppenadressen, z. B. „Schalten | SA1 (1.1.5) A1 · Obj. 598“.
+  - Bei bestehenden Aktoren lässt sich die Objektliste aus dem Katalog nachträglich übernehmen.
+
 ## [0.0.34] – 2026-12-07
 
 ### Neu

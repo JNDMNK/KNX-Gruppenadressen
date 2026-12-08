@@ -3,6 +3,8 @@
   import {
     autoAssign,
     billOfMaterials,
+    buildLinkList,
+    formatDpt,
     bomTotals,
     cabinetWidth,
     channelAssignments,
@@ -20,6 +22,8 @@
     type CatalogItemView,
     type CatalogOverview,
     type Device,
+    type DeviceProfile,
+    type LinkRow,
     type DeviceType,
   } from '@ga-planer/shared';
   import { apiGet } from '$lib/api';
@@ -45,8 +49,32 @@
   const fullArticle = (x: { manufacturer: string; article: string }) =>
     [x.manufacturer, x.article].filter((v) => v.trim()).join(' ');
 
+  // Verknüpfungen (Gruppenadresse → Kommunikationsobjekt) je Aktor
+  const links = $derived(new Map(buildLinkList(editor.plan).map((l) => [l.device.id, l.rows])));
+  let openLinks = $state<string | null>(null);
+  const chLabel = (d: Device, i: number) => {
+    const p = d.profile?.channels[i]?.label;
+    return p && p.length <= 4 ? p : channelLabel(i, d.channels.length);
+  };
+  const linkHint = (r: LinkRow) =>
+    r.noProfile
+      ? t('links.noProfile')
+      : !r.object
+        ? t('links.noMatch')
+        : r.object.visible
+          ? ''
+          : t('links.needsParam');
+
   // Katalog
   let catalog = $state<CatalogItemView[]>([]);
+  let newProfile = $state<DeviceProfile | null>(null);
+  async function catalogProfile(id: string): Promise<DeviceProfile | null> {
+    try {
+      return await apiGet<DeviceProfile | null>(`/api/catalog/${id}/profile`);
+    } catch {
+      return null;
+    }
+  }
   let catalogLoaded = $state(false);
   let catalogId = $state('');
   onMount(async () => {
@@ -113,9 +141,15 @@
   const show = (v: number | null) => (v === null ? '' : String(v).replace('.', ','));
   const showPrice = (v: number | null) => (v === null ? '' : v.toFixed(2).replace('.', ','));
 
-  function onCatalogPick() {
+  async function onCatalogPick() {
+    newProfile = null;
     const c = catalog.find((x) => x.id === catalogId);
     if (!c) return;
+    if (c.profileInfo) {
+      void catalogProfile(c.id).then((p) => {
+        if (catalogId === c.id) newProfile = p;
+      });
+    }
     newType = c.type;
     newChannels = c.channels;
     newManufacturer = c.manufacturer;
@@ -127,6 +161,7 @@
 
   function onTypeChange() {
     catalogId = '';
+    newProfile = null;
     newArticle = '';
     newManufacturer = '';
     newTe = '';
@@ -154,6 +189,7 @@
         te: num(newTe),
         priceBuy: num(newPriceBuy),
         priceList: num(newPriceList),
+        profile: catalogId && newProfile ? $state.snapshot(newProfile) : null,
       });
     });
     newName = '';
@@ -289,7 +325,10 @@
               {/each}
             </select>
           </label>
-          <span class="muted small">{t('catalog.pickHint')}</span>
+          <span class="muted small"
+            >{t('catalog.pickHint')}{#if newProfile}
+              {t('links.withProfile')}{/if}</span
+          >
           {@const picked = catalog.find((x) => x.id === catalogId)}
           {#if picked?.description.trim()}
             <details class="pickdesc">
@@ -390,6 +429,8 @@
                 >· {t('devices.priceList')} {formatMoney(d.priceList)}</span
               >{/if}
             {#if d.physicalAddress}<span class="muted small mono">· {d.physicalAddress}</span>{/if}
+            {#if d.profile}<span class="badge badge-green" title={d.profile.application}>KNX</span
+              >{/if}
             <span class="spacer"></span>
             {#if !ro}
               <button class="btn btn-sm btn-ghost" type="button" onclick={() => auto(d.id)}
@@ -502,7 +543,26 @@
                     update(d.id, (x) => (x.physicalAddress = e.currentTarget.value), `dp-${d.id}`)}
                 />
               </label>
-              <div class="row">
+              <div class="row wrap">
+                {#if d.catalogId && catalog.find((c) => c.id === d.catalogId)?.profileInfo}
+                  <button
+                    class="btn btn-sm"
+                    type="button"
+                    onclick={async () => {
+                      const p = await catalogProfile(d.catalogId!);
+                      if (p) update(d.id, (x) => (x.profile = p));
+                    }}>{d.profile ? t('links.refreshProfile') : t('links.addProfile')}</button
+                  >
+                {/if}
+                {#if d.profile}
+                  <button
+                    class="btn btn-sm btn-ghost"
+                    type="button"
+                    onclick={() => update(d.id, (x) => (x.profile = null))}
+                    >{t('links.removeProfile')}</button
+                  >
+                {/if}
+                <span class="spacer"></span>
                 <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(d)}
                   >{t('devices.delete')}</button
                 >
@@ -514,7 +574,7 @@
             {#each d.channels as c, i (i)}
               {@const o = options(d, i)}
               <li class:used={!!c} class:orphan={!!c && !o.current}>
-                <span class="ch mono">{channelLabel(i, d.channels.length)}</span>
+                <span class="ch mono">{chLabel(d, i)}</span>
                 {#if ro}
                   <span
                     >{o.current
@@ -528,7 +588,7 @@
                     value={o.curKey}
                     aria-label={t('devices.channelLabel', {
                       device: d.name,
-                      channel: channelLabel(i, d.channels.length),
+                      channel: chLabel(d, i),
                     })}
                     onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
                   >
@@ -559,6 +619,57 @@
               </li>
             {/each}
           </ol>
+          {#if links.get(d.id)?.length}
+            {@const rows = links.get(d.id) ?? []}
+            <div class="links">
+              <button
+                class="btn btn-sm btn-ghost"
+                type="button"
+                aria-expanded={openLinks === d.id}
+                onclick={() => (openLinks = openLinks === d.id ? null : d.id)}
+                >{openLinks === d.id ? '▾' : '▸'}
+                {t('links.title', { count: rows.length })}{#if d.profile}
+                  &nbsp;· {t('links.matched', {
+                    count: rows.filter((r) => r.object).length,
+                  })}{/if}</button
+              >
+              {#if openLinks === d.id}
+                <div class="tablewrap">
+                  <table class="data links-table">
+                    <thead>
+                      <tr>
+                        <th>{t('links.channel')}</th>
+                        <th>{t('links.ga')}</th>
+                        <th>{t('links.object')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {#each rows as r (r.gaKey)}
+                        <tr>
+                          <td class="mono">{r.channelLabel}</td>
+                          <td>
+                            <span class="mono">{r.ga}</span>
+                            {r.gaName}
+                            <span class="muted small">{formatDpt(r.dpt)}</span>
+                          </td>
+                          <td>
+                            {#if r.object}
+                              <strong class="mono">{r.object.number}</strong>
+                              {r.object.func}
+                            {/if}
+                            {#if linkHint(r)}<span
+                                class="muted small hint"
+                                class:warn={!r.noProfile}>{linkHint(r)}</span
+                              >{/if}
+                          </td>
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+              {/if}
+            </div>
+          {/if}
         </article>
       {/each}
     </section>
@@ -723,7 +834,7 @@
   }
   .channels li {
     display: grid;
-    grid-template-columns: 1.8rem minmax(0, 1fr);
+    grid-template-columns: 2.4rem minmax(0, 1fr);
     gap: 0.4rem;
     align-items: center;
     font-size: 0.9rem;
@@ -747,6 +858,18 @@
   }
   .danger {
     color: var(--danger);
+  }
+  .links {
+    margin-top: 0.4rem;
+  }
+  .links-table {
+    font-size: 0.85rem;
+  }
+  .links-table td {
+    vertical-align: top;
+  }
+  .hint {
+    display: block;
   }
   .bom table {
     width: 100%;

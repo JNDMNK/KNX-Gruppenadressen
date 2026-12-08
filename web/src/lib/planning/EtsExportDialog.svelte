@@ -3,6 +3,8 @@
   import {
     buildEtsCsv,
     buildHomeAssistantYaml,
+    buildLinkList,
+    linkHints,
     csvFileName,
     haFileName,
     type CsvDelimiterName,
@@ -21,6 +23,7 @@
     reserves: boolean;
     target: Target;
     appendRoom: boolean;
+    deviceHints: boolean;
   };
   function loadPrefs(): Prefs {
     try {
@@ -31,6 +34,7 @@
         reserves: p.reserves === true,
         target: p.target === 'ha' ? 'ha' : 'ets',
         appendRoom: p.appendRoom === true,
+        deviceHints: p.deviceHints !== false,
       };
     } catch {
       return {
@@ -39,6 +43,7 @@
         reserves: false,
         target: 'ets',
         appendRoom: false,
+        deviceHints: true,
       };
     }
   }
@@ -48,10 +53,18 @@
   let reserves = $state(init.reserves);
   let target = $state<Target>(init.target);
   let appendRoom = $state(init.appendRoom);
+  let deviceHints = $state(init.deviceHints);
+  const hints = $derived(linkHints(buildLinkList(editor.plan, editor.result)));
   let copied = $state(false);
   let dialog = $state<HTMLDialogElement | null>(null);
 
-  const out = $derived(buildEtsCsv(editor.plan, { format, delimiter, reserves }, editor.result));
+  const out = $derived(
+    buildEtsCsv(
+      editor.plan,
+      { format, delimiter, reserves, hints: deviceHints ? hints : undefined },
+      editor.result,
+    ),
+  );
   const ha = $derived(
     target === 'ha'
       ? buildHomeAssistantYaml(editor.plan, editor.result, {
@@ -72,7 +85,7 @@
   function download() {
     localStorage.setItem(
       PREF_KEY,
-      JSON.stringify({ format, delimiter, reserves, target, appendRoom }),
+      JSON.stringify({ format, delimiter, reserves, target, appendRoom, deviceHints }),
     );
     const blob =
       target === 'ha' && ha
@@ -192,6 +205,11 @@
       <label class="check"
         ><input type="checkbox" bind:checked={reserves} /> {t('csv.includeReserves')}</label
       >
+      {#if hints.size}
+        <label class="check"
+          ><input type="checkbox" bind:checked={deviceHints} /> {t('links.hintEts')}</label
+        >
+      {/if}
 
       <div class="col">
         <strong>{t('csv.exportCount', { count: out.count })}</strong>

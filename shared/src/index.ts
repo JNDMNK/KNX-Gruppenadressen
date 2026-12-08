@@ -17,3 +17,4 @@ export * from './devices.js';
 export * from './home-assistant.js';
 export * from './catalog.js';
 export * from './markdown.js';
+export * from './knx-profile.js';

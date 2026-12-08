@@ -17,6 +17,7 @@
   import { t } from '$lib/i18n';
   import Markdown from '$lib/components/Markdown.svelte';
   import MarkdownEditor from '$lib/components/MarkdownEditor.svelte';
+  import KnxprodImport from '$lib/components/KnxprodImport.svelte';
 
   let openDesc = $state<string | null>(null);
   const snippet = (src: string) => {
@@ -60,6 +61,7 @@
   let busy = $state(false);
 
   // Import
+  let knxOpen = $state(false);
   let importOpen = $state(false);
   let csv = $state('');
   let fileName = $state('');
@@ -229,6 +231,9 @@
     </div>
     <div class="row tools">
       <a class="btn" href="/api/catalog/export.csv" download>{t('catalog.export')}</a>
+      <button class="btn" type="button" onclick={() => (knxOpen = !knxOpen)}
+        >{t('knxprod.button')}</button
+      >
       <button class="btn" type="button" onclick={() => (importOpen = !importOpen)}
         >{t('catalog.import')}</button
       >
@@ -237,6 +242,18 @@
   </div>
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
   {#if message}<div class="alert alert-success" role="status">{message}</div>{/if}
+
+  {#if knxOpen}
+    <KnxprodImport
+      {items}
+      canEditCompany={data?.canEditCompany ?? false}
+      onimported={async (r) => {
+        knxOpen = false;
+        message = t('knxprod.done', { created: r.created, updated: r.updated });
+        await load();
+      }}
+    />
+  {/if}
 
   {#if importOpen}
     <section class="card stack">
@@ -409,6 +426,13 @@
                 <td>{i.manufacturer}</td>
                 <td>
                   <strong>{i.name}</strong>
+                  {#if i.profileInfo}<span
+                      class="badge badge-green"
+                      title={t('knxprod.badgeTitle', {
+                        app: i.profileInfo.application,
+                        channels: i.profileInfo.channels,
+                      })}>KNX</span
+                    >{/if}
                   <div class="muted small">
                     {t(`devices.type_${i.type}`)}{i.scope === 'company'
                       ? ` · ${t('catalog.scope_company')}`
