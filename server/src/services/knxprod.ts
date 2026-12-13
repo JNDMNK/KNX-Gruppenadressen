@@ -123,6 +123,7 @@ interface DynNode {
 }
 
 interface AppData {
+  id: string;
   name: string;
   version: string;
   params: Map<string, string | undefined>;
@@ -145,6 +146,7 @@ const DYN_TYPES: Record<string, DynNode['type']> = {
 
 function readApplication(bytes: Uint8Array): AppData {
   const app: AppData = {
+    id: '',
     name: '',
     version: '',
     params: new Map(),
@@ -190,6 +192,7 @@ function readApplication(bytes: Uint8Array): AppData {
       }
       switch (name) {
         case 'ApplicationProgram':
+          app.id = a.Id ?? '';
           app.name = a.Name ?? '';
           app.version = a.ApplicationVersion ?? '';
           break;
@@ -272,7 +275,17 @@ interface Hit {
 
 const flagOn = (v: string | undefined) => v === 'Enabled';
 
-function profileChannels(app: AppData): ProfileChannel[] {
+/** Ergebnis der Auswertung einer Applikation */
+interface AppProfile {
+  channels: ProfileChannel[];
+  /** Objektnummer → ComObjectRef-Id ohne Applikations-Präfix (z. B. "O-23_R-45"),
+   *  nur sichtbare Objekte außerhalb von Modulen */
+  refs: Map<number, string>;
+  /** Objektnummern, die in Modulen liegen (nicht ohne Modulinstanz verknüpfbar) */
+  moduleNumbers: Set<number>;
+}
+
+function profileChannels(app: AppData): AppProfile {
   const values = new Map<string, string | undefined>();
   const paramValue = (refId: string): string | undefined => {
     if (values.has(refId)) return values.get(refId);
@@ -507,7 +520,21 @@ function profileChannels(app: AppData): ProfileChannel[] {
       Number(b.module) - Number(a.module) ||
       (a.objects[0]?.number ?? 0) - (b.objects[0]?.number ?? 0),
   );
-  return list.slice(0, 64).map(({ label, objects }) => ({ label, objects }));
+  const refs = new Map<number, string>();
+  const moduleNumbers = new Set<number>();
+  const prefix = `${app.id}_`;
+  for (const h of hits) {
+    const o = toObject(h.refId, h.ctx, true);
+    if (!o) continue;
+    if (h.ctx.module) moduleNumbers.add(o.number);
+    else if (!refs.has(o.number) && h.refId.startsWith(prefix))
+      refs.set(o.number, h.refId.slice(prefix.length));
+  }
+  return {
+    channels: list.slice(0, 64).map(({ label, objects }) => ({ label, objects })),
+    refs,
+    moduleNumbers,
+  };
 }
 
 /** Kanalname am Anfang eines Objektnamens, z. B. "Kanal A: Fahren" → "Kanal A" */
@@ -598,7 +625,7 @@ function channelsFromName(name: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-interface HwProduct {
+export interface HwProduct {
   id: string;
   text: string;
   orderNumber: string;
@@ -606,7 +633,39 @@ interface HwProduct {
   hardwareName: string;
 }
 
-export function parseKnxprod(input: Uint8Array): KnxprodResult {
+/** Produkt/Applikation-Kombination aus dem Katalog einer Produktdatei */
+export interface KnxprodItem {
+  productId: string;
+  h2pId: string;
+  appIds: string[];
+  name: string;
+  section: string;
+  product: HwProduct;
+}
+
+export interface KnxprodApp extends AppProfile {
+  id: string;
+  label: string;
+}
+
+/** Inhalt einer Produktdatei: Katalog und (bei Bedarf gelesene) Applikationen */
+export interface KnxprodIndex {
+  /** ZIP-Daten der Produktdatei */
+  data: Uint8Array;
+  manufacturerId: string;
+  manufacturer: string;
+  /** XML-Namensraum (Schema-Version), z. B. "http://knx.org/xml/project/20" */
+  namespace: string;
+  items: KnxprodItem[];
+  /** Applikation lesen (null = nicht lesbar) */
+  app(appId: string): KnxprodApp | null;
+  /** Applikation mit den meisten Objekten (manche Geräte verweisen auf mehrere) */
+  bestApp(appIds: string[]): KnxprodApp | null;
+  /** Applikationen, die nicht gelesen werden konnten */
+  failed: string[];
+}
+
+export function indexKnxprod(input: Uint8Array): KnxprodIndex {
   const data = openKnxprod(input);
   const meta = unzip(
     data,
@@ -615,11 +674,13 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
 
   // Hersteller
   const manufacturers = new Map<string, string>();
+  let namespace = '';
   if (meta['knx_master.xml']) {
     let inManufacturers = false;
     sax(
       meta['knx_master.xml'],
       (name, a) => {
+        if (name === 'KNX' && !namespace) namespace = a.xmlns ?? '';
         if (name === 'Manufacturers') inManufacturers = true;
         else if (inManufacturers && name === 'Manufacturer' && a.Id)
           manufacturers.set(a.Id, a.Name ?? '');
@@ -647,6 +708,7 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
       meta[hwFile]!,
       (name, a) => {
         tr.open(name, a);
+        if (name === 'KNX' && !namespace) namespace = a.xmlns ?? '';
         if (name === 'Hardware' && a.Id) hwName = a.Name ?? '';
         else if (name === 'Product' && a.Id) {
           const w = Number(a.WidthInMillimeter);
@@ -667,7 +729,7 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
   }
 
   // Katalog: welche Produkt/Applikation-Kombinationen es gibt
-  const items: { productId: string; h2p: string; name: string; section: string }[] = [];
+  const items: KnxprodItem[] = [];
   {
     const tr = translationCollector((id) => id.includes('_CI-') || id.includes('_CS-'));
     const sections: { id: string; name: string }[] = [];
@@ -677,11 +739,16 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
         tr.open(name, a);
         if (name === 'CatalogSection') sections.push({ id: a.Id ?? '', name: a.Name ?? '' });
         else if (name === 'CatalogItem' && a.ProductRefId && a.Hardware2ProgramRefId) {
+          const product = products.get(a.ProductRefId);
+          const appIds = h2pApp.get(a.Hardware2ProgramRefId);
+          if (!product || !appIds?.length) return;
           items.push({
             productId: a.ProductRefId,
-            h2p: a.Hardware2ProgramRefId,
+            h2pId: a.Hardware2ProgramRefId,
+            appIds,
             name: a.Id ?? '',
             section: sections.map((s) => s.id).join('|'),
+            product,
           });
         }
       },
@@ -701,47 +768,53 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
   }
 
   // Applikationen einzeln lesen (große Dateien, nacheinander)
-  const warnings: string[] = [];
-  const appCache = new Map<string, { channels: ProfileChannel[]; label: string } | null>();
-  const appFor = (appId: string) => {
+  const failed: string[] = [];
+  const appCache = new Map<string, KnxprodApp | null>();
+  const app = (appId: string) => {
     if (appCache.has(appId)) return appCache.get(appId)!;
     const file = `${manufacturerId}/${appId}.xml`;
-    let res: { channels: ProfileChannel[]; label: string } | null = null;
+    let res: KnxprodApp | null = null;
     try {
       const bytes = unzip(data, (n) => n === file)[file];
       if (bytes) {
-        const app = readApplication(bytes);
-        const v = Number(app.version);
+        const a = readApplication(bytes);
+        const v = Number(a.version);
         const version = Number.isFinite(v) ? ` v${Math.floor(v / 16)}.${v % 16}` : '';
-        res = { channels: profileChannels(app), label: `${app.name}${version}`.trim() };
+        res = { id: appId, label: `${a.name}${version}`.trim(), ...profileChannels(a) };
       }
     } catch (e) {
       if (e instanceof KnxprodError && e.code === 'knxprod_too_large') throw e;
       res = null;
     }
-    if (!res) warnings.push(appId);
+    if (!res) failed.push(appId);
     appCache.set(appId, res);
     return res;
   };
   // Manche Hersteller (z. B. ABB) verweisen je Gerät auf mehrere Applikationen, von denen
   // nur eine Kommunikationsobjekte enthält (die andere ist z. B. reine Firmware)
-  const objectCount = (r: { channels: ProfileChannel[] } | null) =>
+  const objectCount = (r: KnxprodApp | null) =>
     r ? r.channels.reduce((n, c) => n + c.objects.length, 0) : -1;
   const bestApp = (ids: string[]) =>
-    ids.map(appFor).reduce((best, r) => (objectCount(r) > objectCount(best) ? r : best), null);
+    ids
+      .map(app)
+      .reduce<KnxprodApp | null>((b, r) => (objectCount(r) > objectCount(b) ? r : b), null);
 
+  return { data, manufacturerId, manufacturer, namespace, items, app, bestApp, failed };
+}
+
+export function parseKnxprod(input: Uint8Array): KnxprodResult {
+  const idx = indexKnxprod(input);
+  const { manufacturer } = idx;
   const out: KnxprodProduct[] = [];
-  for (const it of items) {
-    const p = products.get(it.productId);
-    const appIds = h2pApp.get(it.h2p);
-    if (!p || !appIds?.length) continue;
-    const app = bestApp(appIds);
+  for (const it of idx.items) {
+    const p = it.product;
+    const app = idx.bestApp(it.appIds);
     const name = (p.text || it.name || p.hardwareName).trim();
     const fromName = channelsFromName(p.hardwareName) ?? channelsFromName(name);
     const channels = app?.channels ?? [];
     const count = Math.max(1, Math.min(64, fromName ?? channels.length ?? 1));
     out.push({
-      key: `${it.h2p}|${it.productId}`,
+      key: `${it.h2pId}|${it.productId}`,
       manufacturer,
       name: name.slice(0, 120),
       orderNumber: p.orderNumber.slice(0, 60),
@@ -762,5 +835,5 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
   }
   if (!out.length) throw new KnxprodError('knxprod_no_products');
   out.sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
-  return { manufacturer, products: out, warnings };
+  return { manufacturer, products: out, warnings: idx.failed };
 }

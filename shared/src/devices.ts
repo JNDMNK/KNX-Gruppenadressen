@@ -193,6 +193,37 @@ export function autoAssign(plan: Plan, deviceId?: string): number {
   return n;
 }
 
+/**
+ * Belegt einen Kanal mit einer Funktionsinstanz und verteilt die übrigen, noch freien
+ * Instanzen derselben Funktion (z. B. „Licht dimmbar“ mit Anzahl 5) auf die folgenden
+ * freien Kanäle des Aktors. Liefert die Kanäle der zusätzlich belegten Instanzen.
+ */
+export function assignWithSiblings(
+  plan: Plan,
+  deviceId: string,
+  channel: number,
+  ref: { positionId: string; instance: number },
+): number[] {
+  const d = plan.devices.find((x) => x.id === deviceId);
+  if (!d || channel < 0 || channel >= d.channels.length) return [];
+  d.channels[channel] = { positionId: ref.positionId, instance: ref.instance };
+  const pos = plan.positions.find((p) => p.id === ref.positionId);
+  if (!pos || pos.count < 2) return [];
+  const used = channelAssignments(plan);
+  const open: number[] = [];
+  for (let i = 1; i < pos.count; i++) {
+    const inst = (ref.instance + i) % pos.count;
+    if (!used.has(instanceKey(pos.id, inst))) open.push(inst);
+  }
+  const added: number[] = [];
+  for (let c = channel + 1; c < d.channels.length && open.length; c++) {
+    if (d.channels[c]) continue;
+    d.channels[c] = { positionId: pos.id, instance: open.shift()! };
+    added.push(c);
+  }
+  return added;
+}
+
 /** Entfernt Kanalbelegungen, deren Funktion es nicht mehr gibt */
 export function clearOrphanChannels(plan: Plan): number {
   const valid = new Set(functionInstances(plan).map((f) => f.key));

@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.40:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.41:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, experimentellem Export als ETS-Projekt (.knxproj), YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -154,7 +154,7 @@ In der Aktor-Kanalplanung gibt es den Typ **DALI-Gateway**. Beim Anlegen wählst
 - **DALI-Gruppen:** Jeder Kanal ist eine DALI-Gruppe (16 je Linie, Kanäle `G1` bis `G16`; mit 32 Kanälen zwei Linien, `1G1` bis `2G16`). Je Gruppe kann die Anzahl der EVG/Leuchten eingetragen werden. Daraus zeigt der GA-Planer die Auslastung je Linie, und die Plausibilitätsprüfung warnt, wenn eine Linie mehr als 64 EVG hätte.
 - **Einzelne EVG:** Jeder Kanal ist ein einzeln adressiertes Vorschaltgerät (`E1` bis `E64`).
 
-Passende Funktionen für „Automatisch belegen“ sind Licht geschaltet und Licht dimmbar. Die Gruppenadressen ändern sich durch den Aktortyp nicht: Schalten, Dimmen, Helligkeitswert und Rückmeldungen kommen wie bisher aus der Vorlage der Funktion.
+Passende Funktionen für „Automatisch belegen“ sind Licht geschaltet und Licht dimmbar. Wird eine Funktion mit mehreren Instanzen (z. B. „Licht dimmbar“ mit Anzahl 5) einem Kanal zugeordnet, belegt der GA-Planer die übrigen Instanzen automatisch auf den folgenden freien Kanälen. Das gilt für alle Aktortypen. Die Gruppenadressen ändern sich durch den Aktortyp nicht: Schalten, Dimmen, Helligkeitswert und Rückmeldungen kommen wie bisher aus der Vorlage der Funktion.
 
 ## Aktoren-Katalog
 
@@ -180,7 +180,7 @@ Wird ein solcher Artikel im Projekt als Aktor übernommen, ordnet der GA-Planer 
 - die Druckansicht **Verknüpfungsliste (ETS)** mit Kästchen zum Abhaken und ein CSV-Export,
 - im ETS-Export optional Aktor, Kanal und Objektnummer in der Beschreibung jeder Gruppenadresse.
 
-Eine fertige ETS-Projektdatei mit Geräten und Verknüpfungen erzeugt der GA-Planer bewusst nicht. Die ETS prüft die signierten Herstellerdaten, und ein außerhalb erzeugtes Projekt ließe sich nicht verlässlich importieren. Die Geräte werden daher wie gewohnt in der ETS eingefügt und anhand der Liste verknüpft. Die Zuordnung ist ein Vorschlag: Objektnummern und Parametrierung vor dem Programmieren in der ETS prüfen. Getestet ist der Import mit Produktdateien von Gira (Schaltaktoren), MDT (Jalousieaktoren JAL-xx.02) und ABB (Jalousieaktoren JRA/S). Die Kanäle stammen aus den Kanal-Elementen der Applikation. Fehlen diese (z. B. bei MDT), werden sie aus dem Objektnamen gebildet („Kanal A: …“). Bei anderen Herstellern kann die Zuordnung noch Lücken haben.
+Der verlässliche Weg bleibt: Geräte in der ETS einfügen und anhand der Liste verknüpfen. Eine ETS-Projektdatei mit Geräten gibt es nur als experimentellen Export (siehe [ETS-Projekt (experimentell)](#ets-projekt-knxproj-experimentell)). Die Zuordnung ist ein Vorschlag: Objektnummern und Parametrierung vor dem Programmieren in der ETS prüfen. Getestet ist der Import mit Produktdateien von Gira (Schaltaktoren), MDT (Jalousieaktoren JAL-xx.02) und ABB (Jalousieaktoren JRA/S). Die Kanäle stammen aus den Kanal-Elementen der Applikation. Fehlen diese (z. B. bei MDT), werden sie aus dem Objektnamen gebildet („Kanal A: …“). Bei anderen Herstellern kann die Zuordnung noch Lücken haben.
 
 API: `POST /api/catalog/knxprod` (Rohdaten, `application/octet-stream`, max. 64 MB; liefert die Produkte zur Auswahl), `POST /api/catalog/knxprod/import`, `GET /api/catalog/:id/profile`.
 
@@ -201,6 +201,27 @@ API: `GET/POST /api/catalog`, `PUT/DELETE /api/catalog/:id`, `POST /api/catalog/
   - Vorschau mit Hinweisen zu fehlerhaften Zeilen; der Import lässt sich rückgängig machen.
   - Das Adressschema (3- oder 2-stufig) wird nur in leeren Projekten umgestellt.
 - **API:** `GET /api/projects/:id/export/ets.csv?format=3/1&delimiter=semicolon&reserves=0`
+
+### ETS-Projekt (.knxproj, experimentell)
+
+Im Export-Dialog erzeugt das Ziel **ETS-Projekt** eine `.knxproj`-Datei mit:
+
+- Gebäude (Geschosse, Räume, Verteiler mit ihren Aktoren),
+- Gruppenadressen mit Haupt- und Mittelgruppen, DPT und Beschreibung,
+- Aktoren mit physikalischer Adresse und Verknüpfungen Gruppenadresse → Kommunikationsobjekt.
+
+Für die Aktoren werden die Herstellerdaten gebraucht. Weil der GA-Planer keine Produktdateien speichert, wählst du die `.knxprod`-Dateien beim Export erneut aus (auch als ZIP, zusammen höchstens 256 MB). Der Browser schickt sie mit, der Server übernimmt die verwendeten Produkte unverändert und speichert nichts. Ohne Produktdateien enthält die Datei nur Gebäude und Gruppenadressen.
+
+**Grenzen (bitte lesen):**
+
+- Die Datei ist nicht von der ETS signiert. Die ETS kann den Import ablehnen oder Teile verwerfen. Getestet ist das Einlesen mit [xknxproject](https://github.com/XKNX/xknxproject), dem Projekt-Parser von Home Assistant, nicht mit der ETS selbst. Vor einem Import in die ETS das bestehende Projekt sichern.
+- Datenformat ETS 5.7 (Schema 20). Produktdateien in einem anderen Format (z. B. MDT JAL-xx.02 mit Schema 11) werden nicht übernommen, die Aktoren fehlen dann.
+- Verknüpft werden nur Objekte, die mit den Standardparametern sichtbar sind und nicht in Modulen liegen. Objekte in Modulen (z. B. Gira-Schaltaktoren) und erst nach Parametrierung sichtbare Objekte (z. B. Rückmeldungen) fehlen. Diese Verknüpfungen in der ETS anhand der Verknüpfungsliste ergänzen.
+- Parameter werden nicht gesetzt. Aktoren ohne gültige physikalische Adresse bekommen eine freie Adresse in Linie 1.1.
+
+Nach dem Export zeigt der Dialog, was übernommen wurde und was nicht. Der sichere Weg bleibt der CSV-Import der Gruppenadressen plus Verknüpfungsliste.
+
+API: `POST /api/projects/:id/export/knxproj` (ZIP mit den Produktdateien als `application/zip`, leer erlaubt; Antwort: die `.knxproj`-Datei, Bericht im Header `x-knxproj-report` als URI-kodiertes JSON).
 
 ---
 

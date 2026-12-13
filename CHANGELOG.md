@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.41] – 2026-12-13
+
+### Neu
+
+- **Export als ETS-Projekt (.knxproj), experimentell:** neues Ziel „ETS-Projekt“ im Export-Dialog.
+  - Enthält Gebäude, Gruppenadressen und Aktoren mit physikalischer Adresse und Verknüpfungen.
+  - Die Produktdateien der Aktoren werden beim Export erneut ausgewählt und nicht gespeichert.
+  - Ein Bericht zeigt, was übernommen wurde und was fehlt.
+  - Grenzen: Die Datei ist nicht von der ETS signiert und nur mit xknxproject (Home Assistant) geprüft. Unterstützt wird nur das Datenformat ETS 5.7 (Schema 20). Objekte in Modulen und erst nach Parametrierung sichtbare Objekte werden nicht verknüpft. Parameter werden nicht gesetzt.
+- **Mehrere Instanzen auf einmal belegen:** Wird einem Aktorkanal eine Funktion mit Anzahl > 1 zugeordnet (z. B. „Licht dimmbar“ ×5 an einem DALI-Gateway), verteilt der GA-Planer die übrigen Instanzen auf die folgenden freien Kanäle. Ein Hinweis nennt die belegten Kanäle.
+
 ## [0.0.40] – 2026-12-08
 
 ### Geändert

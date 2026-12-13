@@ -19,6 +19,7 @@ import adminSystemRoutes from './routes/admin-system.js';
 import authRoutes from './routes/auth.js';
 import companyRoutes from './routes/company.js';
 import projectRoutes from './routes/projects.js';
+import projectKnxprojRoutes from './routes/project-knxproj.js';
 import projectVersionRoutes from './routes/project-versions.js';
 import projectShareRoutes from './routes/project-shares.js';
 import catalogRoutes from './routes/catalog.js';
@@ -98,6 +99,7 @@ export async function buildApp(
   await app.register(templateRoutes);
   await app.register(projectRoutes);
   await app.register(projectVersionRoutes);
+  await app.register(projectKnxprojRoutes);
   await app.register(projectShareRoutes);
   await app.register(catalogRoutes);
 

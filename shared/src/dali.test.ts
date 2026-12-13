@@ -50,3 +50,33 @@ describe('DALI-Gateway', () => {
     expect(full?.params).toMatchObject({ device: 'DG1', line: 1, ecg: 70 });
   });
 });
+
+describe('Funktion mit mehreren Instanzen', () => {
+  it('verteilt die übrigen Instanzen auf die folgenden freien Kanäle', async () => {
+    const { assignWithSiblings } = await import('./devices.js');
+    const plan = planSchema.parse({
+      addressScheme: 'three_level',
+      mainGroups: ex.mainGroups,
+      floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
+      rooms: [{ id: 'wz', floorId: 'eg', name: 'Wohnen', short: 'WZ', middleGroup: 3 }],
+      positions: [{ id: 'd', template: fn('Licht dimmbar'), count: 5, roomId: 'wz' }],
+      devices: [
+        {
+          id: 'dg',
+          type: 'dali',
+          name: 'DG1',
+          channels: [null, null, { positionId: 'x', instance: 0 }, null, null, null, null, null],
+        },
+        { id: 'da', type: 'dimmer', name: 'DA1', channels: [{ positionId: 'd', instance: 2 }] },
+      ],
+    });
+    // Instanz 0 auf G1; Instanz 2 liegt schon auf DA1, G3 ist belegt
+    expect(assignWithSiblings(plan, 'dg', 0, { positionId: 'd', instance: 0 })).toEqual([1, 3, 4]);
+    expect(plan.devices[0]!.channels.slice(0, 5).map((c) => c?.instance ?? null)).toEqual([
+      0, 1, 0, 3, 4,
+    ]);
+    // Funktion mit Anzahl 1: nichts weiter
+    plan.positions[0]!.count = 1;
+    expect(assignWithSiblings(plan, 'dg', 5, { positionId: 'd', instance: 0 })).toEqual([]);
+  });
+});

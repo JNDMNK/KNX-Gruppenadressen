@@ -165,7 +165,10 @@
     "manufacturer_required": "Bitte einen Hersteller angeben.",
     "knxprod_invalid": "Die Datei ist keine lesbare KNX-Produktdatei (.knxprod).",
     "knxprod_too_large": "Die Produktdatei ist zu groß.",
-    "knxprod_no_products": "In der Datei wurden keine Produkte gefunden."
+    "knxprod_no_products": "In der Datei wurden keine Produkte gefunden.",
+    "knxproj_too_many_files": "Zu viele Produktdateien ausgewählt (höchstens 40).",
+    "knxproj_upload_invalid": "Die Produktdateien konnten nicht übertragen werden.",
+    "fst_err_ctp_body_too_large": "Die ausgewählten Dateien sind zusammen zu groß."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -775,7 +778,7 @@
   "csv": {
     "exportShort": "Export",
     "importShort": "Import",
-    "exportTitle": "Export (ETS oder Home Assistant)",
+    "exportTitle": "Export (ETS, ETS-Projekt oder Home Assistant)",
     "exportHint": "Die Datei lässt sich in der ETS 5/6 unter „Gruppenadressen → Importieren“ einlesen. Gelöschte Adressen werden nicht exportiert.",
     "format": "Format",
     "format31": "Haupt-, Mittel- und Untergruppe in eigenen Spalten (empfohlen)",
@@ -1153,6 +1156,7 @@
     "missingPrice": "{count} Aktor(en) ohne Preis",
     "missingTe": "{count} Aktor(en) ohne TE-Angabe",
     "manufacturer": "Hersteller",
+    "siblingsAssigned": "{count} weitere Instanz(en) von „{name}“ automatisch belegt: {channels}. Bei Bedarf einzeln wieder freigeben.",
     "daliMode": "DALI-Adressierung",
     "daliMode_group": "DALI-Gruppen (16 je Linie)",
     "daliMode_ecg": "Einzelne EVG (64 je Linie)",
@@ -1407,5 +1411,36 @@
     "print": "Verknüpfungsliste",
     "csv": "Verknüpfungen als CSV",
     "hintEts": "Aktor, Kanal und Objekt in die Beschreibung schreiben"
+  },
+  "knxproj": {
+    "target": "ETS-Projekt",
+    "badge": "experimentell",
+    "warning": "Die Projektdatei wird ohne ETS erzeugt und ist nicht von der ETS signiert. Die ETS kann den Import ablehnen oder Teile verwerfen. Sicherer Weg: Gruppenadressen per CSV importieren und die Verknüpfungsliste nutzen. Vor dem Import in ein bestehendes Projekt unbedingt sichern.",
+    "contents": "Enthalten: Gebäude (Geschosse, Räume, Verteiler), Gruppenadressen mit DPT und – wenn die Produktdateien ausgewählt werden – die Aktoren mit physikalischer Adresse und Verknüpfungen.",
+    "needed": "Produktdateien für die Aktoren",
+    "neededHint": "Die Herstellerdaten werden nicht gespeichert. Bitte die .knxprod-Dateien hier erneut auswählen (auch als ZIP).",
+    "noProfile": "{count} Aktor(en) ohne Produktdatei-Profil – werden nicht übernommen.",
+    "noDevices": "Keine Aktoren mit Produktdatei-Profil – es werden nur Gebäude und Gruppenadressen exportiert.",
+    "files": "Produktdateien auswählen",
+    "selected": "{count} Datei(en) ausgewählt, {size}",
+    "limits": "Grenzen: Nur Produktdateien im Datenformat der ETS 5.7/6 (Schema 20) werden übernommen. Verknüpft werden nur Objekte, die mit den Standardparametern sichtbar sind; Objekte in Modulen (z. B. viele Gira-Aktoren) und erst nach Parametrierung sichtbare Objekte (z. B. Rückmeldungen) bitte in der ETS mit der Verknüpfungsliste ergänzen. Parameter werden nicht gesetzt.",
+    "build": "ETS-Projekt erzeugen",
+    "building": "Wird erzeugt …",
+    "unsaved": "Die Planung wird zuerst gespeichert.",
+    "done": "Heruntergeladen: {addresses} Gruppenadressen, {devices} Aktoren, {links} Verknüpfungen.",
+    "warnings": "Hinweise",
+    "w_file_invalid": "{file}: keine lesbare Produktdatei.",
+    "w_file_schema": "{file}: Datenformat Schema {detail} wird nicht unterstützt (nur Schema 20). Aktoren daraus fehlen.",
+    "w_device_no_product": "{device}: keine passende Produktdatei ({detail}) – nicht übernommen.",
+    "w_device_address": "{device}: ohne gültige physikalische Adresse – {detail} vergeben.",
+    "w_device_address_duplicate": "{device}: physikalische Adresse doppelt – {detail} vergeben.",
+    "w_links_module": "{device}: {count} Verknüpfung(en) mit Objekten in Modulen nicht übernommen.",
+    "w_links_hidden": "{device}: {count} Verknüpfung(en) mit Objekten, die erst nach Parametrierung sichtbar sind, nicht übernommen.",
+    "w_links_no_object": "{device}: {count} Gruppenadresse(n) ohne passendes Objekt.",
+    "w_address_skipped": "{count} Gruppenadresse(n) außerhalb des Bereichs oder doppelt – nicht übernommen.",
+    "howtoTitle": "So importieren",
+    "howto1": "ETS öffnen → Übersicht → Projekte → Importieren und die .knxproj-Datei wählen.",
+    "howto2": "Gruppenadressen, Gebäude und Aktoren prüfen; fehlende Verknüpfungen anhand der Verknüpfungsliste ergänzen.",
+    "howto3": "Parameter der Aktoren einstellen und erst danach programmieren."
   }
 }

@@ -12,11 +12,12 @@
   } from '@ga-planer/shared';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
+  import KnxprojExport from './KnxprojExport.svelte';
 
   let { editor, onclose }: { editor: PlanEditor; onclose: () => void } = $props();
 
   const PREF_KEY = 'ga-planer.csvExport';
-  type Target = 'ets' | 'ha';
+  type Target = 'ets' | 'ha' | 'knxproj';
   type Prefs = {
     format: EtsCsvFormat;
     delimiter: CsvDelimiterName;
@@ -32,7 +33,7 @@
         format: p.format === '1/1' ? '1/1' : '3/1',
         delimiter: p.delimiter === 'comma' || p.delimiter === 'tab' ? p.delimiter : 'semicolon',
         reserves: p.reserves === true,
-        target: p.target === 'ha' ? 'ha' : 'ets',
+        target: p.target === 'ha' || p.target === 'knxproj' ? p.target : 'ets',
         appendRoom: p.appendRoom === true,
         deviceHints: p.deviceHints !== false,
       };
@@ -129,11 +130,27 @@
       <label class:on={target === 'ets'}
         ><input type="radio" bind:group={target} value="ets" />{t('csv.targetEts')}</label
       >
+      <label class:on={target === 'knxproj'}
+        ><input type="radio" bind:group={target} value="knxproj" />{t('knxproj.target')}<sup
+          class="exp">β</sup
+        ></label
+      >
       <label class:on={target === 'ha'}
         ><input type="radio" bind:group={target} value="ha" />{t('ha.target')}</label
       >
     </div>
-    {#if target === 'ha' && ha}
+    {#if target === 'knxproj'}
+      <KnxprojExport
+        {editor}
+        oncancel={() => {
+          localStorage.setItem(
+            PREF_KEY,
+            JSON.stringify({ format, delimiter, reserves, target, appendRoom, deviceHints }),
+          );
+          dialog?.close();
+        }}
+      />
+    {:else if target === 'ha' && ha}
       <p class="muted small">{t('ha.hint')}</p>
       <label class="check"
         ><input type="checkbox" bind:checked={appendRoom} /> {t('ha.appendRoom')}</label
@@ -335,6 +352,10 @@
   .seg label:has(input:focus-visible) {
     outline: 2px solid var(--primary);
     outline-offset: -3px;
+  }
+  .exp {
+    font-size: 0.7rem;
+    margin-left: 0.15rem;
   }
   .yaml {
     margin: 0.5rem 0 0;

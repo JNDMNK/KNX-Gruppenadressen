@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
+    assignWithSiblings,
     autoAssign,
     billOfMaterials,
     buildLinkList,
@@ -247,14 +248,26 @@
   }
 
   function setChannel(id: string, index: number, value: string) {
-    update(id, (d) => {
-      if (!value) {
-        d.channels[index] = null;
-        return;
-      }
-      const f = byKey.get(value);
-      if (f) d.channels[index] = { positionId: f.positionId, instance: f.instance };
+    if (!value) {
+      update(id, (d) => void (d.channels[index] = null));
+      return;
+    }
+    const f = byKey.get(value);
+    if (!f) return;
+    // Weitere Instanzen derselben Funktion (z. B. 5 Leuchten) auf die folgenden freien Kanäle
+    let added: number[] = [];
+    editor.change((p) => {
+      added = assignWithSiblings(p, id, index, f);
     });
+    const d = devices.find((x) => x.id === id);
+    message =
+      added.length && d
+        ? t('devices.siblingsAssigned', {
+            count: added.length,
+            name: f.functionName,
+            channels: added.map((i) => chLabel(d, i)).join(', '),
+          })
+        : '';
   }
 
   async function resize(d: Device, count: number) {

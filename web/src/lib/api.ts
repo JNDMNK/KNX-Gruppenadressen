@@ -144,3 +144,34 @@ export async function apiUpload<T>(path: string, data: Blob, retry = true): Prom
   }
   throw new ApiFailure(res.status, err.code, err.error, err.details);
 }
+
+/** Datei hochladen und eine Datei zurückbekommen (z. B. Export mit Produktdateien) */
+export async function apiUploadDownload(
+  path: string,
+  data: Blob,
+  retry = true,
+): Promise<{ blob: Blob; headers: Headers }> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/zip', 'x-csrf-token': csrfToken },
+      body: data,
+    });
+  } catch {
+    throw new ApiFailure(0, 'network', t('errors.network'));
+  }
+  if (res.ok) return { blob: await res.blob(), headers: res.headers };
+  let err: ApiError = { error: res.statusText, code: 'generic' };
+  try {
+    err = (await res.json()) as ApiError;
+  } catch {
+    /* keine JSON-Antwort */
+  }
+  if (err.code === 'csrf_invalid' && retry) {
+    await refreshCsrf();
+    return apiUploadDownload(path, data, false);
+  }
+  throw new ApiFailure(res.status, err.code, err.error, err.details);
+}
