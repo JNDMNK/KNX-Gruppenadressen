@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.43:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.44:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen, JSON-Export für eine ETS-App, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -201,6 +201,10 @@ API: `GET/POST /api/catalog`, `PUT/DELETE /api/catalog/:id`, `POST /api/catalog/
   - Vorschau mit Hinweisen zu fehlerhaften Zeilen; der Import lässt sich rückgängig machen.
   - Das Adressschema (3- oder 2-stufig) wird nur in leeren Projekten umgestellt.
 - **API:** `GET /api/projects/:id/export/ets.csv?format=3/1&delimiter=semicolon&reserves=0`
+
+### ETS-App (JSON)
+
+Im Export-Dialog erzeugt das Ziel **ETS-App (JSON)** eine Datei mit Haupt- und Mittelgruppen, Gruppenadressen (Name, Beschreibung, DPT) und je Aktor den Verknüpfungen Objektnummer → Gruppenadresse samt physikalischer Adresse. Sie ist für eine ETS-App gedacht, die im geöffneten ETS-Projekt die Adressen anlegt und die Objekte verknüpft. Weil die App in der ETS selbst arbeitet, gibt es kein Problem mit der Signatur der Projektdatei. Die App ist in Arbeit und nicht Teil dieses Repositorys. Das Format ist in [docs/ets-app-format.md](docs/ets-app-format.md) beschrieben.
 
 ### ETS-Projekt importieren (.knxproj)
 

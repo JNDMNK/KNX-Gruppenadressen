@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.44] – 2026-12-14
+
+### Neu
+
+- **Export für eine ETS-App (JSON):** neues Ziel „ETS-App (JSON)“ im Export-Dialog.
+  - Enthält Haupt- und Mittelgruppen, Gruppenadressen mit DPT und je Aktor die Verknüpfungen Objektnummer → Gruppenadresse samt physikalischer Adresse.
+  - Grundlage für eine ETS-App, die Adressen und Verknüpfungen direkt in der ETS anlegt. Formatbeschreibung: `docs/ets-app-format.md`.
+
 ## [0.0.43] – 2026-12-14
 
 ### Neu

@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
+    buildEtsAppExport,
     buildEtsCsv,
     buildHomeAssistantYaml,
     buildLinkList,
     linkHints,
     csvFileName,
+    etsAppFileName,
     haFileName,
     type CsvDelimiterName,
     type EtsCsvFormat,
@@ -16,7 +18,7 @@
   let { editor, onclose }: { editor: PlanEditor; onclose: () => void } = $props();
 
   const PREF_KEY = 'ga-planer.csvExport';
-  type Target = 'ets' | 'ha';
+  type Target = 'ets' | 'ha' | 'etsapp';
   type Prefs = {
     format: EtsCsvFormat;
     delimiter: CsvDelimiterName;
@@ -32,7 +34,7 @@
         format: p.format === '1/1' ? '1/1' : '3/1',
         delimiter: p.delimiter === 'comma' || p.delimiter === 'tab' ? p.delimiter : 'semicolon',
         reserves: p.reserves === true,
-        target: p.target === 'ha' ? 'ha' : 'ets',
+        target: p.target === 'ha' || p.target === 'etsapp' ? p.target : 'ets',
         appendRoom: p.appendRoom === true,
         deviceHints: p.deviceHints !== false,
       };
@@ -73,6 +75,20 @@
         })
       : null,
   );
+  const app = $derived(
+    target === 'etsapp'
+      ? buildEtsAppExport(
+          editor.plan,
+          {
+            projectName: editor.project.name,
+            customer: editor.project.customer ?? '',
+            generator: `GA-Planer ${__APP_VERSION__}`,
+            reserves,
+          },
+          editor.result,
+        )
+      : null,
+  );
   const haCounts = $derived.by(() => {
     const m = new Map<string, number>();
     for (const e of ha?.entities ?? []) m.set(e.platform, (m.get(e.platform) ?? 0) + 1);
@@ -90,12 +106,18 @@
     const blob =
       target === 'ha' && ha
         ? new Blob([ha.yaml], { type: 'text/yaml;charset=utf-8' })
-        : new Blob([out.csv], { type: 'text/csv;charset=utf-8' });
+        : target === 'etsapp' && app
+          ? new Blob([app.json], { type: 'application/json;charset=utf-8' })
+          : new Blob([out.csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download =
-      target === 'ha' ? haFileName(editor.project.name) : csvFileName(editor.project.name);
+      target === 'ha'
+        ? haFileName(editor.project.name)
+        : target === 'etsapp'
+          ? etsAppFileName(editor.project.name)
+          : csvFileName(editor.project.name);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -129,11 +151,62 @@
       <label class:on={target === 'ets'}
         ><input type="radio" bind:group={target} value="ets" />{t('csv.targetEts')}</label
       >
+      <label class:on={target === 'etsapp'}
+        ><input type="radio" bind:group={target} value="etsapp" />{t('etsApp.target')}</label
+      >
       <label class:on={target === 'ha'}
         ><input type="radio" bind:group={target} value="ha" />{t('ha.target')}</label
       >
     </div>
-    {#if target === 'ha' && ha}
+    {#if target === 'etsapp' && app}
+      <p class="muted small">{t('etsApp.hint')}</p>
+      <label class="check"
+        ><input type="checkbox" bind:checked={reserves} /> {t('csv.includeReserves')}</label
+      >
+      <div class="col">
+        <strong
+          >{t('etsApp.count', {
+            addresses: app.counts.addresses,
+            devices: app.counts.devices,
+            links: app.counts.links,
+          })}</strong
+        >
+        {#if app.counts.unlinked}
+          <span class="muted small">{t('etsApp.unlinked', { count: app.counts.unlinked })}</span>
+        {/if}
+      </div>
+      {#if conflicts || app.duplicates.length || app.skipped.length || app.noAddress.length}
+        <div class="alert alert-warning" role="alert">
+          {#if conflicts}<div>{t('csv.exportConflicts', { count: conflicts })}</div>{/if}
+          {#if app.duplicates.length}<div>
+              {t('csv.exportDuplicates', { list: app.duplicates.slice(0, 5).join(', ') })}
+            </div>{/if}
+          {#if app.skipped.length}<div>
+              {t('csv.exportSkipped', { list: app.skipped.slice(0, 5).join(', ') })}
+            </div>{/if}
+          {#if app.noAddress.length}<div>
+              {t('etsApp.noAddress', { list: app.noAddress.slice(0, 5).join(', ') })}
+            </div>{/if}
+        </div>
+      {/if}
+      <details class="howto">
+        <summary>{t('etsApp.howtoTitle')}</summary>
+        <ol>
+          <li>{t('etsApp.howto1')}</li>
+          <li>{t('etsApp.howto2')}</li>
+          <li>{t('etsApp.howto3')}</li>
+        </ol>
+      </details>
+      <div class="row buttons">
+        <span class="spacer"></span>
+        <button class="btn" type="button" onclick={() => dialog?.close()}
+          >{t('common.cancel')}</button
+        >
+        <button class="btn btn-primary" type="submit" disabled={!app.counts.addresses}
+          >{t('etsApp.download')}</button
+        >
+      </div>
+    {:else if target === 'ha' && ha}
       <p class="muted small">{t('ha.hint')}</p>
       <label class="check"
         ><input type="checkbox" bind:checked={appendRoom} /> {t('ha.appendRoom')}</label

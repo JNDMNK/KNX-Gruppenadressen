@@ -1437,5 +1437,17 @@
     "addressPreview": "{added} neu, {existing} im Projekt schon vorhanden.",
     "links": "{count} Verknüpfung(en)",
     "fromCsvHint": "Statt CSV ein ganzes ETS-Projekt mit Geräten und Verknüpfungen übernehmen:"
+  },
+  "etsApp": {
+    "target": "ETS-App (JSON)",
+    "hint": "Für eine ETS-App, die im geöffneten ETS-Projekt die Gruppenadressen anlegt und die Objekte der Geräte verknüpft. Die Geräte werden über die physikalische Adresse zugeordnet, die Objekte über ihre Nummer aus der Verknüpfungsliste.",
+    "count": "{addresses} Gruppenadresse(n), {devices} Aktor(en), {links} Verknüpfung(en)",
+    "unlinked": "{count} Gruppenadresse(n) an Aktoren ohne passendes Objekt – stehen in der Datei unter „unlinked“.",
+    "noAddress": "Aktoren mit Verknüpfungen, aber ohne physikalische Adresse (in der ETS nicht zuzuordnen): {list}",
+    "download": "JSON herunterladen",
+    "howtoTitle": "So geht es weiter",
+    "howto1": "Geräte in der ETS einfügen, physikalische Adressen wie im GA-Planer vergeben und parametrieren, damit die Objekte sichtbar sind.",
+    "howto2": "Die ETS-App öffnen und diese Datei wählen. Sie legt fehlende Gruppenadressen an und verknüpft die Objekte.",
+    "howto3": "Den Bericht der App prüfen: nicht gefundene Geräte oder Objekte in der ETS ergänzen und die App erneut laufen lassen."
   }
 }

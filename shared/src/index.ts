@@ -11,6 +11,7 @@ export * from './schemas/projects.js';
 export * from './planning.js';
 export * from './ets-csv.js';
 export * from './ets-project.js';
+export * from './ets-app-export.js';
 export * from './versions.js';
 export * from './checks.js';
 export * from './bulk.js';
