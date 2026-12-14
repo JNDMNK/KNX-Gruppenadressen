@@ -38,6 +38,7 @@
   import Markdown from '$lib/components/Markdown.svelte';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
+  import EtsDeviceImport from './EtsDeviceImport.svelte';
 
   let { editor }: { editor: PlanEditor } = $props();
 
@@ -129,6 +130,7 @@
   let newPriceList = $state('');
   let editing = $state<string | null>(null);
   let message = $state('');
+  let etsImport = $state(false);
 
   const prefix = (type: DeviceType) => t(`devices.prefix_${type}`);
   function suggestName(type: DeviceType): string {
@@ -329,7 +331,15 @@
   <div>
     <h2>{t('devices.title')}</h2>
     <p class="muted small">{t('devices.hint')}</p>
+    {#if !ro}
+      <button class="btn btn-sm" type="button" onclick={() => (etsImport = true)}
+        >{t('ets.importButton')}</button
+      >
+    {/if}
   </div>
+  {#if etsImport}
+    <EtsDeviceImport {editor} onclose={() => (etsImport = false)} ondone={(m) => (message = m)} />
+  {/if}
 
   {#if devices.length}
     <div class="row summary">

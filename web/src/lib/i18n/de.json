@@ -168,7 +168,11 @@
     "knxprod_no_products": "In der Datei wurden keine Produkte gefunden.",
     "knxproj_too_many_files": "Zu viele Produktdateien ausgewählt (höchstens 40).",
     "knxproj_upload_invalid": "Die Produktdateien konnten nicht übertragen werden.",
-    "fst_err_ctp_body_too_large": "Die ausgewählten Dateien sind zusammen zu groß."
+    "fst_err_ctp_body_too_large": "Die ausgewählten Dateien sind zusammen zu groß.",
+    "ets_invalid": "Die Datei ist kein lesbares ETS-Projekt (.knxproj).",
+    "ets_password_protected": "Das ETS-Projekt ist mit einem Passwort geschützt. Bitte in der ETS ohne Passwort exportieren.",
+    "ets_schema_unsupported": "Dieses ETS-Projekt ist zu alt. Unterstützt werden Projekte ab ETS 5.7.",
+    "ets_too_large": "Das ETS-Projekt ist zu groß."
   },
   "common": {
     "cancel": "Abbrechen",
@@ -1441,6 +1445,36 @@
     "howtoTitle": "So importieren",
     "howto1": "ETS öffnen → Übersicht → Projekte → Importieren und die .knxproj-Datei wählen.",
     "howto2": "Gruppenadressen, Gebäude und Aktoren prüfen; fehlende Verknüpfungen anhand der Verknüpfungsliste ergänzen.",
-    "howto3": "Parameter der Aktoren einstellen und erst danach programmieren."
+    "howto3": "Parameter der Aktoren einstellen und erst danach programmieren.",
+    "modeMerge": "In mein ETS-Projekt schreiben",
+    "modeNew": "Neues Projekt erzeugen",
+    "mergeHint": "Empfohlen: Der GA-Planer ergänzt dein aus der ETS exportiertes Projekt um fehlende Gruppenadressen und die Verknüpfungen. Geräte werden über die physikalische Adresse zugeordnet, verknüpft werden die in der ETS sichtbaren Objekte. Alles andere (Parameter, Topologie, Gebäude) bleibt, wie es ist.",
+    "mergeFile": "ETS-Projekt (.knxproj, ohne Passwort)",
+    "keepSignature": "Signatur der ETS in der Datei lassen (passt nach der Änderung nicht mehr – nur zum Ausprobieren, wie die ETS reagiert)",
+    "mergeBuild": "Verknüpfungen eintragen",
+    "mergeDone": "Heruntergeladen: {links} Verknüpfungen an {devices} Aktor(en), {addresses} Gruppenadresse(n) ergänzt.",
+    "w_device_not_in_ets": "{device}: im ETS-Projekt gibt es kein Gerät mit der Adresse {detail}.",
+    "w_links_not_visible": "{device}: {count} Objekt(e) sind in der ETS nicht sichtbar – Parameter in der ETS freischalten und neu exportieren.",
+    "mergeHowto3": "Die Parameter bleiben wie in der ETS eingestellt. Ist das Originalprojekt noch in der ETS, vorher sichern bzw. umbenennen – beide Projekte haben dieselbe Projekt-ID."
+  },
+  "ets": {
+    "importButton": "Aus ETS-Projekt übernehmen",
+    "importTitle": "Aktoren aus ETS-Projekt übernehmen",
+    "importHint": "Lege die Aktoren in der ETS an, stelle die Parameter ein und exportiere das Projekt (.knxproj, ohne Passwort). Der GA-Planer übernimmt je Gerät die physikalische Adresse und genau die Objekte, die in der ETS sichtbar sind – auch bei Gira-Aktoren mit Modulen. Die Datei wird nicht gespeichert.",
+    "file": "ETS-Projekt (.knxproj)",
+    "reading": "Wird gelesen … große Projekte brauchen einige Sekunden.",
+    "summary": "„{name}“: {devices} Gerät(e), {addresses} Gruppenadressen.",
+    "channels": "{count} Kanäle, {objects} Objekte",
+    "action": "Übernahme",
+    "actionNew": "Als neuen Aktor anlegen",
+    "actionLink": "Für {name} übernehmen",
+    "actionSkip": "Nicht übernehmen",
+    "noDevices": "Im Projekt sind keine Geräte.",
+    "apply": "{count} übernehmen",
+    "applied": "Aus dem ETS-Projekt übernommen: {created} neu, {updated} aktualisiert. Kanäle jetzt belegen, die Verknüpfungsliste nutzt die Objekte aus der ETS.",
+    "howtoTitle": "Ablauf",
+    "howto1": "Aktoren übernehmen und ihre Kanäle im GA-Planer belegen (z. B. „Automatisch belegen“).",
+    "howto2": "Export → ETS-Projekt → „In mein ETS-Projekt schreiben“ mit derselben .knxproj-Datei.",
+    "howto3": "Die erzeugte Datei in der ETS importieren (experimentell) – oder wie bisher CSV-Import plus Verknüpfungsliste."
   }
 }

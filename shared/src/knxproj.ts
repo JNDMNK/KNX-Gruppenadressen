@@ -1,5 +1,8 @@
+import type { DeviceProfile } from './schemas/knx-profile.js';
+import type { DeviceType } from './schemas/projects.js';
+
 /**
- * Experimenteller Export als ETS-Projektdatei (.knxproj): gemeinsame Typen für Server und UI.
+ * Austausch mit ETS-Projektdateien (.knxproj): gemeinsame Typen für Server und UI.
  */
 
 /** Gesamtgröße der mitgeschickten Produktdateien */
@@ -28,6 +31,10 @@ export const KNXPROJ_WARNING_CODES = [
   'links_no_object',
   /** Adressen außerhalb des KNX-Bereichs oder doppelt */
   'address_skipped',
+  /** ETS-Projekt: Aktor mit dieser physikalischen Adresse fehlt im ETS-Projekt */
+  'device_not_in_ets',
+  /** ETS-Projekt: Objekt ist in der ETS (noch) nicht sichtbar, Parameter freischalten */
+  'links_not_visible',
 ] as const;
 export type KnxprojWarningCode = (typeof KNXPROJ_WARNING_CODES)[number];
 
@@ -59,4 +66,29 @@ export function knxprojFileName(projectName: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
   return `${slug || 'projekt'}.knxproj`;
+}
+
+// ---------- ETS-Projekt einlesen ----------
+
+/** Gerät aus einem ETS-Projekt, mit den dort sichtbaren Objekten als Profil */
+export interface EtsDevice {
+  /** Id in der ETS, z. B. "P-062F-0_DI-1" */
+  id: string;
+  physicalAddress: string;
+  name: string;
+  manufacturer: string;
+  productName: string;
+  orderNumber: string;
+  te: number | null;
+  type: DeviceType;
+  channels: number;
+  profile: DeviceProfile;
+}
+
+export interface EtsProjectInfo {
+  projectName: string;
+  /** Schema-Version, z. B. 23 für ETS 6.4 */
+  schema: number;
+  devices: EtsDevice[];
+  groupAddresses: number;
 }

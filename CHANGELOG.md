@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.42] – 2026-12-14
+
+### Neu
+
+- **Aktoren aus einem ETS-Projekt übernehmen:** Im Reiter „Aktoren“ liest „Aus ETS-Projekt übernehmen“ eine aus der ETS exportierte `.knxproj` (ab ETS 5.7, ohne Passwort).
+  - Je Gerät werden physikalische Adresse, Hersteller, Bestellnummer, Breite und die Kanäle mit genau den Objekten übernommen, die in der ETS mit der aktuellen Parametrierung sichtbar sind.
+  - Auch Objekte in Modulen (Gira-Schaltaktoren, DALI-Gateways) mit ihren echten Objektnummern.
+  - Je Gerät: neu anlegen, mit vorhandenem Aktor verbinden oder überspringen. Die Datei wird nicht gespeichert.
+- **Verknüpfungen ins ETS-Projekt zurückschreiben, experimentell:** Im Export-Dialog „ETS-Projekt“ gibt es den Modus „In mein ETS-Projekt schreiben“.
+  - Er ergänzt das ETS-Projekt um fehlende Gruppenadressen (mit Haupt- und Mittelgruppen) und trägt die Verknüpfungen an den Objekten ein. Die Geräte werden über die physikalische Adresse zugeordnet.
+  - Parameter, Topologie und Vorhandenes bleiben unverändert. Ein Bericht nennt fehlende Geräte und nicht sichtbare Objekte.
+  - Die ETS-Signatur passt nach der Änderung nicht mehr und wird entfernt (zum Ausprobieren optional beibehalten). Ob die ETS die Datei annimmt, ist noch nicht getestet.
+
+### Geändert
+
+- Gleich benannte Kanäle aus der ETS (z. B. Gruppe 1 auf DALI-Linie 1 und 2) bekommen den Präfix des Objektnamens, z. B. „[S1.1]“ und „[S2.1]“.
+
 ## [0.0.41] – 2026-12-13
 
 ### Neu

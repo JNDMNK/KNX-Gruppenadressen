@@ -25,11 +25,14 @@ export class KnxprodError extends Error {
 
 const MAX_ENTRY_BYTES = 256 * 1024 * 1024;
 const MAX_ENTRIES = 5000;
-const LANG = 'de-DE';
+export const LANG = 'de-DE';
 
 // ---------- ZIP ----------
 
-function unzip(data: Uint8Array, want: (name: string) => boolean): Record<string, Uint8Array> {
+export function unzip(
+  data: Uint8Array,
+  want: (name: string) => boolean,
+): Record<string, Uint8Array> {
   let entries = 0;
   try {
     return unzipSync(data, {
@@ -63,7 +66,7 @@ function openKnxprod(data: Uint8Array): Uint8Array {
 
 type Attrs = Record<string, string>;
 
-function sax(
+export function sax(
   bytes: Uint8Array,
   open: (name: string, attrs: Attrs) => void,
   close?: (name: string) => void,
@@ -91,7 +94,7 @@ function sax(
 /** Übersetzungen einer Sprache: RefId → Attribut → Text */
 type Translations = Map<string, Record<string, string>>;
 
-function translationCollector(keep: (refId: string) => boolean) {
+export function translationCollector(keep: (refId: string) => boolean) {
   const tr: Translations = new Map();
   let inLang = false;
   let current: Record<string, string> | null = null;
@@ -115,14 +118,14 @@ function translationCollector(keep: (refId: string) => boolean) {
 
 // ---------- Applikation ----------
 
-interface DynNode {
+export interface DynNode {
   type: 'root' | 'choose' | 'when' | 'module' | 'ref' | 'channel' | 'assign';
   attrs: Attrs;
   args?: Record<string, string>;
   children: DynNode[];
 }
 
-interface AppData {
+export interface AppData {
   id: string;
   name: string;
   version: string;
@@ -144,7 +147,7 @@ const DYN_TYPES: Record<string, DynNode['type']> = {
   Assign: 'assign',
 };
 
-function readApplication(bytes: Uint8Array): AppData {
+export function readApplication(bytes: Uint8Array): AppData {
   const app: AppData = {
     id: '',
     name: '',
@@ -275,6 +278,66 @@ interface Hit {
 
 const flagOn = (v: string | undefined) => v === 'Enabled';
 
+/** Platzhalter wie {{Nr}} bzw. {{0:Standard}} in Texten der Applikation ersetzen */
+export function substText(
+  s: string | undefined,
+  args: Record<string, string> | null,
+  argNames: Map<string, string>,
+): string {
+  if (!s) return '';
+  let out = s;
+  if (args) {
+    for (const [id, v] of Object.entries(args)) {
+      out = out.split(`{{${argNames.get(id) ?? '\0'}}}`).join(v);
+    }
+  }
+  return out
+    .replace(/\s*\(\{\{\d+:[^}]*\}\}\)/g, '')
+    .replace(/\{\{\d+:([^}]*)\}\}/g, '$1')
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Kommunikationsobjekt zu einer ComObjectRef-Id (volle Id mit Applikation).
+ * args: Modul-Argumente (volle Argument-Id → Wert), daraus z. B. die Basisnummer.
+ */
+export function comObject(
+  app: AppData,
+  refId: string,
+  args: Record<string, string> | null,
+  argNames: Map<string, string>,
+  visible: boolean,
+): ProfileObject | null {
+  const ref = app.comObjectRefs.get(refId);
+  const co = ref ? app.comObjects.get(ref.RefId ?? '') : undefined;
+  if (!ref || !co) return null;
+  let number = Number(co.Number);
+  if (co.BaseNumber && args) number += Number(args[co.BaseNumber] ?? 0);
+  if (!Number.isInteger(number) || number < 0 || number > 65535) return null;
+  const t = app.tr.get(refId) ?? {};
+  const t2 = app.tr.get(co.Id ?? '') ?? {};
+  const attr = (k: string) => ref[k] ?? co[k];
+  const write = flagOn(attr('WriteFlag'));
+  const transmit = flagOn(attr('TransmitFlag'));
+  return {
+    number,
+    text: substText(t.Text || ref.Text || t2.Text || co.Text, args, argNames)
+      .replace(/[\s:]+$/, '')
+      .slice(0, 200),
+    func: substText(
+      t.FunctionText || ref.FunctionText || t2.FunctionText || co.FunctionText,
+      args,
+      argNames,
+    ).slice(0, 200),
+    dpt: (attr('DatapointType') ?? '').split(/\s+/)[0]!.slice(0, 40),
+    size: (attr('ObjectSize') ?? '').slice(0, 20),
+    dir: write && !transmit ? 'in' : transmit && !write ? 'out' : 'both',
+    visible,
+  };
+}
+
 /** Ergebnis der Auswertung einer Applikation */
 interface AppProfile {
   channels: ProfileChannel[];
@@ -293,21 +356,8 @@ function profileChannels(app: AppData): AppProfile {
     if (!r) return undefined;
     return r.value ?? app.params.get(r.ref);
   };
-  const subst = (s: string | undefined, ctx: Ctx): string => {
-    if (!s) return '';
-    let out = s;
-    if (ctx.module?.args) {
-      for (const [id, v] of Object.entries(ctx.module.args)) {
-        out = out.split(`{{${ctx.argNames.get(id) ?? '\0'}}}`).join(v);
-      }
-    }
-    return out
-      .replace(/\s*\(\{\{\d+:[^}]*\}\}\)/g, '')
-      .replace(/\{\{\d+:([^}]*)\}\}/g, '$1')
-      .replace(/\{\{[^}]*\}\}/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-  };
+  const subst = (s: string | undefined, ctx: Ctx) =>
+    substText(s, ctx.module?.args ?? null, ctx.argNames);
   const channelText = (n: DynNode, ctx: Ctx) =>
     subst(app.tr.get(n.attrs.Id ?? '')?.Text ?? n.attrs.Text ?? n.attrs.Name, ctx);
 
@@ -379,33 +429,8 @@ function profileChannels(app: AppData): AppProfile {
   };
   walk(app.dynamic, { module: null, argNames: new Map(), group: null, label: '' });
 
-  const toObject = (refId: string, ctx: Ctx, visible: boolean): ProfileObject | null => {
-    const ref = app.comObjectRefs.get(refId);
-    const co = ref ? app.comObjects.get(ref.RefId ?? '') : undefined;
-    if (!ref || !co) return null;
-    let number = Number(co.Number);
-    if (co.BaseNumber && ctx.module?.args) number += Number(ctx.module.args[co.BaseNumber] ?? 0);
-    if (!Number.isInteger(number) || number < 0 || number > 65535) return null;
-    const t = app.tr.get(refId) ?? {};
-    const t2 = app.tr.get(co.Id ?? '') ?? {};
-    const attr = (k: string) => ref[k] ?? co[k];
-    const write = flagOn(attr('WriteFlag'));
-    const transmit = flagOn(attr('TransmitFlag'));
-    return {
-      number,
-      text: subst(t.Text || ref.Text || t2.Text || co.Text, ctx)
-        .replace(/[\s:]+$/, '')
-        .slice(0, 200),
-      func: subst(
-        t.FunctionText || ref.FunctionText || t2.FunctionText || co.FunctionText,
-        ctx,
-      ).slice(0, 200),
-      dpt: (attr('DatapointType') ?? '').split(/\s+/)[0]!.slice(0, 40),
-      size: (attr('ObjectSize') ?? '').slice(0, 20),
-      dir: write && !transmit ? 'in' : transmit && !write ? 'out' : 'both',
-      visible,
-    };
-  };
+  const toObject = (refId: string, ctx: Ctx, visible: boolean) =>
+    comObject(app, refId, ctx.module?.args ?? null, ctx.argNames, visible);
 
   // Sichtbare Objekte nach Gruppen
   const groups = new Map<string, { ctx: Ctx; objects: Map<number, ProfileObject> }>();
@@ -566,7 +591,7 @@ export function pickChannels(channels: ProfileChannel[], count: number): Profile
   return [...main, ...rest].slice(0, count);
 }
 
-function findChannel(n: DynNode): DynNode | null {
+export function findChannel(n: DynNode): DynNode | null {
   for (const c of n.children) {
     if (c.type === 'channel') return c;
     if (c.type !== 'module') {
