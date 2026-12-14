@@ -8,9 +8,15 @@ import {
   detectDelimiter,
   parseCsv,
   parseEtsCsv,
+  type EtsImportData,
 } from './ets-csv.js';
 import { generatePlan } from './planning.js';
-import { planSchema, type Plan, type PositionInput } from './schemas/projects.js';
+import {
+  MAX_FREE_ADDRESSES,
+  planSchema,
+  type Plan,
+  type PositionInput,
+} from './schemas/projects.js';
 
 const ex = exampleGuideline();
 const fn = (name: string) => {
@@ -267,6 +273,34 @@ describe('Import in ein Projekt', () => {
     if ('error' in r) throw new Error(r.error);
     expect(r.plan.addressScheme).toBe('two_level');
     expect(generatePlan(r.plan).addresses[0]?.text).toBe('1/1');
+  });
+
+  it('übernimmt große Projekte bis 20.000 eigene Adressen', () => {
+    const many = (n: number): EtsImportData => ({
+      format: '3/1',
+      scheme: 'three_level',
+      delimiter: 'semicolon',
+      groupNames: {},
+      warnings: [],
+      addresses: Array.from({ length: n }, (_, i) => {
+        const v = i + 1;
+        return {
+          address: { main: (v >> 11) & 31, middle: (v >> 8) & 7, sub: v & 255 },
+          text: '',
+          name: `GA ${v}`,
+          dpt: '',
+          description: '',
+          line: v,
+        };
+      }),
+    });
+    const ok = applyEtsImport(plan([]), many(MAX_FREE_ADDRESSES), 'skip');
+    if ('error' in ok) throw new Error(ok.error);
+    expect(ok.summary.added).toBe(MAX_FREE_ADDRESSES);
+    expect(planSchema.safeParse(ok.plan).success).toBe(true);
+    expect(applyEtsImport(plan([]), many(MAX_FREE_ADDRESSES + 1), 'skip')).toEqual({
+      error: 'csv_too_many',
+    });
   });
 
   it('Rundreise: Export eines Projekts in ein leeres Projekt ergibt dieselben Adressen', () => {

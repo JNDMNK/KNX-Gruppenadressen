@@ -93,18 +93,23 @@
     const m = new Map<string, Position[]>();
     for (const p of plan.positions) {
       const k = p.roomId ?? CENTRAL;
-      m.set(k, [...(m.get(k) ?? []), p]);
+      const list = m.get(k);
+      if (list) list.push(p);
+      else m.set(k, [p]);
     }
     return m;
   });
 
   const freeByRoom = $derived.by(() => {
     const m = new Map<string, PlannedAddress[]>();
+    // Raum je eigener Adresse einmal nachschlagen (bei großen Importen tausende Adressen)
+    const roomOf = new Map(plan.freeAddresses.map((x) => [`free:${x.id}`, x.roomId]));
     for (const a of editor.result.addresses) {
       if (a.kind !== 'free') continue;
-      const f = plan.freeAddresses.find((x) => `free:${x.id}` === a.key);
-      const k = f?.roomId ?? CENTRAL;
-      m.set(k, [...(m.get(k) ?? []), a]);
+      const k = roomOf.get(a.key) ?? CENTRAL;
+      const list = m.get(k);
+      if (list) list.push(a);
+      else m.set(k, [a]);
     }
     return m;
   });

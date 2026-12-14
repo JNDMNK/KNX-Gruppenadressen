@@ -72,6 +72,9 @@ export const addressOverrideSchema = z.object({
 });
 export type AddressOverride = z.output<typeof addressOverrideSchema>;
 
+/** Höchstzahl eigener (freier) Adressen, z. B. aus einem CSV- oder ETS-Import */
+export const MAX_FREE_ADDRESSES = 20000;
+
 export const freeAddressSchema = z.object({
   id: shortId,
   address: groupAddressSchema,
@@ -187,7 +190,7 @@ export const planSchema = z.object({
   rooms: z.array(roomSchema).max(1000).default([]),
   positions: z.array(positionSchema).max(MAX_POSITIONS).default([]),
   overrides: z.record(z.string().max(160), addressOverrideSchema).default({}),
-  freeAddresses: z.array(freeAddressSchema).max(5000).default([]),
+  freeAddresses: z.array(freeAddressSchema).max(MAX_FREE_ADDRESSES).default([]),
   /** Aktoren mit Kanalbelegung */
   devices: z.array(deviceSchema).max(500).default([]),
   /** Offene Punkte je Raum */

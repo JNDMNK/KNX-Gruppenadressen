@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.45] – 2026-12-14
+
+### Geändert
+
+- **Große Projekte:** Ein Projekt kann jetzt bis zu 20.000 eigene Adressen haben (vorher 5.000). Größere ETS-Projekte und CSV-Dateien lassen sich damit importieren.
+
+### Behoben
+
+- **Langsame Raumansicht bei vielen eigenen Adressen:** Mit 20.000 Adressen dauerte das Öffnen eines Projekts über eine Minute, weil die Raumansicht für jede Adresse die ganze Liste durchsuchte. Jetzt dauern Import und Öffnen wenige Sekunden.
+
 ## [0.0.44] – 2026-12-14
 
 ### Neu

@@ -8,7 +8,12 @@ import {
   type PlannedAddress,
   type PlanResult,
 } from './planning.js';
-import type { FreeAddress, GroupAddress, Plan } from './schemas/projects.js';
+import {
+  MAX_FREE_ADDRESSES,
+  type FreeAddress,
+  type GroupAddress,
+  type Plan,
+} from './schemas/projects.js';
 import { ADDRESS_LIMITS, type AddressScheme } from './schemas/templates.js';
 
 /**
@@ -459,8 +464,6 @@ export interface CsvImportSummary {
 }
 
 export type CsvApplyError = 'csv_scheme_mismatch' | 'csv_too_many';
-
-export const MAX_FREE_ADDRESSES = 5000;
 
 /** Hat der Plan schon Inhalte? (dann darf das Adressschema nicht mehr wechseln) */
 export function planHasContent(plan: Plan): boolean {
