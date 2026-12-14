@@ -2,6 +2,23 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.43] – 2026-12-14
+
+### Neu
+
+- **ETS-Projekt importieren:** „Import → ETS-Projekt importieren“ (auch im Reiter „Aktoren“) übernimmt aus einer `.knxproj`:
+  - die Gruppenadressen mit Name, DPT, Beschreibung und den Namen der Haupt- und Mittelgruppen; schon belegte Adressen werden übersprungen oder überschrieben,
+  - die Geräte wie in 0.0.42,
+  - die Verknüpfungen Objekt → Gruppenadresse. Sie erscheinen in der Verknüpfungsliste des Aktors, im Druck und in der CSV.
+
+### Entfernt
+
+- **Export als ETS-Projekt (.knxproj)** und **Verknüpfungen in ein ETS-Projekt schreiben:** Die ETS lehnt solche Dateien ab („Projektdatei hat keine gültige Signatur“). Eine gültige Signatur kann nur die ETS selbst erzeugen. Zurück in die ETS geht es über den CSV-Export und die Verknüpfungsliste.
+
+### Behoben
+
+- Die Verknüpfungsliste stürzte ab, wenn eine Gruppenadresse an mehreren Objekten desselben Aktors hing.
+
 ## [0.0.42] – 2026-12-14
 
 ### Neu

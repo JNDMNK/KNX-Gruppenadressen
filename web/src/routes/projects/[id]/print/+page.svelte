@@ -424,7 +424,7 @@
               </tr>
             </thead>
             <tbody>
-              {#each l.rows as r (r.gaKey)}
+              {#each l.rows as r (`${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`)}
                 <tr>
                   <td class="c-ok"><span class="box"></span></td>
                   <td class="c-ch mono">{r.channelLabel}</td>

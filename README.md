@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.42:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von Aktoren aus einem ETS-Projekt und experimentellem Zurückschreiben der Verknüpfungen, experimentellem Export als ETS-Projekt (.knxproj), YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.43:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Aktor-Kanalplanung mit Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Aktoren-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -180,7 +180,7 @@ Wird ein solcher Artikel im Projekt als Aktor übernommen, ordnet der GA-Planer 
 - die Druckansicht **Verknüpfungsliste (ETS)** mit Kästchen zum Abhaken und ein CSV-Export,
 - im ETS-Export optional Aktor, Kanal und Objektnummer in der Beschreibung jeder Gruppenadresse.
 
-Der verlässliche Weg bleibt: Geräte in der ETS einfügen und anhand der Liste verknüpfen. Eine ETS-Projektdatei mit Geräten gibt es nur als experimentellen Export (siehe [ETS-Projekt (experimentell)](#ets-projekt-knxproj-experimentell)). Die Zuordnung ist ein Vorschlag: Objektnummern und Parametrierung vor dem Programmieren in der ETS prüfen. Getestet ist der Import mit Produktdateien von Gira (Schaltaktoren), MDT (Jalousieaktoren JAL-xx.02) und ABB (Jalousieaktoren JRA/S). Die Kanäle stammen aus den Kanal-Elementen der Applikation. Fehlen diese (z. B. bei MDT), werden sie aus dem Objektnamen gebildet („Kanal A: …“). Bei anderen Herstellern kann die Zuordnung noch Lücken haben.
+Der Weg zurück in die ETS: Gruppenadressen per CSV importieren, Geräte in der ETS einfügen und anhand der Liste verknüpfen. Eine Projektdatei kann der GA-Planer nicht schreiben, weil die ETS nur von ihr selbst signierte Projektdateien annimmt. Die Zuordnung ist ein Vorschlag: Objektnummern und Parametrierung vor dem Programmieren in der ETS prüfen. Getestet ist der Import mit Produktdateien von Gira (Schaltaktoren), MDT (Jalousieaktoren JAL-xx.02) und ABB (Jalousieaktoren JRA/S). Die Kanäle stammen aus den Kanal-Elementen der Applikation. Fehlen diese (z. B. bei MDT), werden sie aus dem Objektnamen gebildet („Kanal A: …“). Bei anderen Herstellern kann die Zuordnung noch Lücken haben.
 
 API: `POST /api/catalog/knxprod` (Rohdaten, `application/octet-stream`, max. 64 MB; liefert die Produkte zur Auswahl), `POST /api/catalog/knxprod/import`, `GET /api/catalog/:id/profile`.
 
@@ -202,47 +202,21 @@ API: `GET/POST /api/catalog`, `PUT/DELETE /api/catalog/:id`, `POST /api/catalog/
   - Das Adressschema (3- oder 2-stufig) wird nur in leeren Projekten umgestellt.
 - **API:** `GET /api/projects/:id/export/ets.csv?format=3/1&delimiter=semicolon&reserves=0`
 
-### ETS-Projekt importieren und Verknüpfungen zurückschreiben
+### ETS-Projekt importieren (.knxproj)
 
-Empfohlener Weg, wenn die ETS das Projekt führen soll:
+Ein vorhandenes ETS-Projekt lässt sich in den GA-Planer übernehmen: über **Import → ETS-Projekt importieren** in der Projektansicht oder im Reiter **Aktoren**. Die Datei wird in der ETS exportiert (Übersicht → Projekte → Exportieren), **ohne Passwort**.
 
-1. In der ETS ein Projekt anlegen, die Aktoren einfügen, physikalische Adressen vergeben und parametrieren (z. B. Kanäle freischalten, Rückmeldungen einschalten).
-2. Das Projekt aus der ETS als `.knxproj` exportieren, **ohne Passwort**.
-3. Im GA-Planer im Reiter **Aktoren** auf **Aus ETS-Projekt übernehmen** klicken und die Datei wählen. Die Vorschau zeigt je Gerät Hersteller, Bestellnummer, Kanäle und Objekte. Je Gerät wählst du: neu anlegen, mit einem vorhandenen Aktor verbinden (Vorschlag über die physikalische Adresse oder Bestellnummer) oder überspringen.
-4. Übernommen werden die physikalische Adresse und genau die Objekte, die in der ETS mit der aktuellen Parametrierung sichtbar sind. Das gilt auch für Objekte in Modulen (z. B. Gira-Schaltaktoren, DALI-Gateways) mit ihren echten Objektnummern. Die Datei wird nicht gespeichert.
-5. Kanäle belegen, Adressen vergeben.
-6. Im Export-Dialog unter **ETS-Projekt** den Modus **In mein ETS-Projekt schreiben** wählen und dieselbe (oder eine neuere) `.knxproj` angeben. Der GA-Planer ergänzt fehlende Gruppenadressen samt Haupt- und Mittelgruppen und trägt die Verknüpfungen an den Objekten ein. Geräte werden über die physikalische Adresse zugeordnet. Alles andere (Parameter, Topologie, Gebäude, vorhandene Gruppenadressen und Verknüpfungen) bleibt unverändert.
+Übernommen werden:
 
-**Grenzen (experimentell):**
+- **Gruppenadressen** mit Name, DPT und Beschreibung sowie die Namen der Haupt- und Mittelgruppen. Adressen, die im Projekt schon belegt sind, werden wie beim CSV-Import übersprungen oder überschrieben.
+- **Geräte** mit physikalischer Adresse, Hersteller, Bestellnummer, Breite und den Kanälen mit genau den Objekten, die in der ETS mit der aktuellen Parametrierung sichtbar sind. Das gilt auch für Objekte in Modulen (z. B. Gira-Schaltaktoren, DALI-Gateways), mit den echten Objektnummern. Je Gerät wählst du: neu anlegen, mit einem vorhandenen Aktor verbinden (Vorschlag über physikalische Adresse oder Bestellnummer) oder überspringen.
+- **Verknüpfungen** Objekt → Gruppenadresse. Sie stehen am Aktor in der Verknüpfungsliste, zusammen mit den Verknüpfungen aus der Kanalbelegung, und gehen in den Druck und die CSV der Verknüpfungsliste ein.
 
-- Die ETS signiert ihre Projektdateien. Nach der Änderung passt die Signatur nicht mehr, darum entfernt der GA-Planer sie. Ob und wie die ETS eine solche Datei einliest, ist nicht getestet; geprüft ist das Ergebnis mit xknxproject. Zum Ausprobieren lässt sich die alte Signatur in der Datei lassen. Vor dem Import das Originalprojekt sichern.
-- Eine gültige Signatur kann nur die ETS selbst erzeugen. Der GA-Planer fälscht oder umgeht sie nicht.
-- Verknüpft werden nur Objekte, die in der ETS sichtbar sind. Fehlt ein Objekt (z. B. Rückmeldung nicht freigeschaltet), meldet der Bericht das; dann in der ETS freischalten, neu exportieren und erneut zurückschreiben.
-- Unterstützt werden Projekte ab ETS 5.7 (Schema 20 und neuer, auch ETS 6). Passwortgeschützte Projekte und ältere Formate werden abgelehnt.
-- Aktoren, deren physikalische Adresse nicht im ETS-Projekt vorkommt, werden im Bericht genannt und nicht verknüpft.
+Die Datei wird nur gelesen und nicht gespeichert. Unterstützt werden Projekte ab ETS 5.7 (Schema 20 und neuer, auch ETS 6). Passwortgeschützte Projekte und ältere Formate werden abgelehnt.
 
-API: `POST /api/projects/:id/import/ets` (`.knxproj` als `application/octet-stream`; Antwort: Geräte mit Profil, Zahl der Gruppenadressen) und `POST /api/projects/:id/export/ets-merge?keepSignature=0|1` (gleicher Body; Antwort: ergänzte `.knxproj`, Bericht im Header `x-knxproj-report`).
+**Zurück in die ETS** geht es über den CSV-Export der Gruppenadressen und die Verknüpfungsliste. Eine `.knxproj`-Datei schreibt der GA-Planer nicht: Die ETS nimmt nur Projektdateien mit gültiger, von ihr selbst erzeugter Signatur an („Projektdatei hat keine gültige Signatur“).
 
-### ETS-Projekt (.knxproj, experimentell)
-
-Im Export-Dialog erzeugt das Ziel **ETS-Projekt** eine `.knxproj`-Datei mit:
-
-- Gebäude (Geschosse, Räume, Verteiler mit ihren Aktoren),
-- Gruppenadressen mit Haupt- und Mittelgruppen, DPT und Beschreibung,
-- Aktoren mit physikalischer Adresse und Verknüpfungen Gruppenadresse → Kommunikationsobjekt.
-
-Für die Aktoren werden die Herstellerdaten gebraucht. Weil der GA-Planer keine Produktdateien speichert, wählst du die `.knxprod`-Dateien beim Export erneut aus (auch als ZIP, zusammen höchstens 256 MB). Der Browser schickt sie mit, der Server übernimmt die verwendeten Produkte unverändert und speichert nichts. Ohne Produktdateien enthält die Datei nur Gebäude und Gruppenadressen.
-
-**Grenzen (bitte lesen):**
-
-- Die Datei ist nicht von der ETS signiert. Die ETS kann den Import ablehnen oder Teile verwerfen. Getestet ist das Einlesen mit [xknxproject](https://github.com/XKNX/xknxproject), dem Projekt-Parser von Home Assistant, nicht mit der ETS selbst. Vor einem Import in die ETS das bestehende Projekt sichern.
-- Datenformat ETS 5.7 (Schema 20). Produktdateien in einem anderen Format (z. B. MDT JAL-xx.02 mit Schema 11) werden nicht übernommen, die Aktoren fehlen dann.
-- Verknüpft werden nur Objekte, die mit den Standardparametern sichtbar sind und nicht in Modulen liegen. Objekte in Modulen (z. B. Gira-Schaltaktoren) und erst nach Parametrierung sichtbare Objekte (z. B. Rückmeldungen) fehlen. Diese Verknüpfungen in der ETS anhand der Verknüpfungsliste ergänzen.
-- Parameter werden nicht gesetzt. Aktoren ohne gültige physikalische Adresse bekommen eine freie Adresse in Linie 1.1.
-
-Nach dem Export zeigt der Dialog, was übernommen wurde und was nicht. Der sichere Weg bleibt der CSV-Import der Gruppenadressen plus Verknüpfungsliste.
-
-API: `POST /api/projects/:id/export/knxproj` (ZIP mit den Produktdateien als `application/zip`, leer erlaubt; Antwort: die `.knxproj`-Datei, Bericht im Header `x-knxproj-report` als URI-kodiertes JSON).
+API: `POST /api/projects/:id/import/ets` (`.knxproj` als `application/octet-stream`, höchstens 256 MB; Antwort: Projektname, Adressschema, Gruppennamen, Gruppenadressen, Geräte mit Profil und Verknüpfungen). Übernommen wird im Browser über das normale Speichern des Plans.
 
 ---
 

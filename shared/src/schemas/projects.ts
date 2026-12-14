@@ -111,6 +111,16 @@ export const channelRefSchema = z
   .nullable();
 export type ChannelRef = z.output<typeof channelRefSchema>;
 
+export const MAX_DEVICE_LINKS = 4000;
+export const deviceLinkSchema = z.object({
+  object: z.number().int().min(0).max(65535),
+  address: groupAddressSchema,
+  /** Objektname und Funktion (für Objekte außerhalb der Kanäle) */
+  text: text(200).default(''),
+  func: text(200).default(''),
+});
+export type DeviceLink = z.output<typeof deviceLinkSchema>;
+
 export const deviceSchema = z.object({
   id: shortId,
   type: z.enum(DEVICE_TYPES).default('switch'),
@@ -134,6 +144,11 @@ export const deviceSchema = z.object({
   priceList: z.number().min(0).max(1_000_000).nullable().default(null),
   /** Kommunikationsobjekte aus der KNX-Produktdatei (Kopie aus dem Katalog) */
   profile: deviceProfileSchema.nullable().default(null),
+  /**
+   * Verknüpfungen aus einem ETS-Projekt: Objektnummer → Gruppenadresse. Ergänzen die
+   * Verknüpfungen, die sich aus der Kanalbelegung ergeben.
+   */
+  links: z.array(deviceLinkSchema).max(MAX_DEVICE_LINKS).default([]),
   /** Nur DALI-Gateway: Adressierung der Kanäle */
   daliMode: z.enum(DALI_MODES).default('group'),
   /** Nur DALI-Gruppen: Anzahl EVG je Gruppe (Index = Kanal, null = nicht angegeben) */

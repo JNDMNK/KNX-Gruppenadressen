@@ -1,21 +1,15 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
+import { strToU8, zipSync } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  autoAssign,
+  applyEtsImport,
+  buildLinkList,
   deviceSchema,
-  exampleGuideline,
-  KNXPROJ_REPORT_HEADER,
+  etsDeviceLinks,
+  etsImportData,
   planSchema,
   type EtsProjectInfo,
-  type KnxprojReport,
-  type Plan,
 } from '@ga-planer/shared';
-import {
-  EtsProjectError,
-  etsProjectInfo,
-  mergeIntoEtsProject,
-  readEtsProject,
-} from '../src/services/etsproj.js';
+import { EtsProjectError, readEtsProject } from '../src/services/etsproj.js';
 import {
   createCompanyFixture,
   createTestApp,
@@ -132,6 +126,12 @@ const zero = (ns = NS) => `<?xml version="1.0" encoding="utf-8"?>
 <Line Id="${P}-0_L-1" Address="1" Name="Linie" Puid="3"><Segment Id="${P}-0_S-1" Number="0" Puid="4">
 <DeviceInstance Id="${P}-0_DI-1" Name="SA Küche" ProductRefId="${M}_H-1_P-1" Hardware2ProgramRefId="${M}_H-1_HP-1" Address="5" Puid="10">
   <ParameterInstanceRefs><ParameterInstanceRef RefId="${A.slice(M.length + 1)}_P-1_R-1" Value="2" /></ParameterInstanceRefs>
+  <ComObjectInstanceRefs>
+    <ComObjectInstanceRef RefId="MD-1_M-1_MI-1_O-0_R-1" Links="GA-1 GA-3" />
+    <ComObjectInstanceRef RefId="MD-1_M-1_MI-1_O-1_R-2" Links="GA-2" />
+    <ComObjectInstanceRef RefId="MD-1_M-2_MI-1_O-0_R-1" Links="GA-9" />
+    <ComObjectInstanceRef RefId="O-1_R-1" Links="GA-3" />
+  </ComObjectInstanceRefs>
   <ModuleInstances>
     <ModuleInstance Id="MD-1_M-1_MI-1" RefId="MD-1_M-1"><Arguments><Argument RefId="MD-1_A-1" Value="10" /></Arguments></ModuleInstance>
     <ModuleInstance Id="MD-1_M-2_MI-1" RefId="MD-1_M-2"><Arguments><Argument RefId="MD-1_A-1" Value="20" /></Arguments></ModuleInstance>
@@ -145,10 +145,23 @@ const zero = (ns = NS) => `<?xml version="1.0" encoding="utf-8"?>
 </DeviceInstance>
 </Segment></Line></Area></Topology>
 <Locations><Space Type="Building" Id="${P}-0_BP-1" Name="Haus" Puid="5" /></Locations>
+<GroupAddresses><GroupRanges>
+  <GroupRange Id="${P}-0_GR-1" RangeStart="2048" RangeEnd="4095" Name="Beleuchtung" Puid="20">
+    <GroupRange Id="${P}-0_GR-2" RangeStart="2304" RangeEnd="2559" Name="EG" Puid="21">
+      <GroupAddress Id="${P}-0_GA-1" Address="2304" Name="Küche Decke" DatapointType="DPST-1-1" Puid="22" />
+      <GroupAddress Id="${P}-0_GA-2" Address="2305" Name="Küche Decke RM" DatapointType="DPST-1-1" Description="Status" Puid="23" />
+    </GroupRange>
+  </GroupRange>
+  <GroupRange Id="${P}-0_GR-3" RangeStart="1" RangeEnd="2047" Name="Zentral" Puid="24">
+    <GroupRange Id="${P}-0_GR-4" RangeStart="1" RangeEnd="255" Name="Allgemein" Puid="25">
+      <GroupAddress Id="${P}-0_GA-3" Address="1" Name="Alles aus" DatapointType="DPT-1" Puid="26" />
+    </GroupRange>
+  </GroupRange>
+</GroupRanges></GroupAddresses>
 </Installation></Installations></Project></KNX>`;
 
 const projectXml = `\uFEFF<?xml version="1.0" encoding="utf-8"?>
-<KNX xmlns="${NS}"><Project Id="${P}"><ProjectInformation Name="Testhaus" LastUsedPuid="40" /></Project></KNX>`;
+<KNX xmlns="${NS}"><Project Id="${P}"><ProjectInformation Name="Testhaus" GroupAddressStyle="ThreeLevel" /></Project></KNX>`;
 
 function etsProject(opts: { ns?: string; protect?: boolean } = {}): Uint8Array {
   const project: Record<string, Uint8Array> = opts.protect
@@ -160,45 +173,11 @@ function etsProject(opts: { ns?: string; protect?: boolean } = {}): Uint8Array {
   return zipSync({
     ...project,
     [`${P}.signature`]: strToU8('sig'),
-    [`${P}.certificate`]: strToU8('cert'),
     'knx_master.xml': strToU8(master),
     [`${M}/Hardware.xml`]: strToU8(hardware),
     [`${M}/Catalog.xml`]: strToU8(catalog),
     [`${M}/${A}.xml`]: strToU8(application),
-    [`${M}.signature`]: strToU8('x'),
   });
-}
-
-function planFor(info: EtsProjectInfo): Plan {
-  const ex = exampleGuideline();
-  const fn = { ...ex.functions.find((f) => f.name === 'Licht schalten')!, sourceId: null };
-  const d = info.devices[0]!;
-  const plan = planSchema.parse({
-    addressScheme: 'three_level',
-    mainGroups: ex.mainGroups,
-    floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
-    rooms: [{ id: 'k', floorId: 'eg', name: 'Küche', short: 'KÜ', middleGroup: 2 }],
-    positions: [{ id: 'l', template: fn, count: 2, roomId: 'k' }],
-    devices: [
-      deviceSchema.parse({
-        id: 'sa',
-        type: d.type,
-        name: 'SA1',
-        physicalAddress: d.physicalAddress,
-        channels: Array(d.channels).fill(null),
-        profile: d.profile,
-      }),
-      deviceSchema.parse({
-        id: 'x',
-        type: 'switch',
-        name: 'Fehlt',
-        physicalAddress: '1.1.99',
-        channels: [null],
-      }),
-    ],
-  });
-  autoAssign(plan);
-  return plan;
 }
 
 const code = (fn: () => unknown) => {
@@ -211,9 +190,20 @@ const code = (fn: () => unknown) => {
 };
 
 describe('ETS-Projekt lesen', () => {
-  it('liest Geräte mit den sichtbaren Objekten aus Modulinstanzen', () => {
-    const info = etsProjectInfo(readEtsProject(etsProject()));
-    expect(info).toMatchObject({ projectName: 'Testhaus', schema: 20, groupAddresses: 0 });
+  it('liest Gruppenadressen, Geräte mit Modulobjekten und Verknüpfungen', () => {
+    const info = readEtsProject(etsProject());
+    expect(info).toMatchObject({ projectName: 'Testhaus', schema: 20, scheme: 'three_level' });
+    expect(info.groupNames).toEqual({
+      '1': 'Beleuchtung',
+      '1/1': 'EG',
+      '0': 'Zentral',
+      '0/0': 'Allgemein',
+    });
+    expect(info.groupAddresses).toEqual([
+      { address: 1, name: 'Alles aus', dpt: 'DPT-1', description: '' },
+      { address: 2304, name: 'Küche Decke', dpt: 'DPST-1-1', description: '' },
+      { address: 2305, name: 'Küche Decke RM', dpt: 'DPST-1-1', description: 'Status' },
+    ]);
     expect(info.devices).toHaveLength(1);
     const d = info.devices[0]!;
     expect(d).toMatchObject({
@@ -225,13 +215,21 @@ describe('ETS-Projekt lesen', () => {
       type: 'switch',
       channels: 2,
     });
-    expect(d.profile!.channels.map((c) => c.label)).toEqual(['Kanal A', 'Kanal B']);
+    expect(d.profile.channels.map((c) => c.label)).toEqual(['Kanal A', 'Kanal B']);
     // Objektnummern über das Basisargument der Modulinstanz, Sperre ist ausgeblendet
-    expect(d.profile!.channels[0]!.objects.map((o) => [o.number, o.text, o.func])).toEqual([
+    expect(d.profile.channels[0]!.objects.map((o) => [o.number, o.text, o.func])).toEqual([
       [10, 'Ausgang A', 'Schalten'],
       [11, 'Output A', 'Rückmeldung Schalten'],
     ]);
-    expect(d.profile!.channels[1]!.objects.map((o) => o.number)).toEqual([20, 21]);
+    expect(d.profile.channels[1]!.objects.map((o) => o.number)).toEqual([20, 21]);
+    // GA-9 gibt es nicht: entfällt
+    expect(d.links.map((l) => [l.object, l.address])).toEqual([
+      [10, 2304],
+      [10, 1],
+      [11, 2305],
+      [1, 1],
+    ]);
+    expect(d.links[3]).toMatchObject({ text: 'Zentral', func: 'Schalten' });
   });
 
   it('lehnt ungültige, geschützte und zu alte Projekte ab', () => {
@@ -244,62 +242,40 @@ describe('ETS-Projekt lesen', () => {
       'ets_schema_unsupported',
     );
   });
-});
 
-describe('Verknüpfungen ins ETS-Projekt schreiben', () => {
-  it('legt Gruppenadressen an, verknüpft Modulobjekte und entfernt die Signatur', () => {
-    const data = readEtsProject(etsProject());
-    const plan = planFor(etsProjectInfo(data));
-    const out = mergeIntoEtsProject(data, plan);
-    expect(out.report.devices).toBe(1);
-    expect(out.report.links).toBeGreaterThanOrEqual(4);
-    expect(out.report.addresses).toBeGreaterThanOrEqual(4);
-    expect(out.report.warnings).toEqual([]);
-
-    const f = unzipSync(out.zip);
-    expect(Object.keys(f)).not.toContain(`${P}.signature`);
-    expect(Object.keys(f)).not.toContain(`${P}.certificate`);
-    expect(Object.keys(f)).toContain(`${M}/${A}.xml`);
-    const xml = strFromU8(f[`${P}/0.xml`]!);
-    expect(xml).toMatch(/<ComObjectInstanceRef RefId="MD-1_M-1_MI-1_O-0_R-1" Links="GA-\d+" \/>/);
-    expect(xml).toMatch(/<ComObjectInstanceRef RefId="MD-1_M-2_MI-1_O-1_R-2" Links="GA-\d+" \/>/);
-    // Reihenfolge der ETS: Objektverweise nach den Parametern, vor den Modulinstanzen
-    expect(xml.indexOf('<ComObjectInstanceRefs>')).toBeGreaterThan(
-      xml.indexOf('</ParameterInstanceRefs>'),
-    );
-    expect(xml.indexOf('<ComObjectInstanceRefs>')).toBeLessThan(xml.indexOf('<ModuleInstances>'));
-    // Hauptgruppe 1 (Licht) mit Mittelgruppe 1/1 (Geschoss) als Bereich
-    expect(xml).toMatch(/<GroupRange Id="P-0AB1-0_GR-1" RangeStart="2048" RangeEnd="4095"/);
-    expect(xml).toMatch(/<GroupRange Id="P-0AB1-0_GR-2" RangeStart="2304" RangeEnd="2559"/);
-    expect(xml).toMatch(/<GroupAddress Id="P-0AB1-0_GA-1" Address="2304" /);
-    // Puids werden über LastUsedPuid fortgesetzt
-    expect(xml).toContain('Puid="41"');
-    const project = strFromU8(f[`${P}/project.xml`]!);
-    expect([...f[`${P}/project.xml`]!.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
-    expect(Number(/LastUsedPuid="(\d+)"/.exec(project)![1])).toBe(40 + out.report.addresses + 2);
-
-    // erneut eingelesen: Gruppenadressen bekannt, nichts doppelt
-    const again = readEtsProject(out.zip);
-    expect(again.groupAddresses.size).toBe(out.report.addresses);
-    const second = mergeIntoEtsProject(again, plan, { keepSignature: true });
-    expect(second.report).toMatchObject({ addresses: 0, links: 0 });
-    expect(Object.keys(unzipSync(second.zip))).toEqual(expect.arrayContaining([`${P}/0.xml`]));
-
-    // Gerät mit anderer physikalischer Adresse: wird gemeldet, nicht verknüpft
-    const moved = structuredClone(plan);
-    moved.devices[0]!.physicalAddress = '1.1.42';
-    const none = mergeIntoEtsProject(readEtsProject(etsProject()), moved);
-    expect(none.report).toMatchObject({ devices: 0, links: 0, addresses: 0 });
-    expect(none.report.warnings).toEqual([
-      { code: 'device_not_in_ets', device: 'SA1', detail: '1.1.42' },
+  it('übernimmt Adressen und Verknüpfungen in den Plan (Verknüpfungsliste)', () => {
+    const info = readEtsProject(etsProject());
+    const res = applyEtsImport(planSchema.parse({}), etsImportData(info), 'skip');
+    if ('error' in res) throw new Error(res.error);
+    expect(res.summary.added).toBe(3);
+    expect(res.plan.groupNames).toMatchObject({ '1': 'Beleuchtung', '1/1': 'EG' });
+    const d = info.devices[0]!;
+    const plan = planSchema.parse({
+      ...res.plan,
+      devices: [
+        deviceSchema.parse({
+          id: 'sa',
+          type: d.type,
+          name: 'SA1',
+          physicalAddress: d.physicalAddress,
+          channels: [null, null],
+          profile: d.profile,
+          links: etsDeviceLinks(d, res.plan.addressScheme),
+        }),
+      ],
+    });
+    const rows = buildLinkList(plan)[0]!.rows;
+    expect(rows.map((r) => [r.ga, r.object?.number, r.channelLabel])).toEqual([
+      ['1/1/0', 10, 'Kanal A'],
+      ['0/0/1', 10, 'Kanal A'],
+      ['1/1/1', 11, 'Kanal A'],
+      ['0/0/1', 1, '–'],
     ]);
-
-    const kept = mergeIntoEtsProject(readEtsProject(etsProject()), plan, { keepSignature: true });
-    expect(Object.keys(unzipSync(kept.zip))).toContain(`${P}.signature`);
+    expect(rows[0]!.gaName).toBe('Küche Decke');
   });
 });
 
-describe('ETS-Projekt (Routen)', () => {
+describe('ETS-Projekt (Route)', () => {
   let t: TestApp;
   let a: CompanyFixture;
   beforeEach(async () => {
@@ -310,7 +286,7 @@ describe('ETS-Projekt (Routen)', () => {
     await t.close();
   });
 
-  it('liest das Projekt ein und schreibt die Verknüpfungen zurück', async () => {
+  it('liest das Projekt ein; Fehler und fremde Projekte werden abgelehnt', async () => {
     const p = (await a.member.post('/api/projects', { name: 'EFH Müller' })).json();
     const upload = Buffer.from(etsProject());
     const headers = { 'content-type': 'application/octet-stream' };
@@ -323,26 +299,7 @@ describe('ETS-Projekt (Routen)', () => {
     expect(read.statusCode, read.body).toBe(200);
     const info = read.json() as EtsProjectInfo;
     expect(info.devices[0]!.physicalAddress).toBe('1.1.5');
-
-    const saved = await a.member.request('PUT', `/api/projects/${p.id}/plan`, {
-      plan: planFor(info),
-      revision: 0,
-    });
-    expect(saved.statusCode, saved.body).toBe(200);
-
-    const res = await a.member.request(
-      'POST',
-      `/api/projects/${p.id}/export/ets-merge?keepSignature=0`,
-      upload,
-      headers,
-    );
-    expect(res.statusCode, res.body).toBe(200);
-    expect(res.headers['content-disposition']).toContain('.knxproj');
-    const report = JSON.parse(
-      decodeURIComponent(String(res.headers[KNXPROJ_REPORT_HEADER])),
-    ) as KnxprojReport;
-    expect(report.devices).toBe(1);
-    expect(Object.keys(unzipSync(res.rawPayload))).not.toContain(`${P}.signature`);
+    expect(info.groupAddresses).toHaveLength(3);
 
     const bad = await a.member.request(
       'POST',

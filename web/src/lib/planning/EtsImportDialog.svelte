@@ -16,10 +16,13 @@
     editor,
     onclose,
     ondone,
+    onets,
   }: {
     editor: PlanEditor;
     onclose: () => void;
     ondone?: (summary: CsvImportSummary) => void;
+    /** Wechsel zum Import eines ETS-Projekts (.knxproj) */
+    onets?: () => void;
   } = $props();
 
   const MAX_BYTES = 10 * 1024 * 1024;
@@ -100,6 +103,12 @@
   >
     <h2 id="csv-imp-title">{t('csv.importTitle')}</h2>
     <p class="muted small">{t('csv.importHint')}</p>
+    {#if onets}
+      <p class="small ets-hint">
+        {t('ets.fromCsvHint')}
+        <button class="btn btn-sm" type="button" onclick={onets}>{t('ets.importButton')}</button>
+      </p>
+    {/if}
 
     <label class="file">
       <span class="btn">{t('csv.chooseFile')}</span>
@@ -251,6 +260,13 @@
   }
   .small {
     font-size: 0.88rem;
+    margin: 0;
+  }
+  .ets-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0;
   }
   .buttons {

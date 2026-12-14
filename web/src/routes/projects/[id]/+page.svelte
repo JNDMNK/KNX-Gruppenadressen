@@ -17,6 +17,7 @@
   import SharesPanel from '$lib/planning/SharesPanel.svelte';
   import DevicesPanel from '$lib/planning/DevicesPanel.svelte';
   import EtsExportDialog from '$lib/planning/EtsExportDialog.svelte';
+  import EtsProjectImport from '$lib/planning/EtsProjectImport.svelte';
   import EtsImportDialog from '$lib/planning/EtsImportDialog.svelte';
   import type { CsvImportSummary } from '@ga-planer/shared';
 
@@ -33,7 +34,7 @@
   let fns = $state<ProjectFunctions>(NO_FNS);
   let error = $state('');
   let tab = $state<Tab>('rooms');
-  let csvDialog = $state<'export' | 'import' | null>(null);
+  let csvDialog = $state<'export' | 'import' | 'ets' | null>(null);
   let importMsg = $state('');
   let presence = $state<ProjectPresence | null>(null);
 
@@ -296,7 +297,21 @@
     {#if csvDialog === 'export'}
       <EtsExportDialog {editor} onclose={() => (csvDialog = null)} />
     {:else if csvDialog === 'import'}
-      <EtsImportDialog {editor} onclose={() => (csvDialog = null)} ondone={imported} />
+      <EtsImportDialog
+        {editor}
+        onclose={() => csvDialog === 'import' && (csvDialog = null)}
+        ondone={imported}
+        onets={() => (csvDialog = 'ets')}
+      />
+    {:else if csvDialog === 'ets'}
+      <EtsProjectImport
+        {editor}
+        onclose={() => (csvDialog = null)}
+        ondone={(m) => {
+          importMsg = m;
+          tab = 'addresses';
+        }}
+      />
     {/if}
 
     {#if remoteChanged && presence?.remote}

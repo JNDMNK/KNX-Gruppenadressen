@@ -1,5 +1,5 @@
 import { deviceChannelLabel, instanceKey } from './devices.js';
-import { generatePlan, type PlanResult } from './planning.js';
+import { addressId, generatePlan, type PlanResult } from './planning.js';
 import type { Device, Plan } from './schemas/projects.js';
 import type { ProfileChannel, ProfileObject } from './schemas/knx-profile.js';
 
@@ -132,6 +132,9 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
     const product = profile
       ? [profile.product, profile.orderNumber].filter(Boolean).join(' · ')
       : [device.manufacturer, device.article].filter(Boolean).join(' ');
+    const byAddress = new Map<string, (typeof result.addresses)[number]>();
+    if (device.links.length)
+      for (const a of result.addresses) if (!a.deleted) byAddress.set(addressId(a.address), a);
     device.channels.forEach((ref, ci) => {
       if (!ref) return;
       const gas = byInstance.get(instanceKey(ref.positionId, ref.instance)) ?? [];
@@ -159,6 +162,50 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
         });
       });
     });
+    // Verknüpfungen aus dem ETS-Projekt (sofern nicht schon aus der Kanalbelegung vorhanden)
+    const have = new Set(rows.map((r) => `${r.object?.number ?? ''}|${r.gaKey}`));
+    for (const l of device.links) {
+      const a = byAddress.get(addressId(l.address));
+      if (!a) continue;
+      const k = `${l.object}|${a.key}`;
+      if (have.has(k)) continue;
+      have.add(k);
+      let ci = -1;
+      let object: ProfileObject | null = null;
+      profile?.channels.forEach((c, i) => {
+        if (object) return;
+        const o = c.objects.find((x) => x.number === l.object);
+        if (o) {
+          ci = i;
+          object = o;
+        }
+      });
+      const pch = ci >= 0 ? profile?.channels[ci] : undefined;
+      rows.push({
+        deviceId: device.id,
+        deviceName: device.name,
+        physicalAddress: device.physicalAddress,
+        product,
+        cabinet: device.cabinet,
+        channel: ci,
+        channelLabel: ci >= 0 ? pch?.label || deviceChannelLabel(device, ci) : '–',
+        functionLabel: a.label,
+        gaKey: a.key,
+        ga: a.text,
+        gaName: a.name,
+        dpt: a.dpt,
+        object: object ?? {
+          number: l.object,
+          text: l.text,
+          func: l.func,
+          dpt: '',
+          size: '',
+          dir: 'both',
+          visible: true,
+        },
+        noProfile: !profile,
+      });
+    }
     return { device, rows };
   });
 }

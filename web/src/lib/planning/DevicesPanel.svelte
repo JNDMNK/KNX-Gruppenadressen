@@ -38,7 +38,7 @@
   import Markdown from '$lib/components/Markdown.svelte';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
-  import EtsDeviceImport from './EtsDeviceImport.svelte';
+  import EtsProjectImport from './EtsProjectImport.svelte';
 
   let { editor }: { editor: PlanEditor } = $props();
 
@@ -236,6 +236,7 @@
         profile: catalogId && newProfile ? $state.snapshot(newProfile) : null,
         daliMode: newDaliMode,
         daliEcg: [],
+        links: [],
       });
     });
     newName = '';
@@ -338,7 +339,7 @@
     {/if}
   </div>
   {#if etsImport}
-    <EtsDeviceImport {editor} onclose={() => (etsImport = false)} ondone={(m) => (message = m)} />
+    <EtsProjectImport {editor} onclose={() => (etsImport = false)} ondone={(m) => (message = m)} />
   {/if}
 
   {#if devices.length}
@@ -774,7 +775,7 @@
                       </tr>
                     </thead>
                     <tbody>
-                      {#each rows as r (r.gaKey)}
+                      {#each rows as r (`${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`)}
                         <tr>
                           <td class="mono">{r.channelLabel}</td>
                           <td>

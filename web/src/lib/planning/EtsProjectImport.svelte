@@ -1,8 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
+    applyEtsImport,
+    etsDeviceLinks,
+    etsImportData,
     MAX_CHANNELS,
     newId,
+    type CsvCollisionMode,
     type DeviceType,
     type EtsDevice,
     type EtsProjectInfo,
@@ -23,6 +27,8 @@
   let info = $state<EtsProjectInfo | null>(null);
   /** je ETS-Gerät: 'new' | 'skip' | Id eines vorhandenen Aktors */
   let choice = $state<Record<string, string>>({});
+  let takeAddresses = $state(true);
+  let mode = $state<CsvCollisionMode>('skip');
 
   onMount(() => dialog?.showModal());
 
@@ -75,6 +81,15 @@
   const count = $derived(
     info ? info.devices.filter((d) => (choice[d.id] ?? 'skip') !== 'skip').length : 0,
   );
+  const data = $derived(info ? etsImportData($state.snapshot(info) as EtsProjectInfo) : null);
+  // Vorschau: wie viele Adressen sind im Projekt schon belegt?
+  const preview = $derived(
+    data && data.addresses.length
+      ? applyEtsImport($state.snapshot(editor.plan), data, 'skip')
+      : null,
+  );
+  const linkCount = $derived(info ? info.devices.reduce((n, d) => n + d.links.length, 0) : 0);
+  const canApply = $derived(count > 0 || (takeAddresses && !!data?.addresses.length));
 
   function suggestName(type: DeviceType, names: Set<string>): string {
     const p = t(`devices.prefix_${type}`);
@@ -84,17 +99,38 @@
   }
 
   function apply() {
-    if (!info) return;
+    if (!info || !data) return;
+    error = '';
     let created = 0;
     let updated = 0;
+    let links = 0;
+    let summary = { added: 0, updated: 0, skipped: 0 };
+    let imported: ReturnType<typeof applyEtsImport> | null = null;
+    if (takeAddresses && data.addresses.length) {
+      imported = applyEtsImport($state.snapshot(editor.plan), data, mode);
+      if ('error' in imported) {
+        error = t(`csv.err_${imported.error}`);
+        return;
+      }
+      summary = imported.summary;
+    }
     const list = $state.snapshot(info.devices) as EtsDevice[];
     const sel = { ...choice };
     editor.change((p) => {
+      if (imported && !('error' in imported)) {
+        p.addressScheme = imported.plan.addressScheme;
+        p.overrides = imported.plan.overrides;
+        p.freeAddresses = imported.plan.freeAddresses;
+        p.groupNames = imported.plan.groupNames;
+      }
+      const scheme = p.addressScheme;
       const names = new Set(p.devices.map((d) => d.name));
       for (const d of list) {
         const c = sel[d.id] ?? 'skip';
         if (c === 'skip') continue;
         const channels = Math.max(1, Math.min(MAX_CHANNELS, d.channels));
+        const devLinks = etsDeviceLinks(d, scheme);
+        links += devLinks.length;
         if (c === 'new') {
           const name = d.name || suggestName(d.type, names);
           names.add(name);
@@ -112,6 +148,7 @@
             priceBuy: null,
             priceList: null,
             profile: d.profile,
+            links: devLinks,
             daliMode: 'group',
             daliEcg: [],
           });
@@ -121,6 +158,7 @@
         const x = p.devices.find((y) => y.id === c);
         if (!x) continue;
         x.profile = d.profile;
+        x.links = devLinks;
         x.physicalAddress = d.physicalAddress;
         x.manufacturer ||= d.manufacturer;
         x.article ||= d.orderNumber;
@@ -130,7 +168,15 @@
         updated++;
       }
     });
-    ondone(t('ets.applied', { created, updated }));
+    ondone(
+      t('ets.applied', {
+        addresses: summary.added,
+        addressesUpdated: summary.updated,
+        created,
+        updated,
+        links,
+      }),
+    );
     dialog?.close();
   }
 </script>
@@ -151,9 +197,38 @@
         {t('ets.summary', {
           name: info.projectName,
           devices: info.devices.length,
-          addresses: info.groupAddresses,
+          addresses: info.groupAddresses.length,
+          links: linkCount,
         })}
       </p>
+      {#if data && data.addresses.length}
+        <fieldset class="box">
+          <label class="check"
+            ><input type="checkbox" bind:checked={takeAddresses} />
+            <strong>{t('ets.takeAddresses', { count: data.addresses.length })}</strong></label
+          >
+          {#if takeAddresses && preview && !('error' in preview)}
+            <p class="muted small">
+              {t('ets.addressPreview', {
+                added: preview.summary.added,
+                existing: preview.summary.skipped,
+              })}
+            </p>
+            {#if preview.summary.skipped}
+              <label class="check small"
+                ><input type="radio" bind:group={mode} value="skip" />
+                {t('csv.collision_skip')}</label
+              >
+              <label class="check small"
+                ><input type="radio" bind:group={mode} value="overwrite" />
+                {t('csv.collision_overwrite')}</label
+              >
+            {/if}
+          {:else if takeAddresses && preview && 'error' in preview}
+            <p class="alert alert-error small">{t(`csv.err_${preview.error}`)}</p>
+          {/if}
+        </fieldset>
+      {/if}
       {#if info.devices.length}
         <ul class="devs">
           {#each info.devices as d (d.id)}
@@ -167,7 +242,8 @@
                   >{d.orderNumber} · {t('ets.channels', {
                     count: d.profile.channels.length,
                     objects: d.profile.channels.reduce((n, c) => n + c.objects.length, 0),
-                  })}{d.profile.channels[0]
+                  })}{d.links.length ? ` · ${t('ets.links', { count: d.links.length })}` : ''}{d
+                    .profile.channels[0]
                     ? ` · ${d.profile.channels
                         .slice(0, 4)
                         .map((c) => c.label)
@@ -210,8 +286,8 @@
       <span class="spacer"></span>
       <button class="btn" type="button" onclick={() => dialog?.close()}>{t('common.cancel')}</button
       >
-      <button class="btn btn-primary" type="button" onclick={apply} disabled={!count}
-        >{t('ets.apply', { count })}</button
+      <button class="btn btn-primary" type="button" onclick={apply} disabled={!canApply}
+        >{t('ets.apply')}</button
       >
     </div>
   </div>
@@ -234,6 +310,22 @@
   .small {
     font-size: 0.88rem;
     margin: 0;
+  }
+  .box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.65rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .check {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 400;
   }
   .devs {
     list-style: none;

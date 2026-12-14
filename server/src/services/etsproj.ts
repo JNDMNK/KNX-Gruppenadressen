@@ -1,16 +1,10 @@
-import { unzipSync, zipSync, type Zippable } from 'fflate';
+import { unzipSync } from 'fflate';
 import {
-  ADDRESS_LIMITS,
-  buildLinkList,
-  generatePlan,
-  mainGroupLabel,
-  middleGroupLabel,
+  type AddressScheme,
   type EtsDevice,
+  type EtsGroupAddress,
+  type EtsLink,
   type EtsProjectInfo,
-  type KnxprojReport,
-  type KnxprojWarning,
-  type Plan,
-  type PlannedAddress,
   type ProfileChannel,
   type ProfileObject,
 } from '@ga-planer/shared';
@@ -25,13 +19,12 @@ import {
   type AppData,
   type DynNode,
 } from './knxprod.js';
-import { zipName } from './knxproj.js';
-import { child, parseTree, writeTree, xmlDoc, type XNode } from './xml-tree.js';
+import { child, parseTree, type XNode } from './xml-tree.js';
 
 /**
  * Liest ein mit der ETS exportiertes Projekt (.knxproj): Geräte mit den Objekten, die dort mit
- * der aktuellen Parametrierung sichtbar sind (auch in Modulen), und die Gruppenadressen.
- * Außerdem können die Verknüpfungen aus der Planung in diese Datei zurückgeschrieben werden.
+ * der aktuellen Parametrierung sichtbar sind (auch in Modulen), ihre Verknüpfungen und die
+ * Gruppenadressen mit den Namen der Haupt- und Mittelgruppen. Die Datei wird nur gelesen.
  */
 
 export class EtsProjectError extends Error {
@@ -42,23 +35,6 @@ export class EtsProjectError extends Error {
 
 const MAX_ENTRIES = 20000;
 const MAX_ENTRY_BYTES = 512 * 1024 * 1024;
-
-interface DeviceData extends EtsDevice {
-  /** Objektnummer → RefId der Objektinstanz (z. B. "MD-1_M-188_MI-1_O-2-0_R-1") */
-  refs: Map<number, string>;
-  node: XNode;
-}
-
-export interface EtsProjectData {
-  files: Record<string, Uint8Array>;
-  projectId: string;
-  schema: number;
-  projectName: string;
-  zero: XNode;
-  devices: DeviceData[];
-  /** Adresse (Zahl) → GroupAddress-Element */
-  groupAddresses: Map<number, XNode>;
-}
 
 const all = (n: XNode | undefined, name: string): XNode[] =>
   n ? n.children.filter((c) => c.name === name) : [];
@@ -73,7 +49,7 @@ function walkDyn(n: DynNode, fn: (n: DynNode) => void) {
   for (const c of n.children) walkDyn(c, fn);
 }
 
-export function readEtsProject(data: Uint8Array): EtsProjectData {
+export function readEtsProject(data: Uint8Array): EtsProjectInfo {
   let files: Record<string, Uint8Array>;
   let n = 0;
   try {
@@ -105,10 +81,13 @@ export function readEtsProject(data: Uint8Array): EtsProjectData {
   if (!Number.isFinite(schema) || schema < 20) throw new EtsProjectError('ets_schema_unsupported');
 
   let projectName = '';
+  let scheme: AddressScheme = 'three_level';
   const pxml = files[`${projectId}/project.xml`];
   if (pxml) {
     const info = child(child(child(parseTree(pxml), 'KNX'), 'Project'), 'ProjectInformation');
     projectName = info?.attrs.Name ?? '';
+    if (info?.attrs.GroupAddressStyle && info.attrs.GroupAddressStyle !== 'ThreeLevel')
+      scheme = 'two_level';
   }
 
   // Herstellernamen aus den Stammdaten
@@ -196,9 +175,46 @@ export function readEtsProject(data: Uint8Array): EtsProjectData {
     return info;
   };
 
-  // Geräte aus der Topologie
   const installation = child(child(child(knx, 'Project'), 'Installations'), 'Installation');
-  const devices: DeviceData[] = [];
+
+  // Gruppenadressen und Namen der Haupt-/Mittelgruppen
+  const groupAddresses: EtsGroupAddress[] = [];
+  const gaById = new Map<string, number>();
+  const groupNames: Record<string, string> = {};
+  const seen = new Set<number>();
+  const walkRanges = (n: XNode) => {
+    for (const c of n.children) {
+      if (c.name === 'GroupRange') {
+        const start = Number(c.attrs.RangeStart);
+        const end = Number(c.attrs.RangeEnd);
+        const name = (c.attrs.Name ?? '').trim().slice(0, 80);
+        const main = (start >> 11) & 31;
+        // Bereiche beginnen bei 0/0 mit 1 statt 0
+        if (name && end - (start & ~2047) === 2047) groupNames[`${main}`] = name;
+        else if (name && scheme === 'three_level' && end - (start & ~255) === 255)
+          groupNames[`${main}/${(start >> 8) & 7}`] = name;
+        walkRanges(c);
+      } else if (c.name === 'GroupAddress') {
+        const address = Number(c.attrs.Address);
+        if (!Number.isInteger(address) || address < 1 || address > 65535) continue;
+        gaById.set((c.attrs.Id ?? '').split('_').pop() ?? '', address);
+        if (seen.has(address)) continue;
+        seen.add(address);
+        groupAddresses.push({
+          address,
+          name: (c.attrs.Name ?? '').replace(/[\r\n\t]+/g, ' ').trim(),
+          dpt: (c.attrs.DatapointType ?? '').split(/\s+/)[0] ?? '',
+          description: (c.attrs.Description ?? '').replace(/[\r\n\t]+/g, ' ').trim(),
+        });
+      } else walkRanges(c);
+    }
+  };
+  const gaRoot = child(installation, 'GroupAddresses');
+  if (gaRoot) walkRanges(gaRoot);
+  groupAddresses.sort((a, b) => a.address - b.address);
+
+  // Geräte aus der Topologie
+  const devices: EtsDevice[] = [];
   for (const area of all(child(installation, 'Topology'), 'Area')) {
     for (const line of all(area, 'Line')) {
       const instances: XNode[] = [];
@@ -212,7 +228,7 @@ export function readEtsProject(data: Uint8Array): EtsProjectData {
     }
   }
 
-  function readDevice(di: XNode, lineAddr: string): DeviceData | null {
+  function readDevice(di: XNode, lineAddr: string): EtsDevice | null {
     const productId = di.attrs.ProductRefId ?? '';
     const mid = productId.split('_')[0] ?? '';
     if (!mid) return null;
@@ -343,6 +359,23 @@ export function readEtsProject(data: Uint8Array): EtsProjectData {
       return { ...c, label: label.slice(0, 60) };
     });
 
+    // Verknüpfungen der ETS: Objektinstanz → Gruppenadressen
+    const numberOf = new Map([...refs].map(([num, ref]) => [ref, num]));
+    const links: EtsLink[] = [];
+    for (const cr of all(child(di, 'ComObjectInstanceRefs'), 'ComObjectInstanceRef')) {
+      const ids = split(cr.attrs.Links);
+      if (!ids.length) continue;
+      const ref = cr.attrs.RefId ?? '';
+      const o = objectFor(ref);
+      const num = o?.number ?? numberOf.get(ref);
+      if (num === undefined) continue;
+      for (const id of ids) {
+        const address = gaById.get(id.split('_').pop() ?? '');
+        if (address !== undefined)
+          links.push({ object: num, address, text: o?.text ?? '', func: o?.func ?? '' });
+      }
+    }
+
     const manufacturer = brandName(manufacturers.get(mid) ?? mid);
     const productName = (product?.text || product?.hardwareName || '').trim();
     const v = Number(info?.app.version);
@@ -368,233 +401,9 @@ export function readEtsProject(data: Uint8Array): EtsProjectData {
         application: appLabel.slice(0, 160),
         channels,
       },
-      refs,
-      node: di,
+      links: links.slice(0, 4000),
     };
   }
 
-  const groupAddresses = new Map<number, XNode>();
-  const gaRoot = child(installation, 'GroupAddresses');
-  if (gaRoot) {
-    walkTree(gaRoot, (g) => {
-      if (g.name === 'GroupAddress') groupAddresses.set(Number(g.attrs.Address), g);
-    });
-  }
-
-  return { files, projectId, schema, projectName, zero, devices, groupAddresses };
-}
-
-/** Übersicht für die Vorschau im Browser (ohne interne Verweise) */
-export function etsProjectInfo(p: EtsProjectData): EtsProjectInfo {
-  return {
-    projectName: p.projectName,
-    schema: p.schema,
-    groupAddresses: p.groupAddresses.size,
-    devices: p.devices.map(({ refs: _r, node: _n, ...d }) => d),
-  };
-}
-
-// ---------- Verknüpfungen zurückschreiben ----------
-
-export interface EtsMergeOutput {
-  zip: Uint8Array;
-  report: KnxprojReport;
-}
-
-/**
- * Schreibt die Verknüpfungen der Planung in das ETS-Projekt: fehlende Gruppenadressen werden
- * angelegt, an den Geräten (über die physikalische Adresse zugeordnet) werden die Objekte
- * verknüpft. Alles andere bleibt unverändert; die Signatur der ETS entfällt.
- */
-export function mergeIntoEtsProject(
-  p: EtsProjectData,
-  plan: Plan,
-  options: { keepSignature?: boolean } = {},
-): EtsMergeOutput {
-  const warnings: KnxprojWarning[] = [];
-  const result = generatePlan(plan);
-  const three = plan.addressScheme === 'three_level';
-  const maxSub = three ? ADDRESS_LIMITS.sub3 : ADDRESS_LIMITS.sub2;
-  const byKey = new Map(result.addresses.map((a) => [a.key, a]));
-  const gaInt = (a: PlannedAddress) =>
-    three
-      ? (a.address.main << 11) | ((a.address.middle ?? 0) << 8) | a.address.sub
-      : (a.address.main << 11) | a.address.sub;
-
-  // Ids und Puids fortsetzen
-  const projectXmlName = `${p.projectId}/project.xml`;
-  const projectXml = p.files[projectXmlName]
-    ? new TextDecoder('utf-8', { ignoreBOM: true }).decode(p.files[projectXmlName])
-    : '';
-  let puid = Number(/LastUsedPuid="(\d+)"/.exec(projectXml)?.[1] ?? 0);
-  let maxGa = 0;
-  let maxGr = 0;
-  walkTree(p.zero, (n) => {
-    const id = n.attrs.Id ?? '';
-    const ga = /_GA-(\d+)$/.exec(id);
-    const gr = /_GR-(\d+)$/.exec(id);
-    if (ga) maxGa = Math.max(maxGa, Number(ga[1]));
-    if (gr) maxGr = Math.max(maxGr, Number(gr[1]));
-    const pu = Number(n.attrs.Puid);
-    if (Number.isFinite(pu)) puid = Math.max(puid, pu);
-  });
-  const iid = `${p.projectId}-0`;
-  const installation = child(
-    child(child(child(p.zero, 'KNX'), 'Project'), 'Installations'),
-    'Installation',
-  )!;
-  let gaRoot = child(installation, 'GroupAddresses');
-  if (!gaRoot) {
-    gaRoot = { name: 'GroupAddresses', attrs: {}, children: [] };
-    const idx = installation.children.findIndex((c) => c.name === 'Locations');
-    installation.children.splice(idx >= 0 ? idx + 1 : installation.children.length, 0, gaRoot);
-  }
-  let rangesRoot = child(gaRoot, 'GroupRanges');
-  if (!rangesRoot) {
-    rangesRoot = { name: 'GroupRanges', attrs: {}, children: [] };
-    gaRoot.children.unshift(rangesRoot);
-  }
-  const range = (parent: XNode, start: number, end: number, name: string): XNode => {
-    const hit = all(parent, 'GroupRange').find(
-      (r) => Number(r.attrs.RangeStart) <= Math.max(1, start) && Number(r.attrs.RangeEnd) >= end,
-    );
-    if (hit) return hit;
-    const r: XNode = {
-      name: 'GroupRange',
-      attrs: {
-        Id: `${iid}_GR-${++maxGr}`,
-        RangeStart: String(Math.max(1, start)),
-        RangeEnd: String(end),
-        Name: name,
-        Puid: String(++puid),
-      },
-      children: [],
-    };
-    parent.children.push(r);
-    return r;
-  };
-  const groupNames = new Map<string, string>();
-  for (const node of result.tree) {
-    groupNames.set(`${node.main}`, mainGroupLabel(node.main, node.name));
-    for (const m of node.middles)
-      groupNames.set(`${node.main}/${m.middle}`, middleGroupLabel(node.main, m.middle, m.name));
-  }
-  let added = 0;
-  const gaId = (a: PlannedAddress): string | null => {
-    const n = gaInt(a);
-    if (n === 0 || a.address.sub > maxSub) return null;
-    let node = p.groupAddresses.get(n);
-    if (!node) {
-      const { main } = a.address;
-      let parent = range(
-        rangesRoot,
-        main * 2048,
-        main * 2048 + 2047,
-        groupNames.get(`${main}`) ?? mainGroupLabel(main, ''),
-      );
-      if (three) {
-        const mid = a.address.middle ?? 0;
-        const s = main * 2048 + mid * 256;
-        parent = range(
-          parent,
-          s,
-          s + 255,
-          groupNames.get(`${main}/${mid}`) ?? middleGroupLabel(main, mid, ''),
-        );
-      }
-      node = {
-        name: 'GroupAddress',
-        attrs: {
-          Id: `${iid}_GA-${++maxGa}`,
-          Address: String(n),
-          Name: (a.name || a.text).replace(/[\r\n\t]+/g, ' ').slice(0, 255),
-          ...(a.description ? { Description: a.description.slice(0, 255) } : {}),
-          ...(a.dpt ? { DatapointType: a.dpt } : {}),
-          Puid: String(++puid),
-        },
-        children: [],
-      };
-      parent.children.push(node);
-      p.groupAddresses.set(n, node);
-      added++;
-    }
-    return (node.attrs.Id ?? '').split('_').pop() ?? null;
-  };
-
-  // Verknüpfungen je Gerät
-  const etsByAddr = new Map(p.devices.map((d) => [d.physicalAddress, d]));
-  let links = 0;
-  let matched = 0;
-  for (const { device, rows } of buildLinkList(plan, result)) {
-    const withObject = rows.filter((r) => r.object);
-    if (!rows.length) continue;
-    const ets = device.physicalAddress ? etsByAddr.get(device.physicalAddress.trim()) : undefined;
-    if (!ets) {
-      warnings.push({
-        code: 'device_not_in_ets',
-        device: device.name,
-        detail: device.physicalAddress || '–',
-      });
-      continue;
-    }
-    matched++;
-    let refsNode = child(ets.node, 'ComObjectInstanceRefs');
-    if (!refsNode) {
-      refsNode = { name: 'ComObjectInstanceRefs', attrs: {}, children: [] };
-      const idx = ets.node.children.findIndex((c) => c.name === 'ParameterInstanceRefs');
-      ets.node.children.splice(idx + 1, 0, refsNode);
-    }
-    let hidden = 0;
-    for (const r of withObject) {
-      const ref = ets.refs.get(r.object!.number);
-      if (!ref) {
-        hidden++;
-        continue;
-      }
-      const a = byKey.get(r.gaKey);
-      const id = a ? gaId(a) : null;
-      if (!id) continue;
-      let cr = all(refsNode, 'ComObjectInstanceRef').find((c) => c.attrs.RefId === ref);
-      if (!cr) {
-        cr = { name: 'ComObjectInstanceRef', attrs: { RefId: ref }, children: [] };
-        refsNode.children.push(cr);
-      }
-      const list = (cr.attrs.Links ?? '').split(/\s+/).filter(Boolean);
-      if (!list.includes(id)) {
-        list.push(id);
-        links++;
-      }
-      cr.attrs.Links = list.join(' ');
-    }
-    if (hidden) warnings.push({ code: 'links_not_visible', device: device.name, count: hidden });
-    const noObject = rows.length - withObject.length;
-    if (noObject) warnings.push({ code: 'links_no_object', device: device.name, count: noObject });
-  }
-
-  // Archiv neu packen: Projektdateien ersetzen, ungültig gewordene Signatur weglassen
-  const enc = new TextEncoder();
-  const out: Zippable = {};
-  // Die Signatur passt nach der Änderung nicht mehr. Standard: weglassen; zum Ausprobieren,
-  // wie die ETS reagiert, lässt sie sich unverändert beibehalten.
-  const drop = new Set(
-    options.keepSignature
-      ? []
-      : [`${p.projectId}.signature`, `${p.projectId}.certificate`, '.validation'],
-  );
-  for (const [raw, bytes] of Object.entries(p.files)) {
-    if (drop.has(raw)) continue;
-    const name = zipName(raw);
-    if (raw === `${p.projectId}/0.xml`) out[name] = enc.encode(xmlDoc(writeTree(p.zero)));
-    else if (raw === projectXmlName)
-      out[name] = enc.encode(projectXml.replace(/LastUsedPuid="\d+"/, `LastUsedPuid="${puid}"`));
-    else if (raw.endsWith('/')) continue;
-    else
-      out[name] = /\.(zip|png|jpe?g|gif|etsapp)$/i.test(name)
-        ? [bytes, { level: 0 }]
-        : [bytes, { level: bytes.length > 4 * 1024 * 1024 ? 1 : 6 }];
-  }
-  return {
-    zip: zipSync(out),
-    report: { addresses: added, devices: matched, links, warnings },
-  };
+  return { projectName, schema, scheme, groupNames, groupAddresses, devices };
 }
