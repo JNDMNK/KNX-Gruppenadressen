@@ -56,7 +56,7 @@
   let target = $state<Target>(init.target);
   let appendRoom = $state(init.appendRoom);
   let deviceHints = $state(init.deviceHints);
-  const hints = $derived(linkHints(buildLinkList(editor.plan, editor.result)));
+  const hints = $derived(linkHints(buildLinkList(editor.readPlan, editor.result)));
   let copied = $state(false);
   let dialog = $state<HTMLDialogElement | null>(null);
 
@@ -69,7 +69,7 @@
   );
   const ha = $derived(
     target === 'ha'
-      ? buildHomeAssistantYaml(editor.plan, editor.result, {
+      ? buildHomeAssistantYaml(editor.readPlan, editor.result, {
           appendRoom,
           projectName: editor.project.name,
         })

@@ -1,6 +1,6 @@
 {
   "name": "@ga-planer/server",
-  "version": "0.0.47",
+  "version": "0.0.48",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
@@ -14,6 +14,7 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
+    "@fastify/compress": "^9.4.2",
     "@fastify/cookie": "^11.1.5",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",

@@ -1,6 +1,5 @@
 <script lang="ts">
   import {
-    checkPlan,
     dptLabel,
     freezeAddresses,
     type PlanCheck,
@@ -60,7 +59,7 @@
   const ro = $derived(editor.readOnly);
   const conflictKeys = $derived(new Set(r.conflicts.flatMap((c) => c.keys)));
   const deleted = $derived(r.all.filter((a) => a.deleted));
-  const checks = $derived(checkPlan(editor.plan, r));
+  const checks = $derived(editor.checks);
   const warnings = $derived(checks.filter((c) => c.level === 'warning').length);
 
   function checkText(c: PlanCheck): string {
@@ -134,6 +133,77 @@
       }))
       .filter((n) => n.addresses.length || n.middles.length),
   );
+
+  // Große Projekte: nur die ersten Zeilen zeichnen, beim Scrollen nachladen
+  const PAGE = 100;
+  const STEP = 1500;
+  let limit = $state(PAGE);
+  $effect(() => {
+    // bei geänderter Suche/Filter/Ansicht wieder oben anfangen
+    // (nicht bei jeder Bearbeitung, sonst springt die Liste beim Ändern einer Adresse)
+    void [query, view, showReserves, fMain, fFloor, fRoom, fFunction, focus];
+    void [onlyConflicts, onlyModified, onlyNoDpt, onlyFree];
+    limit = PAGE;
+  });
+  const shownRows = $derived(rows.length > limit ? rows.slice(0, limit) : rows);
+  /** Baum mit höchstens `limit` Adressen (zugeklappte Gruppen zählen nicht) */
+  const shownTree = $derived.by(() => {
+    let budget = limit;
+    let hidden = 0;
+    const out: typeof tree = [];
+    for (const n of tree) {
+      const nk = `${n.main}`;
+      if (collapsed[nk]) {
+        if (budget > 0) out.push(n);
+        else hidden += n.addresses.length + n.middles.reduce((x, m) => x + m.addresses.length, 0);
+        continue;
+      }
+      if (budget <= 0) {
+        hidden += n.addresses.length + n.middles.reduce((x, m) => x + m.addresses.length, 0);
+        continue;
+      }
+      const addresses = n.addresses.slice(0, budget);
+      hidden += n.addresses.length - addresses.length;
+      budget -= addresses.length;
+      const middles: typeof n.middles = [];
+      for (const m of n.middles) {
+        if (collapsed[`${n.main}/${m.middle}`]) {
+          if (budget > 0) middles.push(m);
+          else hidden += m.addresses.length;
+          continue;
+        }
+        if (budget <= 0) {
+          hidden += m.addresses.length;
+          continue;
+        }
+        const list = m.addresses.slice(0, budget);
+        hidden += m.addresses.length - list.length;
+        budget -= list.length;
+        middles.push(list.length === m.addresses.length ? m : { ...m, addresses: list });
+      }
+      out.push({ ...n, addresses, middles });
+    }
+    return { nodes: out, hidden };
+  });
+  const midTotals = $derived(
+    new Map(
+      tree.flatMap((n) => n.middles.map((m) => [`${n.main}/${m.middle}`, m.addresses.length])),
+    ),
+  );
+  const hiddenCount = $derived(
+    view === 'table' ? rows.length - shownRows.length : shownTree.hidden,
+  );
+  /** Lädt weitere Zeilen, sobald das Listenende in die Nähe kommt */
+  function more(el: HTMLElement) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) limit += STEP;
+      },
+      { rootMargin: '800px' },
+    );
+    io.observe(el);
+    return { destroy: () => io.disconnect() };
+  }
 
   const modified = (a: PlannedAddress) =>
     a.overridden.name || a.overridden.address || a.overridden.dpt;
@@ -434,7 +504,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each rows as a (a.key)}
+            {#each shownRows as a (a.key)}
               <tr
                 class:reserve={a.kind === 'reserve'}
                 class:bad={conflictKeys.has(a.key)}
@@ -488,7 +558,7 @@
     <p class="empty">{t('plan.noMatches')}</p>
   {:else}
     <ul class="tree">
-      {#each tree as n (n.main)}
+      {#each shownTree.nodes as n (n.main)}
         {@const nk = `${n.main}`}
         <li>
           <button
@@ -520,7 +590,7 @@
                     <span class="caret">{collapsed[mk] ? '▸' : '▾'}</span>
                     <span class="mono">{n.main}/{m.middle}</span>
                     <span>{m.name || '–'}</span>
-                    <span class="muted small">({m.addresses.length})</span>
+                    <span class="muted small">({midTotals.get(mk) ?? m.addresses.length})</span>
                   </button>
                   {#if !collapsed[mk]}
                     <ul class="leaf">
@@ -534,6 +604,14 @@
         </li>
       {/each}
     </ul>
+  {/if}
+
+  {#if hiddenCount > 0 && r.addresses.length}
+    <div class="more" use:more>
+      <button class="btn btn-sm" type="button" onclick={() => (limit += STEP)}
+        >{t('plan.showMore', { count: hiddenCount })}</button
+      >
+    </div>
   {/if}
 
   {#if deleted.length && !ro}
@@ -559,6 +637,11 @@
 {/if}
 
 <style>
+  .more {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 0;
+  }
   .toolbar {
     display: flex;
     flex-wrap: wrap;

@@ -89,6 +89,19 @@ describe('Projekte', () => {
     expect(stale.statusCode).toBe(409);
     expect(stale.json().code).toBe('plan_conflict');
 
+    // Abruf nach dem Speichern liefert den neuen Stand (Zwischenspeicher des Plans)
+    const loaded = (await a.member.get(`/api/projects/${p.id}`)).json();
+    expect(loaded.revision).toBe(1);
+    expect(loaded.plan).toEqual(planSchema.parse(plan));
+    // Umbenennen ändert updatedAt: der Plan bleibt, die Angaben sind aktuell
+    await a.member.patch(`/api/projects/${p.id}`, { name: 'Neu' });
+    const renamed = await a.member.get(`/api/projects/${p.id}`);
+    expect(renamed.headers['content-type']).toContain('application/json');
+    expect(renamed.json()).toMatchObject({ name: 'Neu', revision: 1 });
+    expect(renamed.json().plan).toEqual(loaded.plan);
+    // fremde Nutzer: kein Zugriff, auch nicht über den Zwischenspeicher
+    expect((await solo.get(`/api/projects/${p.id}`)).statusCode).toBe(404);
+
     const list = (await a.member.get('/api/projects')).json();
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ addressCount: 18 });

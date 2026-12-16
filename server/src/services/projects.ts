@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, isNull, ne, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import {
   generatePlan,
@@ -21,6 +21,9 @@ type Row = {
   guidelineName: string | null;
 };
 
+/** Alle Spalten außer dem Plan (bei großen Projekten mehrere MB JSON) */
+const { plan: _plan, ...projectMetaColumns } = getTableColumns(projects);
+
 function baseQuery(db: Db) {
   return db
     .select({
@@ -38,7 +41,10 @@ function baseQuery(db: Db) {
  * Zugriff auf ein Projekt: Eigentümer immer; Mitglieder derselben Firma wie der Eigentümer
  * nur bei Freigabe. Alle anderen (auch Server-Admins) erhalten keinen Zugriff.
  */
-export function accessFor(user: SessionUser, row: Row): ProjectAccess | null {
+/** Projektzeile ohne Plan */
+type MetaRow = Omit<Row, 'project'> & { project: Omit<Project, 'plan'> };
+
+export function accessFor(user: SessionUser, row: MetaRow): ProjectAccess | null {
   if (row.project.ownerUserId === user.id) return 'owner';
   if (!user.companyId || row.ownerCompanyId !== user.companyId) return null;
   if (row.project.sharing === 'company_write') return 'write';
@@ -46,7 +52,7 @@ export function accessFor(user: SessionUser, row: Row): ProjectAccess | null {
   return null;
 }
 
-function toSummary(user: SessionUser, row: Row, access: ProjectAccess): ProjectSummary {
+function toSummary(user: SessionUser, row: MetaRow, access: ProjectAccess): ProjectSummary {
   const p = row.project;
   return {
     id: p.id,
@@ -65,11 +71,33 @@ function toSummary(user: SessionUser, row: Row, access: ProjectAccess): ProjectS
   };
 }
 
+/**
+ * Geprüfte Pläne der zuletzt geöffneten Projekte. Die Schema-Prüfung (mit Defaults für
+ * ältere Stände) dauert bei 20.000 Adressen spürbar; jede Änderung am Plan setzt
+ * updatedAt neu, Speichern zusätzlich die Revision.
+ */
+const PLAN_CACHE_SIZE = 2;
+const planCache = new Map<string, Plan>();
+function parsedPlan(p: Row['project']): Plan {
+  const key = `${p.id}:${p.revision}:${p.updatedAt}`;
+  const hit = planCache.get(key);
+  if (hit) {
+    planCache.delete(key);
+    planCache.set(key, hit);
+    return hit;
+  }
+  const plan = planSchema.parse(p.plan);
+  for (const k of planCache.keys()) if (k.startsWith(`${p.id}:`)) planCache.delete(k);
+  planCache.set(key, plan);
+  while (planCache.size > PLAN_CACHE_SIZE) planCache.delete(planCache.keys().next().value!);
+  return plan;
+}
+
 export function toDetail(user: SessionUser, row: Row, access: ProjectAccess): ProjectDetail {
   return {
     ...toSummary(user, row, access),
     notes: row.project.notes,
-    plan: planSchema.parse(row.project.plan),
+    plan: parsedPlan(row.project),
     revision: row.project.revision,
     canShare: access === 'owner' && Boolean(user.companyId),
   };
@@ -93,6 +121,79 @@ export function listProjects(db: Db, user: SessionUser, archived: boolean): Proj
 }
 
 /** Lädt ein Projekt mit Zugriffsprüfung – ohne Zugriff 404 (keine Auskunft über fremde Projekte). */
+export type ProjectMeta = Omit<Project, 'plan'>;
+
+/**
+ * Wie loadProject, aber ohne den Plan zu lesen: für Rechteprüfungen und Angaben wie die
+ * Richtlinie (Presence-Ping alle 20 s, Funktionsliste, Versionen, Kunden-Links).
+ */
+export function loadProjectMeta(
+  db: Db,
+  user: SessionUser,
+  id: string,
+  need: 'read' | 'write' | 'owner' = 'read',
+): { project: ProjectMeta; row: MetaRow; access: ProjectAccess } {
+  const row = db
+    .select({
+      project: projectMetaColumns,
+      ownerName: users.name,
+      ownerCompanyId: users.companyId,
+      guidelineName: guidelines.name,
+    })
+    .from(projects)
+    .innerJoin(users, eq(users.id, projects.ownerUserId))
+    .leftJoin(guidelines, eq(guidelines.id, projects.guidelineId))
+    .where(eq(projects.id, id))
+    .get();
+  const access = row ? accessFor(user, row) : null;
+  if (!row || !access) throw notFound();
+  if (need === 'write' && access === 'read') throw forbidden('project_read_only');
+  if (need === 'owner' && access !== 'owner') throw forbidden('project_owner_only');
+  return { project: row.project, row, access };
+}
+
+/**
+ * Fertiges JSON der geprüften Pläne zuletzt geöffneter Projekte. Ein erneutes Öffnen
+ * liest dann nur die Projektdaten ohne Plan; bei 20.000 Adressen (~4 MB) spart das
+ * Lesen, Prüfen und Serialisieren.
+ */
+const PLAN_JSON_CACHE_SIZE = 8;
+const planJsonCache = new Map<string, string>();
+
+function rememberPlanJson(id: string, key: string, planJson: string): void {
+  for (const k of planJsonCache.keys()) if (k.startsWith(`${id}:`)) planJsonCache.delete(k);
+  planJsonCache.set(key, planJson);
+  while (planJsonCache.size > PLAN_JSON_CACHE_SIZE)
+    planJsonCache.delete(planJsonCache.keys().next().value!);
+}
+
+/** Nach dem Speichern: der geprüfte Plan ist bekannt, das nächste Öffnen braucht ihn */
+export function cachePlanJson(id: string, revision: number, updatedAt: number, plan: Plan): void {
+  rememberPlanJson(id, `${id}:${revision}:${updatedAt}`, JSON.stringify(plan));
+}
+
+/** Projekt mit Plan als JSON-Text (für GET /api/projects/:id) */
+export function projectDetailJson(db: Db, user: SessionUser, id: string): string {
+  const { row, access } = loadProjectMeta(db, user, id);
+  const p = row.project;
+  const key = `${p.id}:${p.revision}:${p.updatedAt}`;
+  let planJson = planJsonCache.get(key);
+  if (!planJson) {
+    const raw = db.select({ plan: projects.plan }).from(projects).where(eq(projects.id, id)).get();
+    if (!raw) throw notFound();
+    planJson = JSON.stringify(planSchema.parse(raw.plan));
+  }
+  rememberPlanJson(p.id, key, planJson);
+  const rest: Omit<ProjectDetail, 'plan'> = {
+    ...toSummary(user, row, access),
+    notes: p.notes,
+    revision: p.revision,
+    canShare: access === 'owner' && Boolean(user.companyId),
+  };
+  const head = JSON.stringify(rest);
+  return `${head.slice(0, -1)},"plan":${planJson}}`;
+}
+
 export function loadProject(
   db: Db,
   user: SessionUser,

@@ -100,10 +100,13 @@
     return m;
   });
 
+  /** Eigene Adressen je Raum: bei großen Importen nur die ersten zeigen */
+  const FREE_PAGE = 20;
+  let freeLimit = $state<Record<string, number>>({});
   const freeByRoom = $derived.by(() => {
     const m = new Map<string, PlannedAddress[]>();
     // Raum je eigener Adresse einmal nachschlagen (bei großen Importen tausende Adressen)
-    const roomOf = new Map(plan.freeAddresses.map((x) => [`free:${x.id}`, x.roomId]));
+    const roomOf = new Map(editor.readPlan.freeAddresses.map((x) => [`free:${x.id}`, x.roomId]));
     for (const a of editor.result.addresses) {
       if (a.kind !== 'free') continue;
       const k = roomOf.get(a.key) ?? CENTRAL;
@@ -539,7 +542,8 @@
 
 {#snippet roomCard(key: string, title: string, sub: string)}
   {@const list = byRoom.get(key) ?? []}
-  {@const free = freeByRoom.get(key) ?? []}
+  {@const freeAll = freeByRoom.get(key) ?? []}
+  {@const free = freeAll.slice(0, freeLimit[key] ?? FREE_PAGE)}
   <section class="room" class:central={key === CENTRAL}>
     <header class="rhead">
       <div class="rtitle">
@@ -647,7 +651,7 @@
       {/if}
     {/if}
 
-    {#if list.length || free.length}
+    {#if list.length || freeAll.length}
       <ul class="fnlist">
         {#each list as p, i (p.id)}{@render positionRow(p, list, i)}{/each}
         {#each free as a (a.key)}
@@ -664,6 +668,16 @@
             </button>
           </li>
         {/each}
+        {#if freeAll.length > free.length}
+          <li class="fn more">
+            <button
+              class="btn btn-sm btn-ghost"
+              type="button"
+              onclick={() => (freeLimit[key] = free.length + 1000)}
+              >{t('plan.showMoreCustom', { count: freeAll.length - free.length })}</button
+            >
+          </li>
+        {/if}
       </ul>
     {:else if picker !== key}
       <p class="muted small empty-room">
@@ -1026,6 +1040,9 @@
     grid-column: 1 / -1;
   }
   .room {
+    /* außerhalb des Bildschirms kein Layout/Zeichnen (große Projekte) */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
     background: var(--surface);

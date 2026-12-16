@@ -1,5 +1,5 @@
 import { deviceChannelLabel, instanceKey } from './devices.js';
-import { addressId, generatePlan, type PlanResult } from './planning.js';
+import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import type { Device, Plan } from './schemas/projects.js';
 import type { ProfileChannel, ProfileObject } from './schemas/knx-profile.js';
 
@@ -118,6 +118,19 @@ export interface LinkDevice {
   rows: LinkRow[];
 }
 
+const addressIndexCache = new WeakMap<PlanResult, Map<string, PlannedAddress>>();
+
+/** Nicht gelöschte Adressen nach Adresse ("1/2/3"), je Ergebnis nur einmal berechnet */
+function addressIndex(result: PlanResult): Map<string, PlannedAddress> {
+  let m = addressIndexCache.get(result);
+  if (!m) {
+    m = new Map();
+    for (const a of result.addresses) if (!a.deleted) m.set(addressId(a.address), a);
+    addressIndexCache.set(result, m);
+  }
+  return m;
+}
+
 /** Alle Gruppenadressen belegter Kanäle mit dem zugeordneten Kommunikationsobjekt */
 export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan)): LinkDevice[] {
   const byInstance = new Map<string, typeof result.addresses>();
@@ -137,9 +150,7 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
     const product = profile
       ? [profile.product, profile.orderNumber].filter(Boolean).join(' · ')
       : [device.manufacturer, device.article].filter(Boolean).join(' ');
-    const byAddress = new Map<string, (typeof result.addresses)[number]>();
-    if (device.links.length)
-      for (const a of result.addresses) if (!a.deleted) byAddress.set(addressId(a.address), a);
+    const byAddress = device.links.length ? addressIndex(result) : new Map();
     device.channels.forEach((ref, ci) => {
       if (!ref) return;
       const gas = byInstance.get(instanceKey(ref.positionId, ref.instance)) ?? [];
@@ -298,8 +309,7 @@ export function etsChannelLinks(
   device.profile.channels.forEach((c, i) => {
     for (const o of c.objects) if (!channelOf.has(o.number)) channelOf.set(o.number, i);
   });
-  const byAddress = new Map<string, PlanResult['addresses'][number]>();
-  for (const a of result.addresses) if (!a.deleted) byAddress.set(addressId(a.address), a);
+  const byAddress = addressIndex(result);
   for (const l of device.links) {
     const ci = channelOf.get(l.object);
     if (ci === undefined || ci >= device.channels.length) continue;

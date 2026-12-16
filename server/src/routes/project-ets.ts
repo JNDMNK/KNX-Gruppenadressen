@@ -5,7 +5,7 @@ import { badRequest } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
 import { EtsProjectError, readEtsProject } from '../services/etsproj.js';
-import { loadProject } from '../services/projects.js';
+import { loadProjectMeta } from '../services/projects.js';
 
 const idParams = z.object({ id: idSchema });
 
@@ -27,7 +27,7 @@ export default async function projectEtsRoutes(app: FastifyInstance) {
     async (req) => {
       const user = currentUser(req);
       const { id } = parse(idParams, req.params);
-      loadProject(db, user, id);
+      loadProjectMeta(db, user, id);
       const b = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       if (!b.length) throw badRequest('ets_invalid');
       try {

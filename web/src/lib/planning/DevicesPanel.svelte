@@ -48,12 +48,12 @@
 
   const ro = $derived(editor.readOnly);
   const devices = $derived(editor.plan.devices);
-  const instances = $derived(functionInstances(editor.plan));
+  const instances = $derived(functionInstances(editor.readPlan));
   const byKey = $derived(new Map(instances.map((f) => [f.key, f])));
-  const assigned = $derived(channelAssignments(editor.plan));
+  const assigned = $derived(channelAssignments(editor.readPlan));
   const unassigned = $derived(instances.filter((f) => !assigned.has(f.key)));
-  const orphans = $derived(orphanChannels(editor.plan));
-  const bom = $derived(billOfMaterials(editor.plan));
+  const orphans = $derived(orphanChannels(editor.readPlan));
+  const bom = $derived(billOfMaterials(editor.readPlan));
   const sums = $derived(bomTotals(bom));
   const hasPrices = $derived(bom.some((b) => b.priceBuy !== null || b.priceList !== null));
   const hasTe = $derived(bom.some((b) => b.te !== null));
@@ -62,11 +62,16 @@
 
   // Verknüpfungen (Gruppenadresse → Kommunikationsobjekt) je Aktor
   const links = $derived(
-    new Map(buildLinkList(editor.plan, editor.result).map((l) => [l.device.id, l.rows])),
+    new Map(buildLinkList(editor.readPlan, editor.result).map((l) => [l.device.id, l.rows])),
   );
   /** ETS-Verknüpfungen je Gerät und Kanal (aus einem importierten ETS-Projekt) */
   const etsLinks = $derived(
-    new Map(devices.map((d) => [d.id, etsChannelLinks(editor.plan, d, editor.result)])),
+    new Map(
+      editor.readPlan.devices.map((d) => [
+        d.id,
+        etsChannelLinks(editor.readPlan, d, editor.result),
+      ]),
+    ),
   );
   /** Belegte Kanäle: Funktion zugeordnet oder per ETS-Verknüpfung belegt */
   const usage = (d: Device) => {
@@ -1097,6 +1102,9 @@
     font-size: 1rem;
   }
   .dev {
+    /* außerhalb des Bildschirms kein Layout/Zeichnen (große Projekte) */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 260px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 0.6rem 0.75rem;

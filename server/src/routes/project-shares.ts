@@ -31,7 +31,7 @@ import { randomToken } from '../lib/crypto.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
-import { loadProject } from '../services/projects.js';
+import { loadProjectMeta } from '../services/projects.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const idParams = z.object({ id: idSchema });
@@ -140,14 +140,14 @@ export default async function projectShareRoutes(app: FastifyInstance) {
 
     auth.get('/api/projects/:id/shares', async (req) => {
       const { id } = parse(idParams, req.params);
-      loadProject(db, currentUser(req), id, 'write');
+      loadProjectMeta(db, currentUser(req), id, 'write');
       return list(id);
     });
 
     auth.post('/api/projects/:id/shares', async (req, reply) => {
       const user = currentUser(req);
       const { id } = parse(idParams, req.params);
-      loadProject(db, user, id, 'write');
+      loadProjectMeta(db, user, id, 'write');
       const input = parse(createShareSchema, req.body);
       const n = db
         .select({ n: count() })
@@ -188,7 +188,7 @@ export default async function projectShareRoutes(app: FastifyInstance) {
     auth.patch('/api/projects/:id/shares/:sid', async (req) => {
       const user = currentUser(req);
       const { id, sid } = parse(shareParams, req.params);
-      loadProject(db, user, id, 'write');
+      loadProjectMeta(db, user, id, 'write');
       const input = parse(updateShareSchema, req.body);
       const s = loadShare(id, sid);
       db.update(projectShares)
@@ -204,7 +204,7 @@ export default async function projectShareRoutes(app: FastifyInstance) {
     auth.delete('/api/projects/:id/shares/:sid', async (req) => {
       const user = currentUser(req);
       const { id, sid } = parse(shareParams, req.params);
-      loadProject(db, user, id, 'write');
+      loadProjectMeta(db, user, id, 'write');
       const s = loadShare(id, sid);
       db.delete(projectShares).where(eq(projectShares.id, sid)).run();
       log(user, 'project.share_revoked', id, req.ip, { label: s.label });
@@ -213,14 +213,14 @@ export default async function projectShareRoutes(app: FastifyInstance) {
 
     auth.get('/api/projects/:id/share-comments', async (req) => {
       const { id } = parse(idParams, req.params);
-      loadProject(db, currentUser(req), id);
+      loadProjectMeta(db, currentUser(req), id);
       return comments(id);
     });
 
     auth.patch('/api/projects/:id/share-comments/:cid', async (req) => {
       const user = currentUser(req);
       const { id, cid } = parse(commentParams, req.params);
-      loadProject(db, user, id, 'write');
+      loadProjectMeta(db, user, id, 'write');
       const { resolved } = parse(resolveCommentSchema, req.body);
       const res = db
         .update(shareComments)
@@ -238,7 +238,7 @@ export default async function projectShareRoutes(app: FastifyInstance) {
     auth.delete('/api/projects/:id/share-comments/:cid', async (req) => {
       const user = currentUser(req);
       const { id, cid } = parse(commentParams, req.params);
-      loadProject(db, user, id, 'write');
+      loadProjectMeta(db, user, id, 'write');
       const res = db
         .delete(shareComments)
         .where(and(eq(shareComments.id, cid), eq(shareComments.projectId, id)))

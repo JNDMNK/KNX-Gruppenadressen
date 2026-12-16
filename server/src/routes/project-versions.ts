@@ -17,7 +17,7 @@ import { projects, projectVersions, users, type ProjectVersion } from '../db/sch
 import { AppError, badRequest, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
-import { loadProject, planStats, toDetail } from '../services/projects.js';
+import { loadProject, loadProjectMeta, planStats, toDetail } from '../services/projects.js';
 
 /** Höchstzahl gespeicherter Versionen pro Projekt */
 export const MAX_VERSIONS = 100;
@@ -112,7 +112,7 @@ export default async function projectVersionRoutes(app: FastifyInstance) {
 
   app.get('/api/projects/:id/versions', async (req) => {
     const { id } = parse(idParams, req.params);
-    loadProject(db, currentUser(req), id);
+    loadProjectMeta(db, currentUser(req), id);
     return list(id);
   });
 
@@ -132,7 +132,7 @@ export default async function projectVersionRoutes(app: FastifyInstance) {
 
   app.get('/api/projects/:id/versions/:vid', async (req): Promise<ProjectVersionDetail> => {
     const { id, vid } = parse(versionParams, req.params);
-    loadProject(db, currentUser(req), id);
+    loadProjectMeta(db, currentUser(req), id);
     const r = loadVersion(id, vid);
     return { ...toView(r), plan: planSchema.parse(r.v.plan) };
   });
@@ -140,7 +140,7 @@ export default async function projectVersionRoutes(app: FastifyInstance) {
   app.patch('/api/projects/:id/versions/:vid', async (req) => {
     const user = currentUser(req);
     const { id, vid } = parse(versionParams, req.params);
-    loadProject(db, user, id, 'write');
+    loadProjectMeta(db, user, id, 'write');
     const input = parse(updateVersionSchema, req.body);
     const r = loadVersion(id, vid);
     db.update(projectVersions)
@@ -153,7 +153,7 @@ export default async function projectVersionRoutes(app: FastifyInstance) {
   app.delete('/api/projects/:id/versions/:vid', async (req) => {
     const user = currentUser(req);
     const { id, vid } = parse(versionParams, req.params);
-    loadProject(db, user, id, 'write');
+    loadProjectMeta(db, user, id, 'write');
     const r = loadVersion(id, vid);
     db.delete(projectVersions).where(eq(projectVersions.id, vid)).run();
     log(user, 'project.version_deleted', id, req.ip, { version: r.v.name });

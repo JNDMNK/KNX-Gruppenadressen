@@ -775,7 +775,9 @@
     "tabDevices": "Geräte",
     "check_no_channel": "{count} Funktion(en) noch ohne Aktorkanal (Reiter „Geräte“).",
     "check_orphan_channel": "{count} Aktorkanal/-kanäle verweisen auf entfernte Funktionen (Reiter „Geräte“ → Bereinigen).",
-    "check_dali_line_full": "{device}, DALI-Linie {line}: {ecg} EVG – je Linie sind höchstens {max} möglich."
+    "check_dali_line_full": "{device}, DALI-Linie {line}: {ecg} EVG – je Linie sind höchstens {max} möglich.",
+    "showMore": "Weitere {count} Adressen anzeigen",
+    "showMoreCustom": "Weitere {count} eigene Adressen anzeigen"
   },
   "csv": {
     "exportShort": "Export",

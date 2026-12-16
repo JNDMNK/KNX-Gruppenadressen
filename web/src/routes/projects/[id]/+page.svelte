@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte';
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
-  import { checkPlan, type ProjectDetail, type ProjectFunctions } from '@ga-planer/shared';
+  import type { ProjectDetail, ProjectFunctions } from '@ga-planer/shared';
   import Icon from '$lib/components/Icon.svelte';
   import { apiGet, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
@@ -132,7 +132,7 @@
   // Stand des Projekts für die Statuszeile im Kopf
   const status = $derived.by(() => {
     if (!editor) return null;
-    const checks = checkPlan(editor.plan, editor.result);
+    const checks = editor.checks;
     return {
       conflicts: editor.result.conflicts.length,
       warnings: checks.filter((c) => c.level === 'warning').length,
@@ -146,8 +146,10 @@
   let tabsEl = $state<HTMLElement>();
   $effect(() => {
     void tab;
+    // nur auf schmalen Bildschirmen: erzwingt sonst bei jedem Wechsel ein Layout der ganzen Seite
+    if (!tabsEl || !matchMedia('(max-width: 900px)').matches) return;
     tabsEl
-      ?.querySelector<HTMLElement>('[aria-selected="true"]')
+      .querySelector<HTMLElement>('[aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   function showChecks() {

@@ -34,6 +34,9 @@ import {
   planStats,
   projectNames,
   toDetail,
+  loadProjectMeta,
+  projectDetailJson,
+  cachePlanJson,
 } from '../services/projects.js';
 import {
   canEdit,
@@ -111,9 +114,12 @@ export default async function projectRoutes(app: FastifyInstance) {
     return reply.code(201).send(detail(user, id));
   });
 
-  app.get('/api/projects/:id', async (req) => {
+  app.get('/api/projects/:id', async (req, reply) => {
     const { id } = parse(idParams, req.params);
-    return detail(currentUser(req), id);
+    // fertiger JSON-Text: der Plan kommt bei großen Projekten aus dem Zwischenspeicher
+    return reply
+      .type('application/json; charset=utf-8')
+      .send(projectDetailJson(db, currentUser(req), id));
   });
 
   app.patch('/api/projects/:id', async (req) => {
@@ -173,7 +179,7 @@ export default async function projectRoutes(app: FastifyInstance) {
   app.delete('/api/projects/:id', async (req, reply) => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
-    loadProject(db, user, id, 'owner');
+    loadProjectMeta(db, user, id, 'owner');
     db.delete(projects).where(eq(projects.id, id)).run();
     ctx.presence.drop(id);
     log(user, 'project.deleted', id, req.ip);
@@ -229,6 +235,7 @@ export default async function projectRoutes(app: FastifyInstance) {
         .where(eq(projects.id, id))
         .run();
       if (res.changes !== 1) throw new AppError(409, 'plan_conflict');
+      cachePlanJson(id, revision, updatedAt, input.plan);
       return { revision, ...stats, updatedAt };
     },
   );
@@ -240,7 +247,7 @@ export default async function projectRoutes(app: FastifyInstance) {
   app.post('/api/projects/:id/presence', async (req): Promise<PresenceResponse> => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
-    const { row, access } = loadProject(db, user, id);
+    const { project: p, access } = loadProjectMeta(db, user, id);
     const { tabId } = parse(presenceSchema, req.body);
     const others = ctx.presence.touch(id, {
       tabId,
@@ -248,7 +255,6 @@ export default async function projectRoutes(app: FastifyInstance) {
       name: user.name,
       editing: access !== 'read',
     });
-    const p = row.project;
     const by = p.updatedByUserId
       ? db.select({ name: users.name }).from(users).where(eq(users.id, p.updatedByUserId)).get()
       : undefined;
@@ -296,8 +302,8 @@ export default async function projectRoutes(app: FastifyInstance) {
   app.get('/api/projects/:id/functions', async (req): Promise<ProjectFunctions> => {
     const user = currentUser(req);
     const { id } = parse(idParams, req.params);
-    const { row } = loadProject(db, user, id);
-    const gid = row.project.guidelineId;
+    const { project } = loadProjectMeta(db, user, id);
+    const gid = project.guidelineId;
     const g = gid ? db.select().from(guidelines).where(eq(guidelines.id, gid)).get() : undefined;
     if (!g) return { guideline: null, functions: [], roomTemplates: [], guidelineEditable: false };
     const fns = db

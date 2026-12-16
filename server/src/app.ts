@@ -3,12 +3,14 @@ import Fastify, {
   type FastifyInstance,
   type FastifyServerOptions,
 } from 'fastify';
+import compress from '@fastify/compress';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { constants as zlibConstants } from 'node:zlib';
 import type { ApiError } from '@ga-planer/shared';
 import type { AppContext } from './context.js';
 import { AppError } from './lib/errors.js';
@@ -58,6 +60,14 @@ export async function buildApp(
     // Die CSP setzt das Frontend selbst (SvelteKit erzeugt Hashes für Inline-Skripte)
     contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
+  });
+  // Komprimierung: ein großes Projekt (20.000 Adressen) sind ~4 MB JSON, gzip/brotli ~10 %
+  await app.register(compress, {
+    threshold: 2048,
+    encodings: ['br', 'gzip'],
+    // schnelle Stufe: bei großen Antworten zählt die Zeit, nicht das letzte Prozent
+    brotliOptions: { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 4 } },
+    zlibOptions: { level: 5 },
   });
   await app.register(cookie, { secret: ctx.config.appSecret });
   await app.register(rateLimit, {

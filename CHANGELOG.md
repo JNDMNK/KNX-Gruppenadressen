@@ -2,6 +2,26 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.48] – 2026-12-16
+
+### Geändert
+
+- **Große Projekte laden viel schneller.** Gemessen mit 20.000 Adressen und 60 Aktoren, im Browser vom Klick bis zur fertigen Ansicht:
+
+  | | vorher | jetzt |
+  | --- | --- | --- |
+  | Projekt öffnen | 2,4 s | 0,15 s |
+  | Seite neu laden | 3,8 s | 0,24 s |
+  | Reiter „Adressen“ | 0,97 s | 0,05 s |
+  | Reiter „Räume“ | 1,8 s | 0,08 s |
+  | Reiter „Geräte“ | 0,6 s | 0,19 s |
+
+  - Die Adressliste zeichnet zuerst 100 Adressen und lädt beim Scrollen automatisch nach (oder über „Weitere … anzeigen“). Suche, Filter und Massenauswahl gelten weiter für alle Adressen.
+  - Eigene Adressen im Raum-Konfigurator: zuerst 20 je Raum, der Rest auf Knopfdruck.
+  - Die Adressen werden direkt nach dem Laden ohne den Umweg über die reaktiven Daten berechnet; die Plausibilitätsprüfung läuft nur noch einmal.
+  - Der Server komprimiert seine Antworten (brotli/gzip): ein Projekt mit 20.000 Adressen sind statt ~4 MB nur noch einige hundert KB.
+  - Der Server hält den geprüften Plan der zuletzt geöffneten Projekte im Speicher und liest für Rechteprüfungen (z. B. das Lebenszeichen alle 20 s) den Plan nicht mehr aus der Datenbank.
+
 ## [0.0.47] – 2026-12-16
 
 ### Behoben
