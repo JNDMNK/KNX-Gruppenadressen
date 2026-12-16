@@ -124,9 +124,14 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
   for (const a of result.addresses) {
     if (a.kind !== 'object' || a.deleted || !a.positionId) continue;
     const k = instanceKey(a.positionId, a.instance - 1);
-    byInstance.set(k, [...(byInstance.get(k) ?? []), a]);
+    const list = byInstance.get(k);
+    if (list) list.push(a);
+    else byInstance.set(k, [a]);
   }
+  const roomNames = new Map(plan.rooms.map((r) => [r.id, r.name]));
   return plan.devices.map((device) => {
+    // Sensoren haben statt eines Verteilers einen Raum
+    const place = device.cabinet || (device.roomId ? (roomNames.get(device.roomId) ?? '') : '');
     const rows: LinkRow[] = [];
     const profile = device.profile;
     const product = profile
@@ -149,7 +154,7 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
           deviceName: device.name,
           physicalAddress: device.physicalAddress,
           product,
-          cabinet: device.cabinet,
+          cabinet: place,
           channel: ci,
           channelLabel: pch?.label || deviceChannelLabel(device, ci),
           functionLabel: a.label,
@@ -186,7 +191,7 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
         deviceName: device.name,
         physicalAddress: device.physicalAddress,
         product,
-        cabinet: device.cabinet,
+        cabinet: place,
         channel: ci,
         channelLabel: ci >= 0 ? pch?.label || deviceChannelLabel(device, ci) : '–',
         functionLabel: a.label,

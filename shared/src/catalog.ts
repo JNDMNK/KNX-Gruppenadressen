@@ -27,7 +27,7 @@ export const catalogItemDataSchema = z.object({
   /** Artikelnummer des Herstellers */
   article: text(60).default(''),
   type: z.enum(DEVICE_TYPES).default('switch'),
-  channels: z.number().int().min(1).max(MAX_CHANNELS),
+  channels: z.number().int().min(0).max(MAX_CHANNELS),
   /** Breite in Teilungseinheiten */
   te: z.number().min(0).max(100).nullable().default(null),
   /** Einkaufspreis netto in Euro */
@@ -102,7 +102,7 @@ export const knxprodImportSchema = z.object({
         name: z.string().trim().min(1, { error: 'name_required' }).max(120, { error: 'too_long' }),
         article: text(60).default(''),
         type: z.enum(DEVICE_TYPES).default('switch'),
-        channels: z.number().int().min(1).max(MAX_CHANNELS),
+        channels: z.number().int().min(0).max(MAX_CHANNELS),
         te: z.number().min(0).max(100).nullable().default(null),
         profile: deviceProfileSchema,
       }),
@@ -165,6 +165,8 @@ export const CATALOG_TYPE_NAMES: Record<DeviceType, string> = {
   blind: 'Jalousieaktor',
   heating: 'Heizungsaktor',
   input: 'Binäreingang',
+  sensor: 'Sensor',
+  system: 'Systemgerät',
   other: 'Sonstiges',
 };
 
@@ -175,6 +177,8 @@ const TYPE_ALIASES: [RegExp, DeviceType][] = [
   [/^(blind|jalousie|rollladen|rolladen|shutter)/i, 'blind'],
   [/^(heating|heiz)/i, 'heating'],
   [/^(input|bin(ä|ae)r|tasterschnitt)/i, 'input'],
+  [/^(sensor|taster|tastsensor|pr(ä|ae)senz|bewegung|wetter|raumtemperatur)/i, 'sensor'],
+  [/^(system|server|x1|s1|ip|router|spannungsversorgung|koppler|linienkoppler)/i, 'system'],
   [/^(other|sonst)/i, 'other'],
 ];
 

@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.46] – 2026-12-16
+
+### Neu
+
+- **Sensoren und Taster:** neuer Gerätetyp „Sensor / Taster“ für Tastsensoren, Präsenzmelder, Wetterstationen und Raumtemperaturregler.
+  - Ein Sensor gehört zu einem Raum statt zu einem Verteiler und wird nach Raum gruppiert.
+  - Seine Kanäle dürfen Funktionen belegen, die schon ein Aktor schaltet. Die Verknüpfungen erscheinen in der Verknüpfungsliste und im ETS-App-Export.
+  - „Automatisch belegen“ ordnet die Funktionen des eigenen Raums zu.
+- **Systemgeräte:** neuer Gerätetyp für Gira X1, Gira S1, IP-Router, Spannungsversorgung und Koppler. Ohne Kanäle, aber mit TE, Preisen und Stückliste.
+- Typerkennung beim Import aus KNX-Produktdateien und ETS-Projekten sowie im Katalog-CSV (`Sensor`, `Systemgerät`).
+- ETS-App-Export: je Gerät zusätzlich `type` und `room`.
+
+### Geändert
+
+- Der Reiter „Aktoren“ heißt jetzt „Geräte“, der Katalog „Geräte-Katalog“.
+
 ## [0.0.45] – 2026-12-14
 
 ### Geändert

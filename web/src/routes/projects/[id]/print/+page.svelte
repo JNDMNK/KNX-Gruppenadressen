@@ -12,6 +12,7 @@
     generatePlan,
     groupByRoom,
     instanceKey,
+    isSensor,
     type Device,
     type PlannedAddress,
     type PlanResult,
@@ -130,14 +131,26 @@
     }
     return m;
   });
+  /** Verteiler, danach Sensoren / Taster je Raum */
   const cabinets = $derived.by(() => {
     const groups = new Map<string, Device[]>();
+    const rooms = new Map((project?.plan.rooms ?? []).map((r) => [r.id, r.name]));
+    const sensors = new Map<string, Device[]>();
     for (const d of project?.plan.devices ?? []) {
-      const k = d.cabinet.trim();
-      groups.set(k, [...(groups.get(k) ?? []), d]);
+      const target = isSensor(d.type) ? sensors : groups;
+      const k = isSensor(d.type)
+        ? `${t('devices.sensorsInRoom')} · ${(d.roomId && rooms.get(d.roomId)) || t('devices.noRoom')}`
+        : d.cabinet.trim();
+      const list = target.get(k);
+      if (list) list.push(d);
+      else target.set(k, [d]);
     }
-    return [...groups.entries()];
+    return [...groups.entries(), ...sensors.entries()];
   });
+  /** Beschriftungsstreifen nur für Geräte mit Kanälen im Verteiler */
+  const labelDevices = $derived(
+    (project?.plan.devices ?? []).filter((d) => !isSensor(d.type) && d.channels.length),
+  );
   const bom = $derived(project ? billOfMaterials(project.plan) : []);
   function channelRows(d: Device) {
     return d.channels.map((c, i) => {
@@ -342,29 +355,29 @@
                     : ''}</small
                 >
               </h3>
-              <table class="ptable">
-                <thead>
-                  <tr>
-                    <th class="c-ch">{t('print.colChannel')}</th>
-                    <th>{t('print.colFunction')}</th>
-                    <th>{t('print.colRoom')}</th>
-                    <th class="c-ga">{t('print.colAddress')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {#each channelRows(d) as r (r.label)}
-                    <tr class:reserve={r.free}>
-                      <td class="c-ch mono">{r.label}</td>
-                      <td
-                        >{r.free ? t('print.channelFree') : r.text}{#if r.ecg !== null}
-                          <span class="muted">· {r.ecg} {t('devices.ecg')}</span>{/if}</td
-                      >
-                      <td>{r.room}</td>
-                      <td class="c-ga mono">{r.ga}</td>
+              {#if d.channels.length}<table class="ptable">
+                  <thead>
+                    <tr>
+                      <th class="c-ch">{t('print.colChannel')}</th>
+                      <th>{t('print.colFunction')}</th>
+                      <th>{t('print.colRoom')}</th>
+                      <th class="c-ga">{t('print.colAddress')}</th>
                     </tr>
-                  {/each}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {#each channelRows(d) as r (r.label)}
+                      <tr class:reserve={r.free}>
+                        <td class="c-ch mono">{r.label}</td>
+                        <td
+                          >{r.free ? t('print.channelFree') : r.text}{#if r.ecg !== null}
+                            <span class="muted">· {r.ecg} {t('devices.ecg')}</span>{/if}</td
+                        >
+                        <td>{r.room}</td>
+                        <td class="c-ga mono">{r.ga}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>{/if}
             </section>
           {/each}
         </section>
@@ -388,7 +401,7 @@
                   <td>{b.count}×</td>
                   <td>{t(`devices.type_${b.type}`)}</td>
                   <td>{[b.manufacturer, b.article].filter(Boolean).join(' ') || '–'}</td>
-                  <td>{b.channels}</td>
+                  <td>{b.channels || '–'}</td>
                   <td>{b.names.join(', ')}</td>
                 </tr>
               {/each}
@@ -448,7 +461,7 @@
       {/each}
     {:else if layout === 'labels'}
       <p class="muted small no-print">{t('print.labelScreenHint')}</p>
-      {#each project.plan.devices as d (d.id)}
+      {#each labelDevices as d (d.id)}
         <div class="strip-wrap">
           <div class="strip-title">
             <strong>{d.name}</strong>

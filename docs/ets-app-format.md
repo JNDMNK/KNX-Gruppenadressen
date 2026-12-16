@@ -40,7 +40,9 @@ Erzeugt wird die Datei von `buildEtsAppExport()` in [`shared/src/ets-app-export.
       "orderNumber": "5005 00",
       "product": "Schaltaktor 2fach 16 A",
       "application": "Switching v2.1",
+      "type": "switch",
       "cabinet": "UV EG",
+      "room": "",
       "links": [
         {
           "groupAddress": "1/1/3",
@@ -69,6 +71,8 @@ Erzeugt wird die Datei von `buildEtsAppExport()` in [`shared/src/ets-app-export.
 | `groupAddresses[].dpt`      | Datenpunkttyp in der Schreibweise der ETS: `DPST-<Haupt>-<Unter>` oder `DPT-<Haupt>`. Leer = kein DPT.                                                                                                       |
 | `groupAddresses[].reserve`  | Reserveadresse. Nur enthalten, wenn beim Export „Reserven“ gewählt war.                                                                                                                                      |
 | `devices[].physicalAddress` | Physikalische Adresse `Bereich.Linie.Gerät`. Darüber ordnet die App das Gerät im ETS-Projekt zu. Leer = nicht zuzuordnen.                                                                                    |
+| `devices[].type`            | Gerätetyp im GA-Planer: `switch`, `dimmer`, `dali`, `blind`, `heating`, `input`, `sensor` (Tastsensor, Präsenzmelder …), `system` (X1, S1, IP-Router …) oder `other`. Nur zur Information (seit 0.0.46).     |
+| `devices[].cabinet`, `room` | Verteiler bzw. Raum (Sensoren) des Geräts. Nur zur Information; `room` seit 0.0.46.                                                                                                                          |
 | `devices[].links`           | Verknüpfungen Objekt → Gruppenadresse. `object` ist die Objektnummer, wie die ETS sie anzeigt (bei Modulen bereits mit Basisnummer, z. B. Gira 598). `groupAddress` verweist auf `groupAddresses[].address`. |
 | `links[].source`            | `channel`: aus der Kanalbelegung im GA-Planer (Zuordnung als Vorschlag); `ets`: aus einem importierten ETS-Projekt übernommen.                                                                               |
 | `devices[].unlinked`        | Gruppenadressen, die einem Kanal zugeordnet sind, für die es aber kein passendes Objekt gibt (`no_profile`: keine Objektdaten, `no_object`: kein Objekt gefunden). Die App zeigt sie nur im Bericht.         |

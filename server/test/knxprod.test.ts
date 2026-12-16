@@ -1,6 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { parseKnxprod } from '../src/services/knxprod.js';
+import { guessType, parseKnxprod } from '../src/services/knxprod.js';
 import {
   createCompanyFixture,
   createTestApp,
@@ -305,5 +305,20 @@ describe('parseKnxprod: Aufbau anderer Hersteller', () => {
       [13, 'Channel A', 'Status current position', false],
     ]);
     expect(p.profile.channels[1]!.objects.map((o) => o.number)).toEqual([20, 21, 22, 23]);
+  });
+});
+
+describe('guessType: Sensoren und Systemgeräte', () => {
+  it('erkennt Taster, Präsenzmelder und Systemgeräte vor den Aktortypen', () => {
+    expect(guessType('Tastsensor 4 Komfort 1fach Dimmen Jalousie')).toBe('sensor');
+    expect(guessType('Präsenzmelder Mini Komfort')).toBe('sensor');
+    expect(guessType('Wetterstation')).toBe('sensor');
+    expect(guessType('Gira X1')).toBe('system');
+    expect(guessType('Gira S1 Fernzugriff')).toBe('system');
+    expect(guessType('KNX IP-Router')).toBe('system');
+    expect(guessType('Spannungsversorgung 640 mA')).toBe('system');
+    expect(guessType('Tasterschnittstelle 4fach')).toBe('input');
+    expect(guessType('Schaltaktor 8fach mit Stromerkennung')).toBe('switch');
+    expect(guessType('Heizungsaktor 6fach')).toBe('heating');
   });
 });

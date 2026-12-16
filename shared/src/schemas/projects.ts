@@ -94,6 +94,8 @@ export const DEVICE_TYPES = [
   'blind',
   'heating',
   'input',
+  'sensor',
+  'system',
   'other',
 ] as const;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
@@ -134,7 +136,10 @@ export const deviceSchema = z.object({
   article: text(120).default(''),
   /** Physikalische Adresse, z. B. "1.1.5" */
   physicalAddress: text(20).default(''),
-  channels: z.array(channelRefSchema).min(1).max(MAX_CHANNELS),
+  /** Raum (nur Sensoren / Taster), sonst null */
+  roomId: shortId.nullable().default(null),
+  /** Kanäle; Systemgeräte (X1, S1, Router …) haben keine */
+  channels: z.array(channelRefSchema).max(MAX_CHANNELS),
   /** Hersteller (bei Übernahme aus dem Katalog), z. B. "MDT" */
   manufacturer: text(60).default(''),
   /** Herkunft im Aktoren-Katalog (nur zur Information) */

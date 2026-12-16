@@ -128,7 +128,7 @@
       for (const d of list) {
         const c = sel[d.id] ?? 'skip';
         if (c === 'skip') continue;
-        const channels = Math.max(1, Math.min(MAX_CHANNELS, d.channels));
+        const channels = d.type === 'system' ? 0 : Math.max(1, Math.min(MAX_CHANNELS, d.channels));
         const devLinks = etsDeviceLinks(d, scheme);
         links += devLinks.length;
         if (c === 'new') {
@@ -139,6 +139,7 @@
             type: d.type,
             name,
             cabinet: '',
+            roomId: null,
             article: d.orderNumber,
             physicalAddress: d.physicalAddress,
             channels: Array.from({ length: channels }, () => null),

@@ -1,7 +1,7 @@
 import { mainGroupLabel, middleGroupLabel } from './ets-csv.js';
 import { buildLinkList } from './knx-profile.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
-import type { Plan } from './schemas/projects.js';
+import type { DeviceType, Plan } from './schemas/projects.js';
 import { ADDRESS_LIMITS, type AddressScheme } from './schemas/templates.js';
 
 /**
@@ -70,7 +70,11 @@ export interface EtsAppDevice {
   orderNumber: string;
   product: string;
   application: string;
+  /** Gerätetyp im GA-Planer (switch, dimmer, …, sensor, system, other) */
+  type: DeviceType;
   cabinet: string;
+  /** Raum (Sensoren / Taster), sonst leer */
+  room: string;
   links: EtsAppLink[];
   unlinked: EtsAppUnlinked[];
 }
@@ -183,6 +187,7 @@ export function buildEtsAppExport(
   let links = 0;
   let unlinkedCount = 0;
   const devices: EtsAppDevice[] = [];
+  const roomNames = new Map(plan.rooms.map((r) => [r.id, r.name]));
   const addressOfKey = new Map(result.addresses.map((a) => [a.key, addressId(a.address)]));
   for (const { device, rows } of buildLinkList(plan, result)) {
     const dev: EtsAppDevice = {
@@ -193,7 +198,9 @@ export function buildEtsAppExport(
       orderNumber: device.profile?.orderNumber || device.article,
       product: device.profile?.product ?? '',
       application: device.profile?.application ?? '',
+      type: device.type,
       cabinet: device.cabinet,
+      room: device.roomId ? (roomNames.get(device.roomId) ?? '') : '',
       links: [],
       unlinked: [],
     };

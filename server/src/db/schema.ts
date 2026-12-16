@@ -355,7 +355,9 @@ export const deviceCatalog = sqliteTable(
     manufacturer: text('manufacturer').notNull(),
     name: text('name').notNull(),
     article: text('article').notNull().default(''),
-    type: text('type', { enum: ['switch', 'dimmer', 'dali', 'blind', 'heating', 'input', 'other'] })
+    type: text('type', {
+      enum: ['switch', 'dimmer', 'dali', 'blind', 'heating', 'input', 'sensor', 'system', 'other'],
+    })
       .notNull()
       .default('switch'),
     channels: integer('channels').notNull(),

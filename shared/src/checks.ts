@@ -1,4 +1,12 @@
-import { channelAssignments, daliLines, functionInstances, orphanChannels } from './devices.js';
+import {
+  channelAssignments,
+  daliLines,
+  functionInstances,
+  instanceKey,
+  isActuator,
+  orphanChannels,
+  sensorAssignments,
+} from './devices.js';
 import { findDpt } from './dpt.js';
 import { generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import { DALI_ECG_PER_LINE, type Plan } from './schemas/projects.js';
@@ -131,11 +139,15 @@ export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): 
   }
 
   // Aktorkanäle (nur wenn Aktoren geplant sind)
-  if (plan.devices.length) {
+  if (plan.devices.some((d) => isActuator(d.type))) {
     const assigned = channelAssignments(plan);
-    const open = functionInstances(plan).filter((f) => !assigned.has(f.key));
+    const sensed = sensorAssignments(plan);
+    // Sensor-Funktionen (Präsenz, Wetter …) brauchen keinen Aktor, wenn ein Sensor sie liefert
+    const open = functionInstances(plan).filter(
+      (f) => !assigned.has(f.key) && !(f.icon === 'sensor' && sensed.has(f.key)),
+    );
     if (open.length) {
-      const pos = new Set(open.map((f) => f.positionId));
+      const openKeys = new Set(open.map((f) => instanceKey(f.positionId, f.instance)));
       checks.push({
         type: 'no_channel',
         level: 'info',
@@ -144,13 +156,14 @@ export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): 
           .filter(
             (a) =>
               a.positionId &&
-              pos.has(a.positionId) &&
               // Adress-Instanzen zählen ab 1, Funktionsinstanzen ab 0
-              open.some((f) => f.positionId === a.positionId && f.instance === a.instance - 1),
+              openKeys.has(instanceKey(a.positionId, a.instance - 1)),
           )
           .map((a) => a.key),
       });
     }
+  }
+  if (plan.devices.length) {
     const orphans = orphanChannels(plan);
     if (orphans.length) {
       checks.push({

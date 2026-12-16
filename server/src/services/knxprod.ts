@@ -635,6 +635,21 @@ export function brandName(name: string): string {
 
 export function guessType(text: string): DeviceType {
   const t = text.toLowerCase();
+  // Systemgeräte vor DALI/Schalten: "IP-Router", "Spannungsversorgung", "X1", "S1"
+  if (
+    /\b(x1|s1|homeserver|facilityserver)\b|ip.?router|ip.?schnittstelle|ip.?interface|usb.?schnittstelle|usb.?interface|spannungsversorgung|power supply|linienkoppler|bereichskoppler|line coupler|logikmodul|logic module|visualisierung/.test(
+      t,
+    )
+  )
+    return 'system';
+  // Sensoren vor den Aktortypen: Tastsensor-Applikationen nennen auch "Dimmen" oder "Jalousie"
+  if (
+    !/aktor|actuator|eingang|input|schnittstelle|interface|gateway/.test(t) &&
+    /tastsensor|taster|push.?button|präsenz|presence|bewegungsmelder|motion|wetterstation|weather|raumtemperaturregler|room temperature controller|thermostat|sensor/.test(
+      t,
+    )
+  )
+    return 'sensor';
   if (/\bdali\b/.test(t)) return 'dali';
   if (/dimm/.test(t)) return 'dimmer';
   if (/jalousie|rollladen|rolladen|blind|shutter|beschattung/.test(t)) return 'blind';
@@ -837,7 +852,9 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
     const name = (p.text || it.name || p.hardwareName).trim();
     const fromName = channelsFromName(p.hardwareName) ?? channelsFromName(name);
     const channels = app?.channels ?? [];
-    const count = Math.max(1, Math.min(64, fromName ?? channels.length ?? 1));
+    const type = guessType(`${it.section} ${p.hardwareName} ${name} ${app?.label ?? ''}`);
+    const count =
+      type === 'system' ? 0 : Math.max(1, Math.min(64, fromName ?? channels.length ?? 1));
     out.push({
       key: `${it.h2pId}|${it.productId}`,
       manufacturer,
@@ -846,7 +863,7 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
       widthMm: p.widthMm,
       // Breite auf ganze TE (18 mm); Hersteller geben z. B. 207 mm für 12 TE an
       te: p.widthMm ? Math.max(1, Math.round(p.widthMm / 18)) : null,
-      type: guessType(`${it.section} ${p.hardwareName} ${name} ${app?.label ?? ''}`),
+      type,
       channels: count,
       profile: {
         source: 'knxprod',

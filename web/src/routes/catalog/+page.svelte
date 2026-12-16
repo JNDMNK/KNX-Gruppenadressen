@@ -348,7 +348,7 @@
         >
         <label
           >{t('devices.channels')}
-          <input type="number" min="1" max="64" required bind:value={form.channels} /></label
+          <input type="number" min="0" max="64" required bind:value={form.channels} /></label
         >
         <label
           >{t('catalog.te')}

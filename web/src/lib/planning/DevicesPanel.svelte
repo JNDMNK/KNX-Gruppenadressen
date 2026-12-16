@@ -21,6 +21,9 @@
     deviceUsage,
     functionInstances,
     instanceKey,
+    isActuator,
+    isSensor,
+    isSystem,
     MAX_CHANNELS,
     newId,
     orphanChannels,
@@ -99,22 +102,74 @@
     for (const c of catalog) m.set(c.manufacturer, [...(m.get(c.manufacturer) ?? []), c]);
     return [...m.entries()];
   });
+  const actuatorCount = $derived(devices.filter((d) => isActuator(d.type)).length);
+  const sensorCount = $derived(devices.filter((d) => isSensor(d.type)).length);
+  const systemCount = $derived(devices.filter((d) => isSystem(d.type)).length);
   const totals = $derived(
     devices.reduce(
       (acc, d) => {
+        if (!isActuator(d.type)) return acc;
         const u = deviceUsage(d);
         return { used: acc.used + u.used, all: acc.all + d.channels.length };
       },
       { used: 0, all: 0 },
     ),
   );
+  const summaryText = $derived(
+    [
+      actuatorCount
+        ? t('devices.summary', { devices: actuatorCount, used: totals.used, all: totals.all })
+        : '',
+      sensorCount ? t('devices.summarySensors', { count: sensorCount }) : '',
+      systemCount ? t('devices.summarySystem', { count: systemCount }) : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
   const cabinets = $derived.by(() => {
     const groups = new Map<string, Device[]>();
     for (const d of devices) {
+      if (isSensor(d.type)) continue;
       const k = d.cabinet.trim();
-      groups.set(k, [...(groups.get(k) ?? []), d]);
+      const list = groups.get(k);
+      if (list) list.push(d);
+      else groups.set(k, [d]);
     }
     return [...groups.entries()];
+  });
+
+  // Räume (Gebäudereihenfolge) für Sensoren / Taster
+  const roomOptions = $derived.by(() => {
+    const floors = new Map(editor.plan.floors.map((f, i) => [f.id, { f, i }]));
+    const n = editor.plan.floors.length;
+    return editor.plan.rooms
+      .map((r, i) => {
+        const fl = r.floorId ? floors.get(r.floorId) : undefined;
+        return {
+          id: r.id,
+          label: [fl?.f.name, r.name].filter(Boolean).join(' · '),
+          room: r.name,
+          rank: (fl?.i ?? n) * 10000 + i,
+        };
+      })
+      .sort((a, b) => a.rank - b.rank);
+  });
+  const roomLabel = $derived(new Map(roomOptions.map((r) => [r.id, r.label])));
+  const roomOfPosition = $derived(new Map(editor.plan.positions.map((p) => [p.id, p.roomId])));
+  /** Sensoren nach Raum, in Gebäudereihenfolge; ohne Raum zuletzt */
+  const sensorRooms = $derived.by(() => {
+    const groups = new Map<string, Device[]>();
+    for (const d of devices) {
+      if (!isSensor(d.type)) continue;
+      const k = d.roomId && roomLabel.has(d.roomId) ? d.roomId : '';
+      const list = groups.get(k);
+      if (list) list.push(d);
+      else groups.set(k, [d]);
+    }
+    const order = new Map(roomOptions.map((r, i) => [r.id, i]));
+    return [...groups.entries()].sort(
+      (a, b) => (order.get(a[0]) ?? 1e9) - (order.get(b[0]) ?? 1e9),
+    );
   });
 
   // Neuer Aktor
@@ -123,6 +178,7 @@
   let newChannels = $state(8);
   let newName = $state('');
   let newCabinet = $state('');
+  let newRoomId = $state('');
   let newArticle = $state('');
   let newManufacturer = $state('');
   let newTe = $state('');
@@ -180,6 +236,10 @@
       newChannels = DALI_PRESET[newDaliMode];
       return;
     }
+    if (newType === 'system') {
+      newChannels = 0;
+      return;
+    }
     const presets = DEVICE_PRESETS[newType];
     if (!presets.includes(newChannels)) newChannels = presets[Math.min(1, presets.length - 1)]!;
   }
@@ -217,14 +277,18 @@
 
   function add(e: SubmitEvent) {
     e.preventDefault();
-    const count = Math.max(1, Math.min(MAX_CHANNELS, Math.round(newChannels) || 1));
+    const count = isSystem(newType)
+      ? 0
+      : Math.max(1, Math.min(MAX_CHANNELS, Math.round(newChannels) || 1));
     const name = newName.trim() || suggestName(newType);
+    const sensor = isSensor(newType);
     editor.change((d) => {
       d.devices.push({
         id: newId(),
         type: newType,
         name,
-        cabinet: newCabinet.trim(),
+        cabinet: sensor ? '' : newCabinet.trim(),
+        roomId: sensor && newRoomId ? newRoomId : null,
         article: newArticle.trim(),
         physicalAddress: '',
         channels: Array.from({ length: count }, () => null),
@@ -273,8 +337,9 @@
         : '';
   }
 
-  async function resize(d: Device, count: number) {
-    count = Math.max(1, Math.min(MAX_CHANNELS, Math.round(count) || 1));
+  async function resize(d: Device, count: number): Promise<boolean> {
+    const min = isSystem(d.type) ? 0 : 1;
+    count = Math.max(min, Math.min(MAX_CHANNELS, Math.round(count) || min));
     const lost = d.channels.slice(count).filter(Boolean).length;
     if (lost) {
       const ok = await confirmDialog({
@@ -282,7 +347,7 @@
         message: t('devices.resizeMessage', { count: lost }),
         confirmLabel: t('common.confirm'),
       });
-      if (!ok) return;
+      if (!ok) return false;
     }
     update(d.id, (x) => {
       x.channels =
@@ -290,6 +355,23 @@
           ? x.channels.slice(0, count)
           : [...x.channels, ...Array.from({ length: count - x.channels.length }, () => null)];
       x.daliEcg = x.daliEcg.slice(0, count);
+    });
+    return true;
+  }
+
+  /** Typ ändern: Systemgeräte haben keine Kanäle, Sensoren einen Raum statt Verteiler */
+  async function setType(d: Device, type: DeviceType): Promise<void> {
+    if (type === d.type) return;
+    if (isSystem(type) && d.channels.length) {
+      const ok = await resize({ ...d, type }, 0);
+      if (!ok) return;
+    } else if (isSystem(d.type) && !d.channels.length) {
+      const preset = DEVICE_PRESETS[type][0] ?? 1;
+      update(d.id, (x) => void (x.channels = Array.from({ length: preset }, () => null)));
+    }
+    update(d.id, (x) => {
+      x.type = type;
+      if (!isSensor(type)) x.roomId = null;
     });
   }
 
@@ -319,6 +401,18 @@
   function options(d: Device, index: number) {
     const cur = d.channels[index];
     const curKey = cur ? instanceKey(cur.positionId, cur.instance) : '';
+    if (isSensor(d.type)) {
+      // Sensoren bedienen Funktionen, die schon ein Aktor schaltet: alle anbieten, eigener Raum zuerst
+      const all = instances.filter((f) => f.key !== curKey);
+      const here = (f: { positionId: string }) =>
+        !!d.roomId && roomOfPosition.get(f.positionId) === d.roomId;
+      return {
+        curKey,
+        current: curKey ? byKey.get(curKey) : undefined,
+        fitting: all.filter(here),
+        others: all.filter((f) => !here(f)),
+      };
+    }
     const fitting = unassigned.filter((f) => deviceFits(d.type, f.icon));
     const others = unassigned.filter((f) => !deviceFits(d.type, f.icon));
     return { curKey, current: curKey ? byKey.get(curKey) : undefined, fitting, others };
@@ -344,14 +438,8 @@
 
   {#if devices.length}
     <div class="row summary">
-      <span
-        >{t('devices.summary', {
-          devices: devices.length,
-          used: totals.used,
-          all: totals.all,
-        })}</span
-      >
-      {#if unassigned.length}
+      <span>{summaryText}</span>
+      {#if actuatorCount && unassigned.length}
         <span class="warn">· {t('devices.unassigned', { count: unassigned.length })}</span>
       {/if}
       <span class="spacer"></span>
@@ -427,35 +515,44 @@
           </select>
         </label>
       {/if}
-      <label>
-        {t('devices.channels')}
-        <input
-          type="number"
-          min="1"
-          max={MAX_CHANNELS}
-          bind:value={newChannels}
-          list="ch-presets"
-        />
-        <datalist id="ch-presets">
-          {#each DEVICE_PRESETS[newType] as n (n)}<option value={n}></option>{/each}
-        </datalist>
-      </label>
+      {#if !isSystem(newType)}
+        <label>
+          {isSensor(newType) ? t('devices.sensorChannels') : t('devices.channels')}
+          <input
+            type="number"
+            min="1"
+            max={MAX_CHANNELS}
+            bind:value={newChannels}
+            list="ch-presets"
+          />
+          <datalist id="ch-presets">
+            {#each DEVICE_PRESETS[newType] as n (n)}<option value={n}></option>{/each}
+          </datalist>
+        </label>
+      {/if}
       <label>
         {t('devices.name')}
         <input bind:value={newName} maxlength="80" placeholder={suggestName(newType)} />
       </label>
-      <label>
-        {t('devices.cabinet')}
-        <input
-          bind:value={newCabinet}
-          maxlength="60"
-          placeholder={t('devices.cabinetPlaceholder')}
-          list="cabinets"
-        />
-        <datalist id="cabinets">
-          {#each cabinets as [c] (c)}{#if c}<option value={c}></option>{/if}{/each}
-        </datalist>
-      </label>
+      {#if isSensor(newType)}
+        <label>
+          {t('devices.room')}
+          <select bind:value={newRoomId}>
+            <option value="">{t('devices.noRoom')}</option>
+            {#each roomOptions as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+          </select>
+        </label>
+      {:else}
+        <label>
+          {t('devices.cabinet')}
+          <input
+            bind:value={newCabinet}
+            maxlength="60"
+            placeholder={t('devices.cabinetPlaceholder')}
+            list="cabinets"
+          />
+        </label>
+      {/if}
       <label>
         {t('devices.manufacturer')}
         <input bind:value={newManufacturer} maxlength="60" placeholder="z. B. MDT" />
@@ -476,6 +573,9 @@
         {t('catalog.priceList')}
         <input bind:value={newPriceList} inputmode="decimal" placeholder="0,00" />
       </label>
+      <datalist id="cabinets">
+        {#each cabinets as [c] (c)}{#if c}<option value={c}></option>{/if}{/each}
+      </datalist>
       <div class="full">
         <button class="btn btn-primary" type="submit">{t('devices.add')}</button>
       </div>
@@ -486,6 +586,333 @@
     <p class="muted">{t('devices.empty')}</p>
   {/if}
 
+  {#snippet deviceCard(d: Device)}
+    {@const u = deviceUsage(d)}
+    <article class="dev">
+      <header class="row dhead">
+        <strong>{d.name}</strong>
+        <span class="badge">{typeLabel(d.type)}</span>
+        {#if !isSystem(d.type)}<span class="muted small"
+            >{t('devices.usage', { used: u.used, all: d.channels.length })}</span
+          >{/if}
+        {#if fullArticle(d)}<span class="muted small">· {fullArticle(d)}</span>{/if}
+        {#if d.te !== null}<span class="muted small">· {show(d.te)} TE</span>{/if}
+        {#if d.priceList !== null}<span class="muted small"
+            >· {t('devices.priceList')} {formatMoney(d.priceList)}</span
+          >{/if}
+        {#if d.physicalAddress}<span class="muted small mono">· {d.physicalAddress}</span>{/if}
+        {#if d.profile}<span class="badge badge-green" title={d.profile.application}>KNX</span>{/if}
+        <span class="spacer"></span>
+        {#if !ro}
+          {#if !isSystem(d.type)}<button
+              class="btn btn-sm btn-ghost"
+              type="button"
+              onclick={() => auto(d.id)}>{t('devices.auto')}</button
+            >{/if}
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            aria-expanded={editing === d.id}
+            onclick={() => (editing = editing === d.id ? null : d.id)}>{t('common.edit')}</button
+          >
+        {/if}
+      </header>
+
+      {#if editing === d.id && !ro}
+        <div class="editform">
+          <label>
+            {t('devices.name')}
+            <input
+              value={d.name}
+              maxlength="80"
+              required
+              oninput={(e) => {
+                const v = e.currentTarget.value.trim();
+                if (v) update(d.id, (x) => (x.name = v), `dn-${d.id}`);
+              }}
+            />
+          </label>
+          <label>
+            {t('devices.type')}
+            <select
+              value={d.type}
+              onchange={(e) => {
+                const sel = e.currentTarget;
+                void setType(d, sel.value as DeviceType).then(() => {
+                  sel.value = d.type;
+                });
+              }}
+            >
+              {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{typeLabel(ty)}</option>{/each}
+            </select>
+          </label>
+          {#if d.type === 'dali'}
+            <label>
+              {t('devices.daliMode')}
+              <select
+                value={d.daliMode}
+                onchange={(e) => {
+                  const sel = e.currentTarget;
+                  void setDaliMode(d, sel.value as DaliMode).then(() => {
+                    sel.value = d.daliMode;
+                  });
+                }}
+              >
+                {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
+                  >{/each}
+              </select>
+            </label>
+          {/if}
+          {#if !isSystem(d.type)}
+            <label>
+              {isSensor(d.type) ? t('devices.sensorChannels') : t('devices.channels')}
+              <input
+                type="number"
+                min="1"
+                max={MAX_CHANNELS}
+                value={d.channels.length}
+                onchange={(e) => resize(d, Number(e.currentTarget.value))}
+              />
+            </label>
+          {/if}
+          {#if isSensor(d.type)}
+            <label>
+              {t('devices.room')}
+              <select
+                value={d.roomId ?? ''}
+                onchange={(e) => update(d.id, (x) => (x.roomId = e.currentTarget.value || null))}
+              >
+                <option value="">{t('devices.noRoom')}</option>
+                {#each roomOptions as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+              </select>
+            </label>
+          {:else}
+            <label>
+              {t('devices.cabinet')}
+              <input
+                value={d.cabinet}
+                maxlength="60"
+                list="cabinets"
+                oninput={(e) =>
+                  update(d.id, (x) => (x.cabinet = e.currentTarget.value), `dc-${d.id}`)}
+              />
+            </label>
+          {/if}
+          <label>
+            {t('devices.manufacturer')}
+            <input
+              value={d.manufacturer}
+              maxlength="60"
+              oninput={(e) =>
+                update(d.id, (x) => (x.manufacturer = e.currentTarget.value), `dm-${d.id}`)}
+            />
+          </label>
+          <label>
+            {t('catalog.article')}
+            <input
+              value={d.article}
+              maxlength="120"
+              oninput={(e) =>
+                update(d.id, (x) => (x.article = e.currentTarget.value), `da-${d.id}`)}
+            />
+          </label>
+          <label>
+            {t('catalog.te')}
+            <input
+              value={show(d.te)}
+              inputmode="decimal"
+              onchange={(e) => update(d.id, (x) => (x.te = num(e.currentTarget.value)))}
+            />
+          </label>
+          <label>
+            {t('catalog.priceBuy')}
+            <input
+              value={showPrice(d.priceBuy)}
+              inputmode="decimal"
+              onchange={(e) => update(d.id, (x) => (x.priceBuy = num(e.currentTarget.value)))}
+            />
+          </label>
+          <label>
+            {t('catalog.priceList')}
+            <input
+              value={showPrice(d.priceList)}
+              inputmode="decimal"
+              onchange={(e) => update(d.id, (x) => (x.priceList = num(e.currentTarget.value)))}
+            />
+          </label>
+          <label>
+            {t('devices.physicalAddress')}
+            <input
+              class="mono"
+              value={d.physicalAddress}
+              maxlength="20"
+              placeholder="1.1.10"
+              oninput={(e) =>
+                update(d.id, (x) => (x.physicalAddress = e.currentTarget.value), `dp-${d.id}`)}
+            />
+          </label>
+          <div class="row wrap">
+            {#if d.catalogId && catalog.find((c) => c.id === d.catalogId)?.profileInfo}
+              <button
+                class="btn btn-sm"
+                type="button"
+                onclick={async () => {
+                  const p = await catalogProfile(d.catalogId!);
+                  if (p) update(d.id, (x) => (x.profile = p));
+                }}>{d.profile ? t('links.refreshProfile') : t('links.addProfile')}</button
+              >
+            {/if}
+            {#if d.profile}
+              <button
+                class="btn btn-sm btn-ghost"
+                type="button"
+                onclick={() => update(d.id, (x) => (x.profile = null))}
+                >{t('links.removeProfile')}</button
+              >
+            {/if}
+            <span class="spacer"></span>
+            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(d)}
+              >{t('devices.delete')}</button
+            >
+          </div>
+        </div>
+      {/if}
+
+      {#if d.type === 'dali'}
+        <p class="muted small dali">
+          {d.daliMode === 'group' ? t('devices.daliHint') : t('devices.daliHintEcg')}
+          {#each daliLines(d) as l (l.line)}
+            <span class:warn={l.ecg > DALI_ECG_PER_LINE}
+              >· {t('devices.daliLine', {
+                line: l.line,
+                ecg: l.ecg,
+                max: DALI_ECG_PER_LINE,
+              })}{#if l.unknown}
+                ({t('devices.daliLineUnknown', { count: l.unknown })}){/if}</span
+            >
+          {/each}
+        </p>
+      {/if}
+      <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
+        {#each d.channels as c, i (i)}
+          {@const o = options(d, i)}
+          <li class:used={!!c} class:orphan={!!c && !o.current}>
+            <span class="ch mono">{chLabel(d, i)}</span>
+            {#if ro}
+              <span
+                >{o.current
+                  ? `${o.current.label} (${where(o.current)})`
+                  : c
+                    ? t('devices.orphan')
+                    : t('devices.free')}</span
+              >
+            {:else}
+              <select
+                value={o.curKey}
+                aria-label={t('devices.channelLabel', {
+                  device: d.name,
+                  channel: chLabel(d, i),
+                })}
+                onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
+              >
+                <option value="">{t('devices.free')}</option>
+                {#if o.curKey}
+                  <option value={o.curKey}
+                    >{o.current
+                      ? `${o.current.label} (${where(o.current)})`
+                      : t('devices.orphan')}</option
+                  >
+                {/if}
+                {#if o.fitting.length}
+                  <optgroup label={isSensor(d.type) ? t('devices.inRoom') : t('devices.fitting')}>
+                    {#each o.fitting as f (f.key)}<option value={f.key}
+                        >{f.label} ({where(f)})</option
+                      >{/each}
+                  </optgroup>
+                {/if}
+                {#if o.others.length}
+                  <optgroup label={t('devices.others')}>
+                    {#each o.others as f (f.key)}<option value={f.key}
+                        >{f.label} ({where(f)})</option
+                      >{/each}
+                  </optgroup>
+                {/if}
+              </select>
+            {/if}
+            {#if d.type === 'dali' && d.daliMode === 'group'}
+              {#if ro}
+                <span class="muted small ecgval">{d.daliEcg[i] ?? '–'} {t('devices.ecg')}</span>
+              {:else}
+                <input
+                  class="ecgval"
+                  type="number"
+                  min="0"
+                  max={DALI_ECG_PER_LINE}
+                  inputmode="numeric"
+                  placeholder={t('devices.ecg')}
+                  title={t('devices.ecgLabel', { channel: chLabel(d, i) })}
+                  aria-label={t('devices.ecgLabel', { channel: chLabel(d, i) })}
+                  value={d.daliEcg[i] ?? ''}
+                  oninput={(e) => setEcg(d, i, e.currentTarget.value)}
+                />
+              {/if}
+            {/if}
+          </li>
+        {/each}
+      </ol>
+      {#if links.get(d.id)?.length}
+        {@const rows = links.get(d.id) ?? []}
+        <div class="links">
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            aria-expanded={openLinks === d.id}
+            onclick={() => (openLinks = openLinks === d.id ? null : d.id)}
+            >{openLinks === d.id ? '▾' : '▸'}
+            {t('links.title', { count: rows.length })}{#if d.profile}
+              &nbsp;· {t('links.matched', {
+                count: rows.filter((r) => r.object).length,
+              })}{/if}</button
+          >
+          {#if openLinks === d.id}
+            <div class="tablewrap">
+              <table class="data links-table">
+                <thead>
+                  <tr>
+                    <th>{t('links.channel')}</th>
+                    <th>{t('links.ga')}</th>
+                    <th>{t('links.object')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {#each rows as r (`${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`)}
+                    <tr>
+                      <td class="mono">{r.channelLabel}</td>
+                      <td>
+                        <span class="mono">{r.ga}</span>
+                        {r.gaName}
+                        <span class="muted small">{formatDpt(r.dpt)}</span>
+                      </td>
+                      <td>
+                        {#if r.object}
+                          <strong class="mono">{r.object.number}</strong>
+                          {r.object.func}
+                        {/if}
+                        {#if linkHint(r)}<span class="muted small hint" class:warn={!r.noProfile}
+                            >{linkHint(r)}</span
+                          >{/if}
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </article>
+  {/snippet}
+
   {#each cabinets as [cabinet, list] (cabinet)}
     <section class="cab">
       <h3>
@@ -495,313 +922,19 @@
           >{/if}
       </h3>
       {#each list as d (d.id)}
-        {@const u = deviceUsage(d)}
-        <article class="dev">
-          <header class="row dhead">
-            <strong>{d.name}</strong>
-            <span class="badge">{typeLabel(d.type)}</span>
-            <span class="muted small"
-              >{t('devices.usage', { used: u.used, all: d.channels.length })}</span
-            >
-            {#if fullArticle(d)}<span class="muted small">· {fullArticle(d)}</span>{/if}
-            {#if d.te !== null}<span class="muted small">· {show(d.te)} TE</span>{/if}
-            {#if d.priceList !== null}<span class="muted small"
-                >· {t('devices.priceList')} {formatMoney(d.priceList)}</span
-              >{/if}
-            {#if d.physicalAddress}<span class="muted small mono">· {d.physicalAddress}</span>{/if}
-            {#if d.profile}<span class="badge badge-green" title={d.profile.application}>KNX</span
-              >{/if}
-            <span class="spacer"></span>
-            {#if !ro}
-              <button class="btn btn-sm btn-ghost" type="button" onclick={() => auto(d.id)}
-                >{t('devices.auto')}</button
-              >
-              <button
-                class="btn btn-sm btn-ghost"
-                type="button"
-                aria-expanded={editing === d.id}
-                onclick={() => (editing = editing === d.id ? null : d.id)}
-                >{t('common.edit')}</button
-              >
-            {/if}
-          </header>
+        {@render deviceCard(d)}
+      {/each}
+    </section>
+  {/each}
 
-          {#if editing === d.id && !ro}
-            <div class="editform">
-              <label>
-                {t('devices.name')}
-                <input
-                  value={d.name}
-                  maxlength="80"
-                  required
-                  oninput={(e) => {
-                    const v = e.currentTarget.value.trim();
-                    if (v) update(d.id, (x) => (x.name = v), `dn-${d.id}`);
-                  }}
-                />
-              </label>
-              <label>
-                {t('devices.type')}
-                <select
-                  value={d.type}
-                  onchange={(e) =>
-                    update(d.id, (x) => (x.type = e.currentTarget.value as DeviceType))}
-                >
-                  {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{typeLabel(ty)}</option>{/each}
-                </select>
-              </label>
-              {#if d.type === 'dali'}
-                <label>
-                  {t('devices.daliMode')}
-                  <select
-                    value={d.daliMode}
-                    onchange={(e) => {
-                      const sel = e.currentTarget;
-                      void setDaliMode(d, sel.value as DaliMode).then(() => {
-                        sel.value = d.daliMode;
-                      });
-                    }}
-                  >
-                    {#each DALI_MODES as m (m)}<option value={m}
-                        >{t(`devices.daliMode_${m}`)}</option
-                      >{/each}
-                  </select>
-                </label>
-              {/if}
-              <label>
-                {t('devices.channels')}
-                <input
-                  type="number"
-                  min="1"
-                  max={MAX_CHANNELS}
-                  value={d.channels.length}
-                  onchange={(e) => resize(d, Number(e.currentTarget.value))}
-                />
-              </label>
-              <label>
-                {t('devices.cabinet')}
-                <input
-                  value={d.cabinet}
-                  maxlength="60"
-                  list="cabinets"
-                  oninput={(e) =>
-                    update(d.id, (x) => (x.cabinet = e.currentTarget.value), `dc-${d.id}`)}
-                />
-              </label>
-              <label>
-                {t('devices.manufacturer')}
-                <input
-                  value={d.manufacturer}
-                  maxlength="60"
-                  oninput={(e) =>
-                    update(d.id, (x) => (x.manufacturer = e.currentTarget.value), `dm-${d.id}`)}
-                />
-              </label>
-              <label>
-                {t('catalog.article')}
-                <input
-                  value={d.article}
-                  maxlength="120"
-                  oninput={(e) =>
-                    update(d.id, (x) => (x.article = e.currentTarget.value), `da-${d.id}`)}
-                />
-              </label>
-              <label>
-                {t('catalog.te')}
-                <input
-                  value={show(d.te)}
-                  inputmode="decimal"
-                  onchange={(e) => update(d.id, (x) => (x.te = num(e.currentTarget.value)))}
-                />
-              </label>
-              <label>
-                {t('catalog.priceBuy')}
-                <input
-                  value={showPrice(d.priceBuy)}
-                  inputmode="decimal"
-                  onchange={(e) => update(d.id, (x) => (x.priceBuy = num(e.currentTarget.value)))}
-                />
-              </label>
-              <label>
-                {t('catalog.priceList')}
-                <input
-                  value={showPrice(d.priceList)}
-                  inputmode="decimal"
-                  onchange={(e) => update(d.id, (x) => (x.priceList = num(e.currentTarget.value)))}
-                />
-              </label>
-              <label>
-                {t('devices.physicalAddress')}
-                <input
-                  class="mono"
-                  value={d.physicalAddress}
-                  maxlength="20"
-                  placeholder="1.1.10"
-                  oninput={(e) =>
-                    update(d.id, (x) => (x.physicalAddress = e.currentTarget.value), `dp-${d.id}`)}
-                />
-              </label>
-              <div class="row wrap">
-                {#if d.catalogId && catalog.find((c) => c.id === d.catalogId)?.profileInfo}
-                  <button
-                    class="btn btn-sm"
-                    type="button"
-                    onclick={async () => {
-                      const p = await catalogProfile(d.catalogId!);
-                      if (p) update(d.id, (x) => (x.profile = p));
-                    }}>{d.profile ? t('links.refreshProfile') : t('links.addProfile')}</button
-                  >
-                {/if}
-                {#if d.profile}
-                  <button
-                    class="btn btn-sm btn-ghost"
-                    type="button"
-                    onclick={() => update(d.id, (x) => (x.profile = null))}
-                    >{t('links.removeProfile')}</button
-                  >
-                {/if}
-                <span class="spacer"></span>
-                <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(d)}
-                  >{t('devices.delete')}</button
-                >
-              </div>
-            </div>
-          {/if}
-
-          {#if d.type === 'dali'}
-            <p class="muted small dali">
-              {d.daliMode === 'group' ? t('devices.daliHint') : t('devices.daliHintEcg')}
-              {#each daliLines(d) as l (l.line)}
-                <span class:warn={l.ecg > DALI_ECG_PER_LINE}
-                  >· {t('devices.daliLine', {
-                    line: l.line,
-                    ecg: l.ecg,
-                    max: DALI_ECG_PER_LINE,
-                  })}{#if l.unknown}
-                    ({t('devices.daliLineUnknown', { count: l.unknown })}){/if}</span
-                >
-              {/each}
-            </p>
-          {/if}
-          <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
-            {#each d.channels as c, i (i)}
-              {@const o = options(d, i)}
-              <li class:used={!!c} class:orphan={!!c && !o.current}>
-                <span class="ch mono">{chLabel(d, i)}</span>
-                {#if ro}
-                  <span
-                    >{o.current
-                      ? `${o.current.label} (${where(o.current)})`
-                      : c
-                        ? t('devices.orphan')
-                        : t('devices.free')}</span
-                  >
-                {:else}
-                  <select
-                    value={o.curKey}
-                    aria-label={t('devices.channelLabel', {
-                      device: d.name,
-                      channel: chLabel(d, i),
-                    })}
-                    onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
-                  >
-                    <option value="">{t('devices.free')}</option>
-                    {#if o.curKey}
-                      <option value={o.curKey}
-                        >{o.current
-                          ? `${o.current.label} (${where(o.current)})`
-                          : t('devices.orphan')}</option
-                      >
-                    {/if}
-                    {#if o.fitting.length}
-                      <optgroup label={t('devices.fitting')}>
-                        {#each o.fitting as f (f.key)}<option value={f.key}
-                            >{f.label} ({where(f)})</option
-                          >{/each}
-                      </optgroup>
-                    {/if}
-                    {#if o.others.length}
-                      <optgroup label={t('devices.others')}>
-                        {#each o.others as f (f.key)}<option value={f.key}
-                            >{f.label} ({where(f)})</option
-                          >{/each}
-                      </optgroup>
-                    {/if}
-                  </select>
-                {/if}
-                {#if d.type === 'dali' && d.daliMode === 'group'}
-                  {#if ro}
-                    <span class="muted small ecgval">{d.daliEcg[i] ?? '–'} {t('devices.ecg')}</span>
-                  {:else}
-                    <input
-                      class="ecgval"
-                      type="number"
-                      min="0"
-                      max={DALI_ECG_PER_LINE}
-                      inputmode="numeric"
-                      placeholder={t('devices.ecg')}
-                      title={t('devices.ecgLabel', { channel: chLabel(d, i) })}
-                      aria-label={t('devices.ecgLabel', { channel: chLabel(d, i) })}
-                      value={d.daliEcg[i] ?? ''}
-                      oninput={(e) => setEcg(d, i, e.currentTarget.value)}
-                    />
-                  {/if}
-                {/if}
-              </li>
-            {/each}
-          </ol>
-          {#if links.get(d.id)?.length}
-            {@const rows = links.get(d.id) ?? []}
-            <div class="links">
-              <button
-                class="btn btn-sm btn-ghost"
-                type="button"
-                aria-expanded={openLinks === d.id}
-                onclick={() => (openLinks = openLinks === d.id ? null : d.id)}
-                >{openLinks === d.id ? '▾' : '▸'}
-                {t('links.title', { count: rows.length })}{#if d.profile}
-                  &nbsp;· {t('links.matched', {
-                    count: rows.filter((r) => r.object).length,
-                  })}{/if}</button
-              >
-              {#if openLinks === d.id}
-                <div class="tablewrap">
-                  <table class="data links-table">
-                    <thead>
-                      <tr>
-                        <th>{t('links.channel')}</th>
-                        <th>{t('links.ga')}</th>
-                        <th>{t('links.object')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {#each rows as r (`${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`)}
-                        <tr>
-                          <td class="mono">{r.channelLabel}</td>
-                          <td>
-                            <span class="mono">{r.ga}</span>
-                            {r.gaName}
-                            <span class="muted small">{formatDpt(r.dpt)}</span>
-                          </td>
-                          <td>
-                            {#if r.object}
-                              <strong class="mono">{r.object.number}</strong>
-                              {r.object.func}
-                            {/if}
-                            {#if linkHint(r)}<span
-                                class="muted small hint"
-                                class:warn={!r.noProfile}>{linkHint(r)}</span
-                              >{/if}
-                          </td>
-                        </tr>
-                      {/each}
-                    </tbody>
-                  </table>
-                </div>
-              {/if}
-            </div>
-          {/if}
-        </article>
+  {#each sensorRooms as [roomId, list] (roomId)}
+    <section class="cab">
+      <h3>
+        {roomId ? roomLabel.get(roomId) : t('devices.noRoom')}
+        <span class="muted small">· {t('devices.sensorsInRoom')}</span>
+      </h3>
+      {#each list as d (d.id)}
+        {@render deviceCard(d)}
       {/each}
     </section>
   {/each}
@@ -831,7 +964,7 @@
                   >{fullArticle(b) || '–'}<br /><span class="muted small">{typeLabel(b.type)}</span
                   ></td
                 >
-                <td class="num">{b.channels}</td>
+                <td class="num">{b.channels || '–'}</td>
                 {#if hasTe}<td class="num">{b.te === null ? '–' : show(b.te * b.count)}</td>{/if}
                 {#if hasPrices}
                   {#each [b.priceBuy, b.priceList] as price, i (i)}

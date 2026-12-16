@@ -7,11 +7,14 @@ import {
   clearOrphanChannels,
   functionInstances,
   orphanChannels,
+  sensorAssignments,
 } from './devices.js';
+import { buildLinkList } from './knx-profile.js';
+import { parseDeviceType } from './catalog.js';
 import { checkPlan } from './checks.js';
 import { exampleGuideline } from './example-guideline.js';
 import { generatePlan } from './planning.js';
-import { planSchema, type Plan } from './schemas/projects.js';
+import { deviceSchema, planSchema, positionSchema, type Plan } from './schemas/projects.js';
 
 const ex = exampleGuideline();
 const fn = (name: string) => ({ ...ex.functions.find((x) => x.name === name)!, sourceId: null });
@@ -92,6 +95,96 @@ describe('Aktor-Kanalplanung', () => {
       expect.objectContaining({ type: 'switch', count: 2, channels: 4, names: ['SA1', 'SA2'] }),
       expect.objectContaining({ type: 'blind', count: 1 }),
     ]);
+  });
+});
+
+describe('Sensoren und Systemgeräte', () => {
+  function withSensors(): Plan {
+    const p = plan();
+    p.rooms.push({ id: 'sz', floorId: 'eg', name: 'Schlafen', short: 'SZ', middleGroup: 4 });
+    p.positions.push(
+      positionSchema.parse({
+        id: 'pm',
+        template: { ...fn('Licht schalten'), name: 'Präsenz', icon: 'sensor' },
+        count: 1,
+        roomId: 'wz',
+      }),
+      positionSchema.parse({
+        id: 'ls',
+        template: fn('Licht schalten'),
+        count: 1,
+        roomId: 'sz',
+      }),
+    );
+    p.devices.push(
+      deviceSchema.parse({
+        id: 'ts',
+        type: 'sensor',
+        name: 'TS1',
+        roomId: 'wz',
+        channels: Array(4).fill(null),
+      }),
+      deviceSchema.parse({
+        id: 'x1',
+        type: 'system',
+        name: 'Gira X1',
+        cabinet: 'UV EG',
+        te: 4,
+        priceList: 500,
+        channels: [],
+      }),
+    );
+    return p;
+  }
+
+  it('Sensoren belegen Funktionen ihres Raums zusätzlich zum Aktor', () => {
+    const p = withSensors();
+    // 6 Aktorkanäle (5 wie bisher + Licht Schlafen) + 4 Sensorkanäle im Wohnzimmer
+    expect(autoAssign(p)).toBe(6 + 4);
+    const actors = channelAssignments(p);
+    const sensors = sensorAssignments(p);
+    // Licht Wohnen 1 liegt auf SA1 und wird vom Taster bedient
+    expect(actors.get('l:0')!.device.name).toBe('SA1');
+    expect(sensors.get('l:0')!.device.name).toBe('TS1');
+    // Funktion aus einem anderen Raum bekommt der Taster nicht
+    expect(sensors.has('ls:0')).toBe(false);
+    // Systemgerät bleibt ohne Kanäle
+    expect(p.devices.find((d) => d.id === 'x1')!.channels).toEqual([]);
+    expect(autoAssign(p)).toBe(0);
+  });
+
+  it('Sensor-Funktionen brauchen keinen Aktor, wenn ein Sensor sie liefert', () => {
+    const p = withSensors();
+    const open = () => checkPlan(p).find((c) => c.type === 'no_channel')?.params.count;
+    autoAssign(p);
+    // offen: Dimmer und Präsenz (der Taster hat nur 4 Kanäle)
+    expect(open()).toBe(2);
+    const ts = p.devices.find((d) => d.id === 'ts')!;
+    ts.channels[3] = { positionId: 'pm', instance: 0 };
+    expect(open()).toBe(1);
+  });
+
+  it('Verknüpfungen und Stückliste enthalten Sensoren und Systemgeräte', () => {
+    const p = withSensors();
+    autoAssign(p);
+    const list = buildLinkList(p);
+    const ts = list.find((l) => l.device.id === 'ts')!;
+    expect(ts.rows.length).toBeGreaterThan(0);
+    expect(ts.rows[0]!.cabinet).toBe('Wohnen');
+    expect(list.find((l) => l.device.id === 'x1')!.rows).toEqual([]);
+    const bom = billOfMaterials(p);
+    expect(bom).toContainEqual(
+      expect.objectContaining({ type: 'system', channels: 0, count: 1, priceList: 500 }),
+    );
+    expect(bom).toContainEqual(expect.objectContaining({ type: 'sensor', channels: 4 }));
+  });
+
+  it('erkennt Typbezeichnungen im Katalog', () => {
+    expect(parseDeviceType('Tastsensor')).toBe('sensor');
+    expect(parseDeviceType('Präsenzmelder')).toBe('sensor');
+    expect(parseDeviceType('Systemgerät')).toBe('system');
+    expect(parseDeviceType('X1')).toBe('system');
+    expect(parseDeviceType('Tasterschnittstelle')).toBe('input');
   });
 });
 

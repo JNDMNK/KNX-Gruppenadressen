@@ -18,8 +18,20 @@ export const DEVICE_ICONS: Record<DeviceType, TemplateIcon[] | null> = {
   blind: ['blind', 'window'],
   heating: ['heating'],
   input: ['sensor', 'window'],
+  sensor: null,
+  system: [],
   other: null,
 };
+
+/**
+ * Sensoren (Tastsensoren, Präsenzmelder, Wetterstation …) sitzen im Raum und bedienen
+ * Funktionen, die ein Aktor schaltet: ihre Kanäle dürfen jede Funktion belegen, auch eine
+ * bereits zugeordnete. Systemgeräte (X1, S1, IP-Router, Spannungsversorgung) haben keine Kanäle.
+ */
+export const isSensor = (type: DeviceType) => type === 'sensor';
+export const isSystem = (type: DeviceType) => type === 'system';
+/** Aktoren: Geräte, deren Kanäle eine Funktion ausführen (eine Funktion = ein Aktorkanal) */
+export const isActuator = (type: DeviceType) => !isSensor(type) && !isSystem(type);
 
 /** Übliche Kanalzahlen für die Auswahl beim Anlegen */
 export const DEVICE_PRESETS: Record<DeviceType, number[]> = {
@@ -29,6 +41,8 @@ export const DEVICE_PRESETS: Record<DeviceType, number[]> = {
   blind: [4, 8, 16],
   heating: [6, 8, 12, 16],
   input: [4, 8, 16],
+  sensor: [1, 2, 3, 4, 6, 8],
+  system: [0],
   other: [1, 2, 4, 8, 16],
 };
 
@@ -145,10 +159,23 @@ export interface ChannelAssignment {
   channel: number;
 }
 
-/** Wo ist welche Instanz belegt? Schlüssel = instanceKey */
+/** Wo ist welche Instanz auf einem Aktor belegt? Schlüssel = instanceKey */
 export function channelAssignments(plan: Plan): Map<string, ChannelAssignment> {
+  return assignments(plan, isActuator);
+}
+
+/** Welche Instanz bedient welcher Sensor (erste Zuordnung)? Schlüssel = instanceKey */
+export function sensorAssignments(plan: Plan): Map<string, ChannelAssignment> {
+  return assignments(plan, isSensor);
+}
+
+function assignments(
+  plan: Plan,
+  include: (type: DeviceType) => boolean,
+): Map<string, ChannelAssignment> {
   const map = new Map<string, ChannelAssignment>();
   for (const d of plan.devices) {
+    if (!include(d.type)) continue;
     d.channels.forEach((c, i) => {
       if (c && !map.has(instanceKey(c.positionId, c.instance))) {
         map.set(instanceKey(c.positionId, c.instance), { device: d, channel: i });
@@ -181,9 +208,34 @@ export function autoAssign(plan: Plan, deviceId?: string): number {
   let n = 0;
   for (const d of plan.devices) {
     if (deviceId && d.id !== deviceId) continue;
+    if (!isActuator(d.type)) continue;
     for (let i = 0; i < d.channels.length; i++) {
       if (d.channels[i]) continue;
       const idx = open.findIndex((f) => deviceFits(d.type, f.icon));
+      if (idx < 0) break;
+      const f = open.splice(idx, 1)[0]!;
+      d.channels[i] = { positionId: f.positionId, instance: f.instance } satisfies ChannelRef;
+      n++;
+    }
+  }
+  return n + autoAssignSensors(plan, deviceId);
+}
+
+/**
+ * Sensoren mit Raum: freie Kanäle der Reihe nach mit Funktionen desselben Raums belegen,
+ * die noch kein Sensor bedient.
+ */
+function autoAssignSensors(plan: Plan, deviceId?: string): number {
+  const used = sensorAssignments(plan);
+  const roomOf = new Map(plan.positions.map((p) => [p.id, p.roomId]));
+  const open = functionInstances(plan).filter((f) => !used.has(f.key));
+  let n = 0;
+  for (const d of plan.devices) {
+    if (deviceId && d.id !== deviceId) continue;
+    if (!isSensor(d.type) || !d.roomId) continue;
+    for (let i = 0; i < d.channels.length; i++) {
+      if (d.channels[i]) continue;
+      const idx = open.findIndex((f) => roomOf.get(f.positionId) === d.roomId);
       if (idx < 0) break;
       const f = open.splice(idx, 1)[0]!;
       d.channels[i] = { positionId: f.positionId, instance: f.instance } satisfies ChannelRef;
@@ -209,7 +261,7 @@ export function assignWithSiblings(
   d.channels[channel] = { positionId: ref.positionId, instance: ref.instance };
   const pos = plan.positions.find((p) => p.id === ref.positionId);
   if (!pos || pos.count < 2) return [];
-  const used = channelAssignments(plan);
+  const used = isSensor(d.type) ? sensorAssignments(plan) : channelAssignments(plan);
   const open: number[] = [];
   for (let i = 1; i < pos.count; i++) {
     const inst = (ref.instance + i) % pos.count;

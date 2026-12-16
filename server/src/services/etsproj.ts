@@ -383,6 +383,7 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
       ? `${info.app.name}${Number.isFinite(v) ? ` v${Math.floor(v / 16)}.${v % 16}` : ''}`.trim()
       : '';
     const addr = di.attrs.Address;
+    const type = guessType(`${product?.hardwareName ?? ''} ${productName} ${appLabel}`);
     return {
       id: di.attrs.Id ?? '',
       physicalAddress: addr !== undefined && addr !== '' ? `${lineAddr}.${addr}` : '',
@@ -391,8 +392,8 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
       productName: productName.slice(0, 120),
       orderNumber: (product?.orderNumber ?? '').slice(0, 60),
       te: product?.widthMm ? Math.max(1, Math.round(product.widthMm / 18)) : null,
-      type: guessType(`${product?.hardwareName ?? ''} ${productName} ${appLabel}`),
-      channels: Math.max(1, channels.length),
+      type,
+      channels: type === 'system' ? 0 : Math.max(1, channels.length),
       profile: {
         source: 'knxprod',
         manufacturer,
