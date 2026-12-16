@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import {
+    assignFromEtsLinks,
     assignWithSiblings,
     autoAssign,
+    etsChannelLinks,
     billOfMaterials,
     buildLinkList,
     formatDpt,
@@ -18,7 +20,6 @@
     DEVICE_PRESETS,
     DEVICE_TYPES,
     deviceFits,
-    deviceUsage,
     functionInstances,
     instanceKey,
     isActuator,
@@ -60,7 +61,26 @@
     [x.manufacturer, x.article].filter((v) => v.trim()).join(' ');
 
   // Verknüpfungen (Gruppenadresse → Kommunikationsobjekt) je Aktor
-  const links = $derived(new Map(buildLinkList(editor.plan).map((l) => [l.device.id, l.rows])));
+  const links = $derived(
+    new Map(buildLinkList(editor.plan, editor.result).map((l) => [l.device.id, l.rows])),
+  );
+  /** ETS-Verknüpfungen je Gerät und Kanal (aus einem importierten ETS-Projekt) */
+  const etsLinks = $derived(
+    new Map(devices.map((d) => [d.id, etsChannelLinks(editor.plan, d, editor.result)])),
+  );
+  /** Belegte Kanäle: Funktion zugeordnet oder per ETS-Verknüpfung belegt */
+  const usage = (d: Device) => {
+    const ets = etsLinks.get(d.id);
+    const used = d.channels.filter((c, i) => c || ets?.has(i)).length;
+    return { used, free: d.channels.length - used };
+  };
+  const etsText = (d: Device, i: number) => {
+    const list = etsLinks.get(d.id)?.get(i);
+    if (!list?.length) return '';
+    const first = list[0]!;
+    const more = list.length > 1 ? ` ${t('devices.etsMore', { count: list.length - 1 })}` : '';
+    return `${t('devices.etsLinked')}: ${first.ga} ${first.name}${more}`;
+  };
   let openLinks = $state<string | null>(null);
   const chLabel = (d: Device, i: number) => {
     const p = d.profile?.channels[i]?.label;
@@ -109,7 +129,7 @@
     devices.reduce(
       (acc, d) => {
         if (!isActuator(d.type)) return acc;
-        const u = deviceUsage(d);
+        const u = usage(d);
         return { used: acc.used + u.used, all: acc.all + d.channels.length };
       },
       { used: 0, all: 0 },
@@ -388,7 +408,8 @@
   function auto(deviceId?: string) {
     let n = 0;
     editor.change((p) => {
-      n = autoAssign(p, deviceId);
+      // zuerst aus den ETS-Verknüpfungen, dann nach Funktionsart
+      n = assignFromEtsLinks(p, deviceId) + autoAssign(p, deviceId);
     });
     message = t('devices.autoDone', { count: n });
   }
@@ -587,7 +608,7 @@
   {/if}
 
   {#snippet deviceCard(d: Device)}
-    {@const u = deviceUsage(d)}
+    {@const u = usage(d)}
     <article class="dev">
       <header class="row dhead">
         <strong>{d.name}</strong>
@@ -796,7 +817,8 @@
       <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
         {#each d.channels as c, i (i)}
           {@const o = options(d, i)}
-          <li class:used={!!c} class:orphan={!!c && !o.current}>
+          {@const ets = c ? '' : etsText(d, i)}
+          <li class:used={!!c || !!ets} class:orphan={!!c && !o.current}>
             <span class="ch mono">{chLabel(d, i)}</span>
             {#if ro}
               <span
@@ -804,7 +826,7 @@
                   ? `${o.current.label} (${where(o.current)})`
                   : c
                     ? t('devices.orphan')
-                    : t('devices.free')}</span
+                    : ets || t('devices.free')}</span
               >
             {:else}
               <select
@@ -815,7 +837,7 @@
                 })}
                 onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
               >
-                <option value="">{t('devices.free')}</option>
+                <option value="">{ets || t('devices.free')}</option>
                 {#if o.curKey}
                   <option value={o.curKey}
                     >{o.current

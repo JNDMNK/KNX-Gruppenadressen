@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exampleGuideline } from './example-guideline.js';
 import {
+  assignFromEtsLinks,
+  etsChannelLinks,
   buildLinkCsv,
   buildLinkList,
   formatDpt,
@@ -213,5 +215,65 @@ describe('Kanalname im Objektnamen', () => {
       ch,
     );
     expect(r.map((o) => o?.number ?? null)).toEqual([95, 98, 107]);
+  });
+});
+
+describe('Kanalbelegung aus ETS-Verknüpfungen', () => {
+  const ex = exampleGuideline();
+  const fn = (name: string) => ({ ...ex.functions.find((x) => x.name === name)!, sourceId: null });
+  const ga = (main: number, middle: number, sub: number) => ({ main, middle, sub });
+  const make = () =>
+    planSchema.parse({
+      addressScheme: 'three_level',
+      mainGroups: ex.mainGroups,
+      floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
+      rooms: [{ id: 'wz', floorId: 'eg', name: 'Wohnen', short: 'WZ', middleGroup: 3 }],
+      positions: [{ id: 'l', template: fn('Licht schalten'), count: 2, roomId: 'wz' }],
+      devices: [
+        {
+          id: 'sa',
+          type: 'switch',
+          name: 'SA1',
+          channels: [null, null],
+          profile: {
+            source: 'knxprod',
+            manufacturer: 'Gira',
+            product: 'Schaltaktor 2fach',
+            orderNumber: '',
+            application: '',
+            channels: [switchChannel(598, 'A1'), switchChannel(620, 'A2')],
+          },
+          links: [
+            { object: 598, address: ga(1, 1, 3), text: '', func: '' },
+            { object: 599, address: ga(1, 1, 4), text: '', func: '' },
+            { object: 620, address: ga(1, 1, 0), text: '', func: '' },
+            // Adresse gibt es im Plan nicht, Objekt ohne Kanal
+            { object: 621, address: ga(5, 0, 0), text: '', func: '' },
+            { object: 9999, address: ga(1, 1, 1), text: '', func: '' },
+          ],
+        },
+      ],
+    });
+
+  it('ermittelt die Verknüpfungen je Kanal', () => {
+    const plan = make();
+    const m = etsChannelLinks(plan, plan.devices[0]!);
+    expect([...m.keys()]).toEqual([0, 1]);
+    expect(m.get(0)!.map((l) => [l.ga, l.positionId, l.instance])).toEqual([
+      ['1/1/3', 'l', 1],
+      ['1/1/4', 'l', 1],
+    ]);
+    expect(m.get(1)!.map((l) => l.ga)).toEqual(['1/1/0']);
+  });
+
+  it('belegt freie Kanäle mit der Funktion der verknüpften Adressen', () => {
+    const plan = make();
+    expect(assignFromEtsLinks(plan)).toBe(2);
+    expect(plan.devices[0]!.channels).toEqual([
+      { positionId: 'l', instance: 1 },
+      { positionId: 'l', instance: 0 },
+    ]);
+    // zweiter Lauf ändert nichts, belegte Kanäle bleiben
+    expect(assignFromEtsLinks(plan)).toBe(0);
   });
 });

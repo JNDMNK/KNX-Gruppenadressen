@@ -272,3 +272,90 @@ export function buildLinkCsv(links: LinkDevice[]): string {
   );
   return '﻿' + [header, ...rows].map((r) => r.map(csvCell).join(';')).join('\r\n') + '\r\n';
 }
+
+/** Gruppenadresse aus einem ETS-Projekt, die über ein Objekt an einem Gerätekanal hängt */
+export interface EtsChannelLink {
+  ga: string;
+  name: string;
+  object: number;
+  /** Funktionsinstanz (0-basiert), wenn die Adresse zu einer geplanten Funktion gehört */
+  positionId: string | null;
+  instance: number;
+}
+
+/**
+ * ETS-Verknüpfungen eines Geräts je Kanal. Der Kanal ergibt sich aus dem Kanal des
+ * Kommunikationsobjekts in der Objektliste (Profil); Objekte ohne Kanal fehlen.
+ */
+export function etsChannelLinks(
+  plan: Plan,
+  device: Device,
+  result: PlanResult = generatePlan(plan),
+): Map<number, EtsChannelLink[]> {
+  const out = new Map<number, EtsChannelLink[]>();
+  if (!device.links.length || !device.profile) return out;
+  const channelOf = new Map<number, number>();
+  device.profile.channels.forEach((c, i) => {
+    for (const o of c.objects) if (!channelOf.has(o.number)) channelOf.set(o.number, i);
+  });
+  const byAddress = new Map<string, PlanResult['addresses'][number]>();
+  for (const a of result.addresses) if (!a.deleted) byAddress.set(addressId(a.address), a);
+  for (const l of device.links) {
+    const ci = channelOf.get(l.object);
+    if (ci === undefined || ci >= device.channels.length) continue;
+    const a = byAddress.get(addressId(l.address));
+    if (!a) continue;
+    const fn = a.kind === 'object' && a.positionId;
+    const link: EtsChannelLink = {
+      ga: a.text,
+      name: a.name,
+      object: l.object,
+      positionId: fn ? a.positionId : null,
+      instance: fn ? a.instance - 1 : 0,
+    };
+    const list = out.get(ci);
+    if (list) list.push(link);
+    else out.set(ci, [link]);
+  }
+  return out;
+}
+
+/**
+ * Belegt freie Kanäle aus den ETS-Verknüpfungen: Gehören die Gruppenadressen eines
+ * Kanals zu einer geplanten Funktion, wird der Kanal mit ihr belegt (bei mehreren die
+ * mit den meisten Adressen). Belegte Kanäle bleiben unverändert. Liefert die Zahl der
+ * belegten Kanäle.
+ */
+export function assignFromEtsLinks(
+  plan: Plan,
+  deviceId?: string,
+  result: PlanResult = generatePlan(plan),
+): number {
+  let n = 0;
+  for (const d of plan.devices) {
+    if (deviceId && d.id !== deviceId) continue;
+    if (d.type === 'system') continue;
+    const links = etsChannelLinks(plan, d, result);
+    const onDevice = new Set(
+      d.channels.filter((c) => c).map((c) => instanceKey(c!.positionId, c!.instance)),
+    );
+    for (const [ci, list] of links) {
+      if (d.channels[ci]) continue;
+      const counts = new Map<string, { positionId: string; instance: number; n: number }>();
+      for (const l of list) {
+        if (!l.positionId) continue;
+        const k = instanceKey(l.positionId, l.instance);
+        if (onDevice.has(k)) continue;
+        const c = counts.get(k) ?? { positionId: l.positionId, instance: l.instance, n: 0 };
+        c.n++;
+        counts.set(k, c);
+      }
+      const best = [...counts.values()].sort((a, b) => b.n - a.n)[0];
+      if (!best) continue;
+      d.channels[ci] = { positionId: best.positionId, instance: best.instance };
+      onDevice.add(instanceKey(best.positionId, best.instance));
+      n++;
+    }
+  }
+  return n;
+}

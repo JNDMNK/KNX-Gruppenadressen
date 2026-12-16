@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.47] – 2026-12-16
+
+### Behoben
+
+- **ETS-Import: Kanäle blieben „frei“.** Nach dem Import eines ETS-Projekts standen die Verknüpfungen nur in der Verknüpfungsliste, die Kanal-Auswahl zeigte „frei (Reserve)“. Jetzt gilt:
+  - Gehören die verknüpften Gruppenadressen eines Kanals zu einer geplanten Funktion, wird der Kanal beim Import mit dieser Funktion belegt.
+  - Sonst zeigt die Auswahl die ETS-Verknüpfung, z. B. „ETS: 1/1/0 Küche Decke (+2)“, und der Kanal zählt als belegt.
+  - „Automatisch belegen“ übernimmt die Zuordnung auch für schon importierte Geräte.
+
 ## [0.0.46] – 2026-12-16
 
 ### Neu

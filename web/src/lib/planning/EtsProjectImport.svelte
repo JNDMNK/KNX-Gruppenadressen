@@ -2,6 +2,8 @@
   import { onMount } from 'svelte';
   import {
     applyEtsImport,
+    assignFromEtsLinks,
+    generatePlan,
     etsDeviceLinks,
     etsImportData,
     MAX_CHANNELS,
@@ -104,6 +106,8 @@
     let created = 0;
     let updated = 0;
     let links = 0;
+    let assigned = 0;
+    const touched: string[] = [];
     let summary = { added: 0, updated: 0, skipped: 0 };
     let imported: ReturnType<typeof applyEtsImport> | null = null;
     if (takeAddresses && data.addresses.length) {
@@ -134,8 +138,10 @@
         if (c === 'new') {
           const name = d.name || suggestName(d.type, names);
           names.add(name);
+          const id = newId();
+          touched.push(id);
           p.devices.push({
-            id: newId(),
+            id,
             type: d.type,
             name,
             cabinet: '',
@@ -158,6 +164,7 @@
         }
         const x = p.devices.find((y) => y.id === c);
         if (!x) continue;
+        touched.push(x.id);
         x.profile = d.profile;
         x.links = devLinks;
         x.physicalAddress = d.physicalAddress;
@@ -168,6 +175,9 @@
         while (x.channels.length < channels) x.channels.push(null);
         updated++;
       }
+      // Kanäle belegen, deren Gruppenadressen zu einer geplanten Funktion gehören
+      const result = generatePlan(p);
+      for (const id of touched) assigned += assignFromEtsLinks(p, id, result);
     });
     ondone(
       t('ets.applied', {
@@ -176,7 +186,7 @@
         created,
         updated,
         links,
-      }),
+      }) + (assigned ? ` ${t('ets.appliedChannels', { count: assigned })}` : ''),
     );
     dialog?.close();
   }
