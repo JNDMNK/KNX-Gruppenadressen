@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { flushSync, onMount } from 'svelte';
   import {
     assignFromEtsLinks,
     assignWithSiblings,
@@ -424,9 +424,26 @@
   }
 
   /** Auswahlliste für einen Kanal: aktuelle Belegung, passende freie, andere freie */
-  function options(d: Device, index: number) {
+  /** Belegung eines Kanals (ohne die Auswahlliste) */
+  function current(d: Device, index: number) {
     const cur = d.channels[index];
     const curKey = cur ? instanceKey(cur.positionId, cur.instance) : '';
+    return { curKey, current: curKey ? byKey.get(curKey) : undefined };
+  }
+
+  /**
+   * Kanal, dessen Auswahlliste gefüllt ist. Die Listen entstehen erst beim Öffnen (Maus,
+   * Fokus): bei vielen Geräten und Funktionen spart das zehntausende Einträge im DOM.
+   */
+  let openChannel = $state('');
+  function openList(key: string) {
+    if (openChannel === key) return;
+    // sofort rendern, bevor der Browser die Liste aufklappt
+    flushSync(() => (openChannel = key));
+  }
+
+  function options(d: Device, index: number) {
+    const { curKey } = current(d, index);
     if (isSensor(d.type)) {
       // Sensoren bedienen Funktionen, die schon ein Aktor schaltet: alle anbieten, eigener Raum zuerst
       const all = instances.filter((f) => f.key !== curKey);
@@ -821,7 +838,8 @@
       {/if}
       <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
         {#each d.channels as c, i (i)}
-          {@const o = options(d, i)}
+          {@const o = current(d, i)}
+          {@const listKey = `${d.id}:${i}`}
           {@const ets = c ? '' : etsText(d, i)}
           <li class:used={!!c || !!ets} class:orphan={!!c && !o.current}>
             <span class="ch mono">{chLabel(d, i)}</span>
@@ -840,6 +858,9 @@
                   device: d.name,
                   channel: chLabel(d, i),
                 })}
+                onmousedown={() => openList(listKey)}
+                ontouchstart={() => openList(listKey)}
+                onfocus={() => openList(listKey)}
                 onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
               >
                 <option value="">{ets || t('devices.free')}</option>
@@ -850,19 +871,22 @@
                       : t('devices.orphan')}</option
                   >
                 {/if}
-                {#if o.fitting.length}
-                  <optgroup label={isSensor(d.type) ? t('devices.inRoom') : t('devices.fitting')}>
-                    {#each o.fitting as f (f.key)}<option value={f.key}
-                        >{f.label} ({where(f)})</option
-                      >{/each}
-                  </optgroup>
-                {/if}
-                {#if o.others.length}
-                  <optgroup label={t('devices.others')}>
-                    {#each o.others as f (f.key)}<option value={f.key}
-                        >{f.label} ({where(f)})</option
-                      >{/each}
-                  </optgroup>
+                {#if openChannel === listKey}
+                  {@const l = options(d, i)}
+                  {#if l.fitting.length}
+                    <optgroup label={isSensor(d.type) ? t('devices.inRoom') : t('devices.fitting')}>
+                      {#each l.fitting as f (f.key)}<option value={f.key}
+                          >{f.label} ({where(f)})</option
+                        >{/each}
+                    </optgroup>
+                  {/if}
+                  {#if l.others.length}
+                    <optgroup label={t('devices.others')}>
+                      {#each l.others as f (f.key)}<option value={f.key}
+                          >{f.label} ({where(f)})</option
+                        >{/each}
+                    </optgroup>
+                  {/if}
                 {/if}
               </select>
             {/if}

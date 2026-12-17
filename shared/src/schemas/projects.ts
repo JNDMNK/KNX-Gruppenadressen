@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { partDiffSchema } from '../plan-diff.js';
 import {
   ADDRESS_LIMITS,
   ADDRESS_SCHEMES,
@@ -263,6 +264,31 @@ export const savePlanSchema = z.object({
   revision: z.number().int().min(0),
   plan: planSchema,
 });
+
+/** Oberste Bestandteile des Plans (Räume, Funktionen, eigene Adressen, Geräte …) */
+export const PLAN_KEYS = Object.keys(planSchema.shape) as (keyof Plan)[];
+
+/**
+ * Speichern nur der geänderten Bestandteile zum Stand `revision`: `parts` ersetzt ganze
+ * Bestandteile, `diffs` ändert einzelne Einträge einer Liste oder Zuordnung. Der Rest bleibt;
+ * geprüft wird danach der ganze Plan.
+ */
+const planKeyRecord = <T extends z.ZodType>(value: T) =>
+  z
+    .record(z.string(), value)
+    .default({})
+    .refine((p) => Object.keys(p).every((k) => (PLAN_KEYS as string[]).includes(k)), {
+      error: 'unknown_plan_key',
+    });
+export const savePlanPartsSchema = z
+  .object({
+    revision: z.number().int().min(0),
+    parts: planKeyRecord(z.unknown()),
+    diffs: planKeyRecord(partDiffSchema),
+  })
+  .refine((b) => Object.keys(b.parts).every((k) => !(k in b.diffs)), {
+    error: 'duplicate_plan_key',
+  });
 
 // ---------- Versionen ----------
 

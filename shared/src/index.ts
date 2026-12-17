@@ -20,3 +20,4 @@ export * from './home-assistant.js';
 export * from './catalog.js';
 export * from './markdown.js';
 export * from './knx-profile.js';
+export * from './plan-diff.js';

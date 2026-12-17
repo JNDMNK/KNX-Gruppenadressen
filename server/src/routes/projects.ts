@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   buildEtsCsv,
@@ -15,6 +15,8 @@ import {
   planSchema,
   presenceSchema,
   savePlanSchema,
+  savePlanPartsSchema,
+  applyPartDiff,
   updateProjectSchema,
   type PlanSaved,
   type PresenceResponse,
@@ -37,6 +39,7 @@ import {
   loadProjectMeta,
   projectDetailJson,
   cachePlanJson,
+  currentPlan,
 } from '../services/projects.js';
 import {
   canEdit,
@@ -236,6 +239,46 @@ export default async function projectRoutes(app: FastifyInstance) {
         .run();
       if (res.changes !== 1) throw new AppError(409, 'plan_conflict');
       cachePlanJson(id, revision, updatedAt, input.plan);
+      return { revision, ...stats, updatedAt };
+    },
+  );
+
+  /**
+   * Speichert nur die geänderten Bestandteile des Plans (bei großen Projekten wenige KB statt
+   * mehrerer MB). Der Server ergänzt den Rest aus dem gespeicherten Stand derselben Revision.
+   */
+  app.patch(
+    '/api/projects/:id/plan',
+    { bodyLimit: 16 * 1024 * 1024 },
+    async (req): Promise<PlanSaved> => {
+      const user = currentUser(req);
+      const { id } = parse(idParams, req.params);
+      const { project: p } = loadProjectMeta(db, user, id, 'write');
+      const input = parse(savePlanPartsSchema, req.body);
+      if (input.revision !== p.revision) {
+        throw new AppError(409, 'plan_conflict', 'Projekt wurde zwischenzeitlich geändert', {
+          revision: p.revision,
+        });
+      }
+      const merged: Record<string, unknown> = { ...currentPlan(db, p), ...input.parts };
+      for (const [key, d] of Object.entries(input.diffs)) {
+        try {
+          merged[key] = applyPartDiff(merged[key], d);
+        } catch {
+          throw badRequest('invalid_diff');
+        }
+      }
+      const plan = parse(planSchema, merged);
+      const stats = planStats(plan);
+      const updatedAt = Date.now();
+      const revision = p.revision + 1;
+      const res = db
+        .update(projects)
+        .set({ plan, revision, ...stats, updatedAt, updatedByUserId: user.id })
+        .where(and(eq(projects.id, id), eq(projects.revision, p.revision)))
+        .run();
+      if (res.changes !== 1) throw new AppError(409, 'plan_conflict');
+      cachePlanJson(id, revision, updatedAt, plan);
       return { revision, ...stats, updatedAt };
     },
   );

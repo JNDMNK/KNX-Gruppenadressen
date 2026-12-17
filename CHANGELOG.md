@@ -2,6 +2,22 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.49] – 2026-12-17
+
+### Geändert
+
+- **Bearbeiten großer Projekte deutlich schneller.** Gemessen mit 20.000 Adressen und 60 Aktoren, vier Adressen nacheinander umbenennen:
+
+  | | vorher | jetzt |
+  | --- | --- | --- |
+  | Umbenennen bis zur fertigen Ansicht | 0,33–1,2 s | 0,12–0,16 s |
+  | Blockierte Oberfläche insgesamt | 3,4 s | 0,35 s |
+  | Gesendete Daten beim Speichern | 15 MB | 0,6 KB |
+
+  - **Rückgängig ohne Vollkopie:** Ein Rückgängig-Schritt kopiert nur die geänderten Einträge (z. B. eine Adresse), alles andere teilt er mit dem vorigen Stand. Die Adressen werden nach jeder Änderung aus dieser Kopie berechnet statt über die reaktiven Daten.
+  - **Speichern nur des Geänderten:** Statt des ganzen Plans (bei 20.000 Adressen ~4 MB je Speichern) gehen nur die geänderten Einträge an den Server (`PATCH /api/projects/:id/plan`). Der Server ergänzt den Rest aus dem gespeicherten Stand derselben Revision und prüft danach den ganzen Plan wie bisher.
+  - **Reiter „Geräte“:** Die Auswahllisten der Kanäle werden erst beim Öffnen (Klick, Tippen oder Tastatur-Fokus) gefüllt. Bei vielen Geräten und Funktionen spart das zehntausende Einträge auf der Seite.
+
 ## [0.0.48] – 2026-12-16
 
 ### Geändert

@@ -1,6 +1,10 @@
 import {
   checkPlan,
   generatePlan,
+  PLAN_KEYS,
+  diffPart,
+  sameValue,
+  type PartDiff,
   type PlanCheck,
   type Plan,
   type PlanResult,
@@ -14,11 +18,60 @@ export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'conflict';
 const HISTORY_LIMIT = 200;
 const SAVE_DELAY = 700;
 const COALESCE_MS = 1200;
+const KEYS = new Set<string | symbol>(PLAN_KEYS);
+
+/** Angefasste Einträge eines Bestandteils seit der letzten Kopie ('all': ganz ersetzt) */
+type Marks = Set<string> | 'all';
+type Parts = Partial<Record<keyof Plan, unknown>>;
+
+const isObject = (v: unknown): v is object => typeof v === 'object' && v !== null;
+const INDEX = /^(0|[1-9]\d*)$/;
 
 /**
- * Zustand der Planungsansicht: Plan, berechnete Adressen, Rückgängig/Wiederholen und
- * automatisches Speichern (mit Revisionsprüfung gegen paralleles Überschreiben).
+ * Neue einfache Kopie eines Bestandteils: nicht angefasste Einträge werden aus der
+ * vorigen Kopie übernommen (dasselbe Objekt), angefasste neu kopiert und, wenn inhaltlich
+ * gleich, wieder durch den alten Eintrag ersetzt. So bleiben Rückgängig-Schritte klein und
+ * beim Speichern lassen sich die geänderten Einträge am Objekt erkennen.
  */
+function copyPart(base: unknown, cur: unknown, marks: Marks | undefined): unknown {
+  let changed = false;
+  const keep = (v: unknown, old: unknown) => {
+    if (sameValue(v, old)) return old;
+    changed = true;
+    return v;
+  };
+  if (Array.isArray(base) && Array.isArray(cur)) {
+    const out = new Array<unknown>(cur.length);
+    for (let i = 0; i < cur.length; i++) {
+      if (i < base.length && marks !== 'all' && !marks?.has(String(i))) out[i] = base[i];
+      else out[i] = keep($state.snapshot(cur[i]), base[i]);
+    }
+    // nichts geändert: der alte Stand bleibt (auch als Objekt)
+    return changed || cur.length !== base.length ? out : base;
+  }
+  if (isObject(base) && isObject(cur) && !Array.isArray(base) && !Array.isArray(cur)) {
+    const b = base as Record<string, unknown>;
+    const c = cur as Record<string, unknown>;
+    let out: Record<string, unknown>;
+    if (marks === 'all' || !marks) {
+      out = {};
+      for (const k of Object.keys(c)) out[k] = keep($state.snapshot(c[k]), b[k]);
+      if (Object.keys(b).length !== Object.keys(out).length) changed = true;
+    } else {
+      out = { ...b };
+      for (const k of marks) {
+        if (Object.hasOwn(c, k)) out[k] = keep($state.snapshot(c[k]), b[k]);
+        else if (Object.hasOwn(out, k)) {
+          delete out[k];
+          changed = true;
+        }
+      }
+    }
+    return changed ? out : base;
+  }
+  return $state.snapshot(cur);
+}
+
 export class PlanEditor {
   project = $state<ProjectDetail>(null!);
   plan = $state<Plan>(null!);
@@ -34,6 +87,16 @@ export class PlanEditor {
    * ersten Änderung ist es also gleich dem Plan und lässt sich ohne Proxys lesen.
    */
   private raw: Plan | null = null;
+  /**
+   * Einfache Kopie je Bestandteil des Plans (Räume, Funktionen, eigene Adressen …), gültig
+   * bis der Bestandteil in change() berührt wird. Rückgängig-Schritte und das Speichern
+   * kopieren so nur, was sich geändert hat, und teilen sich den Rest.
+   */
+  private plain: Parts = {};
+  /** Seit der letzten Kopie angefasste Einträge je Bestandteil */
+  private marks = new Map<keyof Plan, Marks>();
+  /** Stand der Bestandteile beim letzten Speichern (Vergleich per Objekt) */
+  private saved: Parts = {};
   private lastKey = '';
   private lastAt = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
@@ -42,24 +105,19 @@ export class PlanEditor {
   /** Zählt Änderungen über change(); alle Änderungen am Plan laufen darüber */
   private version = $state(0);
   /**
-   * Gruppenadressen. Direkt nach dem Laden (und nach Rückgängig/Wiederholen) wird das
-   * einfache Objekt gelesen: bei großen Projekten (20.000 Adressen) um ein Vielfaches
-   * schneller als über die reaktiven Proxys.
+   * Gruppenadressen, berechnet aus der einfachen Kopie des Plans: bei großen Projekten
+   * (20.000 Adressen) um ein Vielfaches schneller als über die reaktiven Proxys.
    */
-  readonly result: PlanResult = $derived.by(() => {
-    const plan = this.plan;
-    void this.version;
-    const raw = this.raw;
-    return raw ? generatePlan(raw) : generatePlan(plan);
-  });
+  readonly result: PlanResult = $derived.by(() => generatePlan(this.readPlan));
   /**
-   * Plan zum Auswerten (Listen, Prüfungen, Stückliste): solange unverändert das einfache
-   * Objekt, sonst der reaktive Plan. Reagiert auf jede Änderung. Nicht zum Ändern.
+   * Plan zum Auswerten (Listen, Prüfungen, Stückliste) als einfaches Objekt: nach einer
+   * Änderung werden nur die angefassten Einträge neu kopiert, der Rest wird geteilt.
+   * Reagiert auf jede Änderung. Nicht zum Ändern.
    */
   get readPlan(): Plan {
-    const plan = this.plan;
+    void this.plan;
     void this.version;
-    return this.raw ?? plan;
+    return this.snapshot();
   }
   /** Plausibilitätsprüfung (Statuszeile und Adressliste teilen sich das Ergebnis) */
   readonly checks: PlanCheck[] = $derived(checkPlan(this.readPlan, this.result));
@@ -74,9 +132,46 @@ export class PlanEditor {
 
   constructor(project: ProjectDetail) {
     this.project = project;
-    this.raw = project.plan;
-    this.plan = project.plan;
+    this.set(project.plan);
+    this.saved = { ...project.plan };
     this.revision = project.revision;
+  }
+
+  /** Setzt den Plan auf ein einfaches Objekt (Laden, Rückgängig, Wiederholen) */
+  private set(plan: Plan): void {
+    this.raw = plan;
+    this.plain = { ...plan };
+    this.marks.clear();
+    this.plan = plan;
+  }
+
+  /** Einfache Kopie eines Bestandteils (nur kopiert, wenn er seit dem letzten Mal berührt wurde) */
+  private part<K extends keyof Plan>(key: K): Plan[K] {
+    const marks = this.marks.get(key);
+    if (marks || !(key in this.plain)) {
+      this.plain[key] = copyPart(this.plain[key], this.plan[key], marks ?? 'all');
+      this.marks.delete(key);
+    }
+    return this.plain[key] as Plan[K];
+  }
+
+  private mark(key: keyof Plan, sub: string | null): void {
+    const m = this.marks.get(key);
+    if (m === 'all') return;
+    if (sub === null) this.marks.set(key, 'all');
+    else if (m) m.add(sub);
+    else this.marks.set(key, new Set([sub]));
+  }
+
+  /** Einfache Kopie des ganzen Plans; unveränderte Bestandteile werden geteilt */
+  private snapshot(): Plan {
+    if (this.raw && !this.marks.size) return this.raw;
+    const out = {} as Record<keyof Plan, unknown>;
+    for (const k of PLAN_KEYS) out[k] = this.part(k);
+    const plan = out as Plan;
+    // ab jetzt wieder ohne Proxys lesbar (bis zur nächsten Änderung)
+    this.raw = plan;
+    return plan;
   }
 
   /**
@@ -89,17 +184,74 @@ export class PlanEditor {
     const merge =
       coalesce !== undefined && coalesce === this.lastKey && now - this.lastAt < COALESCE_MS;
     if (!merge) {
-      // unveränderter Stand: das Original taugt als Rückgängig-Schritt, Kopie unnötig
-      const before = this.raw ?? ($state.snapshot(this.plan) as Plan);
+      const before = this.snapshot();
       this.past = [...this.past.slice(-HISTORY_LIMIT + 1), before];
     }
     this.lastKey = coalesce ?? '';
     this.lastAt = now;
     this.future = [];
     this.raw = null;
-    fn(this.plan);
-    this.version++;
-    this.scheduleSave();
+    // Welche Einträge fn anfasst: nur diese müssen später neu kopiert werden
+    const draft = this.draft();
+    try {
+      fn(draft);
+    } finally {
+      this.version++;
+      this.scheduleSave();
+    }
+  }
+
+  /**
+   * Der Plan für change(), mit Buchführung: Lesen oder Schreiben eines Eintrags (Listen-
+   * position oder Schlüssel) markiert ihn, Ersetzen eines ganzen Bestandteils diesen.
+   * Die Einträge selbst sind die normalen reaktiven Objekte (Vergleiche per === stimmen).
+   */
+  private draft(): Plan {
+    const plan = this.plan;
+    const wrappers = new Map<keyof Plan, { target: object; proxy: object }>();
+    const wrap = (key: keyof Plan, value: object): object => {
+      const hit = wrappers.get(key);
+      if (hit?.target === value) return hit.proxy;
+      const isArray = Array.isArray(value);
+      const note = (sub: string | symbol) => {
+        if (typeof sub !== 'string') return;
+        if (isArray ? INDEX.test(sub) : true) this.mark(key, sub);
+      };
+      const proxy = new Proxy(value, {
+        get: (t, sub) => {
+          note(sub);
+          return (t as Record<string | symbol, unknown>)[sub];
+        },
+        set: (t, sub, v) => {
+          // Länge ändern entfernt oder ergänzt Positionen: die ergänzten sind neu
+          note(sub);
+          (t as Record<string | symbol, unknown>)[sub] = v;
+          return true;
+        },
+        deleteProperty: (t, sub) => {
+          note(sub);
+          return delete (t as Record<string | symbol, unknown>)[sub];
+        },
+      });
+      wrappers.set(key, { target: value, proxy });
+      return proxy;
+    };
+    return new Proxy(plan, {
+      get: (t, key) => {
+        const v = (t as Record<string | symbol, unknown>)[key];
+        if (!KEYS.has(key) || !isObject(v)) return v;
+        return wrap(key as keyof Plan, v);
+      },
+      set: (t, key, v) => {
+        if (KEYS.has(key)) this.mark(key as keyof Plan, null);
+        (t as Record<string | symbol, unknown>)[key] = v;
+        return true;
+      },
+      deleteProperty: (t, key) => {
+        if (KEYS.has(key)) this.mark(key as keyof Plan, null);
+        return delete (t as Record<string | symbol, unknown>)[key];
+      },
+    });
   }
 
   /**
@@ -109,39 +261,38 @@ export class PlanEditor {
   replace(project: ProjectDetail): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    this.past = [
-      ...this.past.slice(-HISTORY_LIMIT + 1),
-      this.raw ?? ($state.snapshot(this.plan) as Plan),
-    ];
+    this.past = [...this.past.slice(-HISTORY_LIMIT + 1), this.snapshot()];
     this.future = [];
     this.lastKey = '';
     this.project = project;
-    this.raw = project.plan;
-    this.plan = project.plan;
+    this.set(project.plan);
+    this.saved = { ...project.plan };
     this.revision = project.revision;
     this.saveState = 'saved';
+  }
+
+  /** Wechselt auf einen Stand aus dem Verlauf; geändert sind die abweichenden Bestandteile */
+  private jump(to: Plan): void {
+    this.set(to);
+    this.lastKey = '';
+    this.version++;
+    this.scheduleSave();
   }
 
   undo(): void {
     const prev = this.past.at(-1);
     if (!prev || this.readOnly) return;
-    this.future = [...this.future, this.raw ?? ($state.snapshot(this.plan) as Plan)];
+    this.future = [...this.future, this.snapshot()];
     this.past = this.past.slice(0, -1);
-    this.raw = prev;
-    this.plan = prev;
-    this.lastKey = '';
-    this.scheduleSave();
+    this.jump(prev);
   }
 
   redo(): void {
     const next = this.future.at(-1);
     if (!next || this.readOnly) return;
-    this.past = [...this.past, this.raw ?? ($state.snapshot(this.plan) as Plan)];
+    this.past = [...this.past, this.snapshot()];
     this.future = this.future.slice(0, -1);
-    this.raw = next;
-    this.plan = next;
-    this.lastKey = '';
-    this.scheduleSave();
+    this.jump(next);
   }
 
   private scheduleSave(): void {
@@ -171,11 +322,31 @@ export class PlanEditor {
     this.timer = null;
     if (this.inflight) await this.inflight;
     if (this.saveState === 'conflict' || this.readOnly) return;
-    const body = { revision: this.revision, plan: this.raw ?? $state.snapshot(this.plan) };
+    // nur Geändertes senden (bei großen Projekten KB statt MB): unveränderte Einträge
+    // sind dasselbe Objekt wie beim letzten Speichern
+    const plan = this.snapshot();
+    const parts: Parts = {};
+    const diffs: Partial<Record<keyof Plan, PartDiff>> = {};
+    for (const k of PLAN_KEYS) {
+      if (plan[k] === this.saved[k]) continue;
+      const d = diffPart(this.saved[k], plan[k]);
+      if (d) diffs[k] = d;
+      else parts[k] = plan[k];
+    }
+    if (!Object.keys(parts).length && !Object.keys(diffs).length) {
+      // z. B. zurück und wieder vor: nichts zu senden
+      this.saveState = 'saved';
+      return;
+    }
     this.saveState = 'saving';
     this.inflight = (async () => {
       try {
-        const res = await api<PlanSaved>('PUT', `/api/projects/${this.project.id}/plan`, body);
+        const res = await api<PlanSaved>('PATCH', `/api/projects/${this.project.id}/plan`, {
+          revision: this.revision,
+          parts,
+          diffs,
+        });
+        this.saved = { ...plan };
         this.revision = res.revision;
         this.project.addressCount = res.addressCount;
         this.project.conflictCount = res.conflictCount;

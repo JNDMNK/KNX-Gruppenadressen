@@ -78,18 +78,40 @@ function toSummary(user: SessionUser, row: MetaRow, access: ProjectAccess): Proj
  */
 const PLAN_CACHE_SIZE = 2;
 const planCache = new Map<string, Plan>();
-function parsedPlan(p: Row['project']): Plan {
-  const key = `${p.id}:${p.revision}:${p.updatedAt}`;
+function rememberParsedPlan(id: string, key: string, plan: Plan): void {
+  for (const k of planCache.keys()) if (k.startsWith(`${id}:`)) planCache.delete(k);
+  planCache.set(key, plan);
+  while (planCache.size > PLAN_CACHE_SIZE) planCache.delete(planCache.keys().next().value!);
+}
+function cachedPlan(key: string): Plan | undefined {
   const hit = planCache.get(key);
   if (hit) {
     planCache.delete(key);
     planCache.set(key, hit);
-    return hit;
   }
+  return hit;
+}
+function parsedPlan(p: Row['project']): Plan {
+  const key = `${p.id}:${p.revision}:${p.updatedAt}`;
+  const hit = cachedPlan(key);
+  if (hit) return hit;
   const plan = planSchema.parse(p.plan);
-  for (const k of planCache.keys()) if (k.startsWith(`${p.id}:`)) planCache.delete(k);
-  planCache.set(key, plan);
-  while (planCache.size > PLAN_CACHE_SIZE) planCache.delete(planCache.keys().next().value!);
+  rememberParsedPlan(p.id, key, plan);
+  return plan;
+}
+
+/**
+ * Geprüfter Plan eines Projekts zum Stand `p` (aus dem Zwischenspeicher, sonst aus der
+ * Datenbank). Nicht verändern: das Objekt wird geteilt.
+ */
+export function currentPlan(db: Db, p: { id: string; revision: number; updatedAt: number }): Plan {
+  const key = `${p.id}:${p.revision}:${p.updatedAt}`;
+  const hit = cachedPlan(key);
+  if (hit) return hit;
+  const raw = db.select({ plan: projects.plan }).from(projects).where(eq(projects.id, p.id)).get();
+  if (!raw) throw notFound();
+  const plan = planSchema.parse(raw.plan);
+  rememberParsedPlan(p.id, key, plan);
   return plan;
 }
 
@@ -169,7 +191,9 @@ function rememberPlanJson(id: string, key: string, planJson: string): void {
 
 /** Nach dem Speichern: der geprüfte Plan ist bekannt, das nächste Öffnen braucht ihn */
 export function cachePlanJson(id: string, revision: number, updatedAt: number, plan: Plan): void {
-  rememberPlanJson(id, `${id}:${revision}:${updatedAt}`, JSON.stringify(plan));
+  const key = `${id}:${revision}:${updatedAt}`;
+  rememberPlanJson(id, key, JSON.stringify(plan));
+  rememberParsedPlan(id, key, plan);
 }
 
 /** Projekt mit Plan als JSON-Text (für GET /api/projects/:id) */

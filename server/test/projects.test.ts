@@ -107,6 +107,66 @@ describe('Projekte', () => {
     expect(list[0]).toMatchObject({ addressCount: 18 });
   });
 
+  it('speichert nur geänderte Bestandteile (PATCH)', async () => {
+    const p = await createProject(a.member, {});
+    const plan = samplePlan(p.plan);
+    await a.member.request('PUT', `/api/projects/${p.id}/plan`, { revision: 0, plan });
+    // nur die Aufgaben ändern: der Rest bleibt vom gespeicherten Stand
+    const tasks = [{ id: 'aaaaaaaa', roomId: null, text: 'Neu', done: false, createdAt: 1 }];
+    const res = await a.member.request('PATCH', `/api/projects/${p.id}/plan`, {
+      revision: 1,
+      parts: { tasks },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ revision: 2, addressCount: 18 });
+    const loaded = (await a.member.get(`/api/projects/${p.id}`)).json();
+    expect(loaded.plan).toEqual(planSchema.parse({ ...plan, tasks }));
+
+    // veralteter Stand, unbekannte Schlüssel und ungültige Inhalte werden abgelehnt
+    const stale = await a.member.request('PATCH', `/api/projects/${p.id}/plan`, {
+      revision: 1,
+      parts: { tasks: [] },
+    });
+    expect(stale.statusCode).toBe(409);
+    const unknown = await a.member.request('PATCH', `/api/projects/${p.id}/plan`, {
+      revision: 2,
+      parts: { evil: 1 },
+    });
+    expect(unknown.statusCode).toBe(400);
+    const bad = await a.member.request('PATCH', `/api/projects/${p.id}/plan`, {
+      revision: 2,
+      parts: { rooms: 'x' },
+    });
+    expect(bad.statusCode).toBe(400);
+    // einzelne Einträge: Aufgabe anhängen, Override setzen
+    const t2 = { id: 'bbbbbbbb', roomId: null, text: 'Zwei', done: false, createdAt: 2 };
+    const diff = await a.member.request('PATCH', `/api/projects/${p.id}/plan`, {
+      revision: 2,
+      diffs: {
+        tasks: { length: 2, set: { 1: t2 } },
+        overrides: { set: { 'x:1': { name: 'Eigen' } } },
+      },
+    });
+    expect(diff.statusCode, diff.body).toBe(200);
+    const after = (await a.member.get(`/api/projects/${p.id}`)).json();
+    expect(after.plan.tasks.map((x: { text: string }) => x.text)).toEqual(['Neu', 'Zwei']);
+    expect(after.plan.overrides['x:1']).toMatchObject({ name: 'Eigen' });
+    expect(after.plan.rooms).toEqual(loaded.plan.rooms);
+    const gap = await a.member.request('PATCH', `/api/projects/${p.id}/plan`, {
+      revision: 3,
+      diffs: { tasks: { length: 5, set: {} } },
+    });
+    expect(gap.statusCode).toBe(400);
+    expect(
+      (
+        await solo.request('PATCH', `/api/projects/${p.id}/plan`, {
+          revision: 2,
+          parts: {},
+        })
+      ).statusCode,
+    ).toBe(404);
+  });
+
   it('übernimmt Geschosse und Räume beim Anlegen', async () => {
     const p = await createProject(solo, {
       floors: [

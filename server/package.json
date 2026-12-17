@@ -1,6 +1,6 @@
 {
   "name": "@ga-planer/server",
-  "version": "0.0.48",
+  "version": "0.0.49",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
