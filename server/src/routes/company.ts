@@ -14,6 +14,7 @@ import { companies, invitations, users } from '../db/schema.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { createInvitation, resendInvitation, revokeInvitation } from '../services/invitations.js';
+import { assertSeatFree, createPersonalCompany, licenseSettings } from '../services/license.js';
 import {
   getUserView,
   listInvitationViews,
@@ -88,6 +89,7 @@ export default async function companyRoutes(app: FastifyInstance) {
   app.post('/api/company/invitations', async (req, reply) => {
     const { user, companyId } = requireCompanyAdminScope(req);
     const input = parse(companyInviteSchema, req.body);
+    assertSeatFree(db, companyId);
     // Firmen-Admins laden immer nur als normale Benutzer in die eigene Firma ein.
     const created = await createInvitation(
       ctx,
@@ -166,10 +168,10 @@ export default async function companyRoutes(app: FastifyInstance) {
     const { id } = parse(idParams, req.params);
     const member = ownMember(companyId, id);
     if (member.companyRole === 'admin') assertCompanyKeepsAdmin(db, companyId, id);
-    db.update(users)
-      .set({ companyId: null, companyRole: null, updatedAt: Date.now() })
-      .where(eq(users.id, id))
-      .run();
+    // Das Konto bekommt eine eigene Firma mit Testversion
+    db.transaction((tx) =>
+      createPersonalCompany(tx, member, 'trial', licenseSettings(ctx.settings).trialDays),
+    );
     audit.log({
       action: 'company.member_removed',
       actorUserId: user.id,

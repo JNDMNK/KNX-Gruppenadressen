@@ -44,6 +44,7 @@ export const updateCompanySchema = z.object({
 export type UpdateCompanyInput = z.input<typeof updateCompanySchema>;
 
 export const companySettingsSchema = z.object({
+  name: companyNameSchema.optional(),
   enforce2fa: z.boolean().optional(),
   onlyCompanyTemplates: z.boolean().optional(),
 });

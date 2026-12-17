@@ -84,12 +84,19 @@ describe('Admin-Routen', () => {
 });
 
 describe('Firmen-Routen', () => {
-  it('sind für Mitglieder ohne Admin-Rolle und Einzelnutzer gesperrt', async () => {
-    for (const client of [a.member, solo, superadmin]) {
-      for (const [m, url] of COMPANY_ROUTES) {
-        const res = await client.request(m, url, m === 'GET' ? undefined : {});
-        expect(res.statusCode, `${m} ${url}`).toBe(403);
-      }
+  it('sind für Mitglieder ohne Admin-Rolle gesperrt', async () => {
+    for (const [m, url] of COMPANY_ROUTES) {
+      const res = await a.member.request(m, url, m === 'GET' ? undefined : {});
+      expect(res.statusCode, `${m} ${url}`).toBe(403);
+    }
+  });
+
+  it('Einzelnutzer verwalten nur ihre eigene Firma', async () => {
+    for (const client of [solo, superadmin]) {
+      const detail = (await client.get('/api/company')).json();
+      expect(detail.company.id).not.toBe(a.companyId);
+      expect(detail.company.id).not.toBe(b.companyId);
+      expect(detail.members).toHaveLength(1);
     }
   });
 
@@ -166,8 +173,10 @@ describe('Firmen-Routen', () => {
     expect(res.json().code).toBe('last_company_admin');
     // Entfernen macht das Konto zum Einzelnutzer
     expect((await a.member.delete(`/api/company/members/${a.adminId}`)).statusCode).toBe(200);
-    expect((await a.admin.get('/api/auth/me')).json().user).toMatchObject({ companyId: null });
-    expect((await a.admin.get('/api/company')).statusCode).toBe(403);
+    const me = (await a.admin.get('/api/auth/me')).json().user;
+    expect(me).toMatchObject({ companyRole: 'admin', license: { plan: 'trial' } });
+    expect(me.companyId).not.toBe(a.companyId);
+    expect((await a.admin.get('/api/company')).json().members).toHaveLength(1);
   });
 
   it('Firmeneinstellungen gelten nur für die eigene Firma', async () => {

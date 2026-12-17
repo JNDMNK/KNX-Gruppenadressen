@@ -14,6 +14,7 @@ import {
   type CompanyDetail,
   type CompanyRole,
   type SmtpSettingsView,
+  PLAN_SEATS,
 } from '@ga-planer/shared';
 import { assertCompanyKeepsAdmin, assertNotLastSuperadmin } from '../auth/scope.js';
 import { companies, invitations, users } from '../db/schema.js';
@@ -21,6 +22,13 @@ import { AppError, badRequest, conflict, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireSuperadmin } from '../plugins/auth.js';
 import { createInvitation, resendInvitation, revokeInvitation } from '../services/invitations.js';
+import {
+  assertSeatFree,
+  createPersonalCompany,
+  dropEmptyCompany,
+  isSoleMember,
+  licenseSettings,
+} from '../services/license.js';
 import { testMail } from '../services/mail-templates.js';
 import type { StoredSmtp } from '../services/settings.js';
 import {
@@ -53,18 +61,27 @@ export default async function adminRoutes(app: FastifyInstance) {
     const input = parse(createCompanySchema, req.body);
     const id = randomUUID();
     let assignUserId: string | null = null;
+    let previousCompanyId: string | null = null;
     if (input.adminEmail) {
       const existing = db.select().from(users).where(eq(users.email, input.adminEmail)).get();
-      if (existing?.companyId) throw conflict('user_in_company');
+      // Einzelnutzer (allein in der eigenen Firma) dürfen wechseln, Mitglieder anderer Firmen nicht
+      if (existing?.companyId && !isSoleMember(db, existing.companyId, existing.id)) {
+        throw conflict('user_in_company');
+      }
       assignUserId = existing?.id ?? null;
+      previousCompanyId = existing?.companyId ?? null;
     }
     db.transaction((tx) => {
-      tx.insert(companies).values({ id, name: input.name }).run();
+      // Vom Admin angelegte Firmen: Firmenlizenz, unbegrenzt (im Firmen-Detail änderbar)
+      tx.insert(companies)
+        .values({ id, name: input.name, licensePlan: 'company', licenseSeats: PLAN_SEATS.company })
+        .run();
       if (assignUserId) {
         tx.update(users)
           .set({ companyId: id, companyRole: 'admin', updatedAt: Date.now() })
           .where(eq(users.id, assignUserId))
           .run();
+        if (previousCompanyId) dropEmptyCompany(tx, previousCompanyId);
       }
     });
     audit.log({
@@ -141,12 +158,15 @@ export default async function adminRoutes(app: FastifyInstance) {
     const { id } = parse(idParams, req.params);
     const company = db.select().from(companies).where(eq(companies.id, id)).get();
     if (!company) throw notFound();
-    // Mitglieder werden zu Einzelnutzern; ihre privaten Daten bleiben erhalten.
+    // Mitglieder bekommen eine eigene Firma (Testversion); ihre privaten Daten bleiben erhalten.
+    const trialDays = licenseSettings(ctx.settings).trialDays;
     db.transaction((tx) => {
-      tx.update(users)
-        .set({ companyId: null, companyRole: null, updatedAt: Date.now() })
+      const members = tx
+        .select({ id: users.id, name: users.name })
+        .from(users)
         .where(eq(users.companyId, id))
-        .run();
+        .all();
+      for (const m of members) createPersonalCompany(tx, m, 'trial', trialDays);
       tx.delete(companies).where(eq(companies.id, id)).run();
     });
     audit.log({
@@ -188,6 +208,7 @@ export default async function adminRoutes(app: FastifyInstance) {
       ) {
         throw notFound('company_not_found');
       }
+      if (!target.disabled && input.disabled !== true) assertSeatFree(db, newCompanyId);
     }
     let newCompanyRole: CompanyRole | null;
     if (!newCompanyId) newCompanyRole = null;
@@ -210,7 +231,21 @@ export default async function adminRoutes(app: FastifyInstance) {
       companyRole: newCompanyRole,
       updatedAt: Date.now(),
     };
-    db.update(users).set(changes).where(eq(users.id, id)).run();
+    db.transaction((tx) => {
+      tx.update(users).set(changes).where(eq(users.id, id)).run();
+      if (target.companyId && target.companyId !== newCompanyId) {
+        dropEmptyCompany(tx, target.companyId);
+      }
+      // „Keine Firma“ gibt es nicht mehr: das Konto bekommt eine eigene (Testversion)
+      if (!newCompanyId) {
+        createPersonalCompany(
+          tx,
+          { id, name: changes.name ?? target.name },
+          'trial',
+          licenseSettings(ctx.settings).trialDays,
+        );
+      }
+    });
     if (input.disabled === true) ctx.sessions.destroyAllForUser(id);
 
     const roleChanged =
@@ -317,6 +352,7 @@ export default async function adminRoutes(app: FastifyInstance) {
   app.post('/api/admin/invitations', async (req, reply) => {
     const me = currentUser(req);
     const input = parse(adminInviteSchema, req.body);
+    if (input.companyId) assertSeatFree(db, input.companyId);
     return reply.code(201).send(await createInvitation(ctx, input, me, req.ip));
   });
 

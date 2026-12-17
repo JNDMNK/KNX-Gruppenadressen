@@ -5,6 +5,7 @@
   import { apiGet, apiPost, errorMessage } from '$lib/api';
   import { formatDate } from '$lib/format';
   import { t } from '$lib/i18n';
+  import { planLabel, untilLabel } from '$lib/license';
 
   let companies = $state<CompanyView[]>([]);
   let loaded = $state(false);
@@ -87,6 +88,7 @@
         <thead>
           <tr>
             <th>{t('admin.companyName')}</th>
+            <th>{t('license.column')}</th>
             <th>{t('admin.memberCount')}</th>
             <th>{t('admin.adminCount')}</th>
             <th>{t('admin.openInvitations')}</th>
@@ -100,6 +102,16 @@
               <td data-label={t('admin.companyName')}
                 ><a href="/admin/companies/{c.id}"><strong>{c.name}</strong></a></td
               >
+              <td data-label={t('license.column')}>
+                <span
+                  class="badge {c.license.until !== null && c.license.until <= Date.now()
+                    ? 'badge-red'
+                    : c.license.plan === 'trial'
+                      ? 'badge-warn'
+                      : 'badge-green'}">{planLabel(c.license.plan)}</span
+                >
+                <span class="muted small">{untilLabel(c.license.until)} · {c.license.seats}</span>
+              </td>
               <td data-label={t('admin.memberCount')}>{c.memberCount}</td>
               <td data-label={t('admin.adminCount')}>
                 {#if c.adminCount === 0}<span class="badge badge-warn">0</span

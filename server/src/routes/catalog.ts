@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { asc, count, eq, or } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import {
@@ -19,7 +19,9 @@ import {
   type KnxprodResult,
   type CatalogImportResult,
   type CatalogItemData,
+  hasModule,
   type CatalogItemView,
+  type CatalogScope,
   type CatalogOverview,
   type SessionUser,
 } from '@ga-planer/shared';
@@ -67,19 +69,41 @@ function toData(r: DeviceCatalogRow): CatalogItemData {
   };
 }
 
+const isGlobal = (r: DeviceCatalogRow) => r.ownerUserId === null && r.ownerCompanyId === null;
+const seesGlobal = (user: SessionUser) => hasModule(user.license, 'catalogs');
+
+/** Persönlich, Firma oder vorgefertigt (beide Besitzer leer, nur Server-Admins) */
+type CatalogOwner = Owner | { userId: null; companyId: null };
+
+function catalogOwner(user: SessionUser, scope: CatalogScope): CatalogOwner {
+  if (scope !== 'global') return ownerForScope(user, scope);
+  if (user.role !== 'superadmin') throw forbidden('catalog_global_admin');
+  return { userId: null, companyId: null };
+}
+
+const ownerWhere = (owner: CatalogOwner) =>
+  owner.companyId
+    ? eq(deviceCatalog.ownerCompanyId, owner.companyId)
+    : owner.userId
+      ? eq(deviceCatalog.ownerUserId, owner.userId)
+      : and(isNull(deviceCatalog.ownerUserId), isNull(deviceCatalog.ownerCompanyId));
+
 const canEditRow = (user: SessionUser, r: DeviceCatalogRow) =>
+  (isGlobal(r) && user.role === 'superadmin') ||
   r.ownerUserId === user.id ||
   (r.ownerCompanyId !== null &&
     r.ownerCompanyId === user.companyId &&
     user.companyRole === 'admin');
 
 const canSeeRow = (user: SessionUser, r: DeviceCatalogRow) =>
-  r.ownerUserId === user.id || (r.ownerCompanyId !== null && r.ownerCompanyId === user.companyId);
+  (isGlobal(r) && seesGlobal(user)) ||
+  r.ownerUserId === user.id ||
+  (r.ownerCompanyId !== null && r.ownerCompanyId === user.companyId);
 
 function toView(user: SessionUser, r: DeviceCatalogRow): CatalogItemView {
   return {
     id: r.id,
-    scope: r.ownerCompanyId ? 'company' : 'personal',
+    scope: isGlobal(r) ? 'global' : r.ownerCompanyId ? 'company' : 'personal',
     editable: canEditRow(user, r),
     updatedAt: r.updatedAt,
     ...toData(r),
@@ -88,9 +112,12 @@ function toView(user: SessionUser, r: DeviceCatalogRow): CatalogItemView {
 }
 
 function visibleRows(db: Db, user: SessionUser): DeviceCatalogRow[] {
-  const where = user.companyId
+  const own = user.companyId
     ? or(eq(deviceCatalog.ownerUserId, user.id), eq(deviceCatalog.ownerCompanyId, user.companyId))
     : eq(deviceCatalog.ownerUserId, user.id);
+  const where = seesGlobal(user)
+    ? or(own, and(isNull(deviceCatalog.ownerUserId), isNull(deviceCatalog.ownerCompanyId)))
+    : own;
   return db
     .select()
     .from(deviceCatalog)
@@ -99,28 +126,12 @@ function visibleRows(db: Db, user: SessionUser): DeviceCatalogRow[] {
     .all();
 }
 
-function ownerRows(db: Db, owner: Owner): DeviceCatalogRow[] {
-  return db
-    .select()
-    .from(deviceCatalog)
-    .where(
-      owner.companyId
-        ? eq(deviceCatalog.ownerCompanyId, owner.companyId)
-        : eq(deviceCatalog.ownerUserId, owner.userId!),
-    )
-    .all();
+function ownerRows(db: Db, owner: CatalogOwner): DeviceCatalogRow[] {
+  return db.select().from(deviceCatalog).where(ownerWhere(owner)).all();
 }
 
-function countFor(db: Db, owner: Owner): number {
-  return db
-    .select({ n: count() })
-    .from(deviceCatalog)
-    .where(
-      owner.companyId
-        ? eq(deviceCatalog.ownerCompanyId, owner.companyId)
-        : eq(deviceCatalog.ownerUserId, owner.userId!),
-    )
-    .get()!.n;
+function countFor(db: Db, owner: CatalogOwner): number {
+  return db.select({ n: count() }).from(deviceCatalog).where(ownerWhere(owner)).get()!.n;
 }
 
 /** Aktoren-Katalog: persönliche und Firmen-Einträge */
@@ -159,13 +170,14 @@ export default async function catalogRoutes(app: FastifyInstance) {
     return {
       items: visibleRows(db, user).map((r) => toView(user, r)),
       canEditCompany: Boolean(user.companyId && user.companyRole === 'admin'),
+      canEditGlobal: user.role === 'superadmin',
     };
   });
 
   app.post('/api/catalog', async (req, reply) => {
     const user = currentUser(req);
     const { scope, ...data } = parse(createCatalogItemSchema, req.body);
-    const owner = ownerForScope(user, scope);
+    const owner = catalogOwner(user, scope);
     if (countFor(db, owner) >= MAX_CATALOG_ITEMS) {
       throw badRequest('catalog_limit', { max: MAX_CATALOG_ITEMS });
     }
@@ -205,7 +217,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
   app.post('/api/catalog/import', async (req): Promise<CatalogImportResult> => {
     const user = currentUser(req);
     const input = parse(catalogImportSchema, req.body);
-    const owner = ownerForScope(user, input.scope);
+    const owner = catalogOwner(user, input.scope);
     const { items, errors } = parseCatalogCsv(input.csv);
     const existing = new Map(ownerRows(db, owner).map((r) => [catalogKey(toData(r)), r]));
     const result: CatalogImportResult = { created: 0, updated: 0, skipped: 0, errors };
@@ -292,7 +304,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
   app.post('/api/catalog/knxprod/import', async (req): Promise<KnxprodImportResult> => {
     const user = currentUser(req);
     const input = parse(knxprodImportSchema, req.body);
-    const owner = ownerForScope(user, input.scope);
+    const owner = catalogOwner(user, input.scope);
     const existing = new Map(ownerRows(db, owner).map((r) => [catalogKey(toData(r)), r]));
     let total = existing.size;
     const result: KnxprodImportResult = { created: 0, updated: 0 };

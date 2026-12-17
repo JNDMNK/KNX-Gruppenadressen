@@ -11,6 +11,7 @@ import {
   type PlanSaved,
   type ProjectDetail,
 } from '@ga-planer/shared';
+import { session } from '$lib/session.svelte';
 import { ApiFailure, api } from '$lib/api';
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'conflict';
@@ -121,7 +122,10 @@ export class PlanEditor {
   }
   /** Plausibilitätsprüfung (Statuszeile und Adressliste teilen sich das Ergebnis) */
   readonly checks: PlanCheck[] = $derived(checkPlan(this.readPlan, this.result));
-  readonly readOnly = $derived(this.project.access === 'read');
+  /** Nur lesen: Freigabe „lesen“ oder abgelaufene Lizenz */
+  readonly readOnly = $derived(
+    this.project.access === 'read' || Boolean(session.user?.license.expired),
+  );
   readonly canUndo = $derived(this.past.length > 0);
   readonly canRedo = $derived(this.future.length > 0);
 

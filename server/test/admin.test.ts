@@ -44,7 +44,14 @@ describe('Einladungen (Server-Admin)', () => {
 
     const user = await acceptInvite(t.app, body.link, 'Neu');
     const me = (await user.get('/api/auth/me')).json().user;
-    expect(me).toMatchObject({ email: 'neu@example.test', role: 'user', companyId: null });
+    // Einzelnutzer bekommen eine eigene Firma mit Testversion
+    expect(me).toMatchObject({
+      email: 'neu@example.test',
+      role: 'user',
+      companyName: 'Neu',
+      companyRole: 'admin',
+      license: { plan: 'trial', expired: false, daysLeft: 14, exempt: false },
+    });
 
     const again = await new TestClient(t.app, nextIp()).init();
     const res2 = await again.post(`/api/invitations/${token}/accept`, {
@@ -150,10 +157,9 @@ describe('Firmen (Server-Admin)', () => {
       (await admin.patch(`/api/admin/companies/${company.id}`, { name: 'Neu' })).json().name,
     ).toBe('Neu');
     expect((await admin.delete(`/api/admin/companies/${company.id}`)).statusCode).toBe(200);
-    expect((await x.get('/api/auth/me')).json().user).toMatchObject({
-      companyId: null,
-      companyRole: null,
-    });
+    const xMe = (await x.get('/api/auth/me')).json().user;
+    expect(xMe).toMatchObject({ companyRole: 'admin', license: { plan: 'trial' } });
+    expect(xMe.companyId).not.toBe(company.id);
     expect((await admin.get(`/api/admin/companies/${company.id}`)).statusCode).toBe(404);
   });
 });
@@ -201,9 +207,10 @@ describe('Nutzerverwaltung (Server-Admin)', () => {
     expect(
       (await admin.patch(`/api/admin/users/${mId}`, { companyRole: 'admin' })).statusCode,
     ).toBe(200);
-    expect(
-      (await admin.patch(`/api/admin/users/${aId}`, { companyId: null })).json(),
-    ).toMatchObject({ companyId: null, companyRole: null });
+    // „Keine Firma“: das Konto bekommt eine eigene
+    const moved = (await admin.patch(`/api/admin/users/${aId}`, { companyId: null })).json();
+    expect(moved.companyRole).toBe('admin');
+    expect(moved.companyId).not.toBe(company.id);
     expect((await admin.get(`/api/admin/companies/${company.id}`)).json().company.adminCount).toBe(
       1,
     );

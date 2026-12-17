@@ -6,6 +6,7 @@
   import { page } from '$app/state';
   import AppShell from '$lib/components/AppShell.svelte';
   import ConfirmHost from '$lib/components/ConfirmHost.svelte';
+  import LicenseBanner from '$lib/components/LicenseBanner.svelte';
   import { errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
   import { session } from '$lib/session.svelte';
@@ -16,9 +17,9 @@
   let loadError = $state('');
 
   /** Seiten, die ohne Anmeldung erreichbar sind. */
-  const PUBLIC_ROUTES = ['/login', '/setup', '/forgot', '/invite/', '/reset/', '/s/'];
+  const PUBLIC_ROUTES = ['/login', '/register', '/setup', '/forgot', '/invite/', '/reset/', '/s/'];
   /** Davon: Seiten, von denen angemeldete Nutzer auf die Startseite geleitet werden. */
-  const GUEST_ONLY = ['/login', '/setup', '/forgot'];
+  const GUEST_ONLY = ['/login', '/register', '/setup', '/forgot'];
   const isPublic = $derived(PUBLIC_ROUTES.some((p) => page.url.pathname.startsWith(p)));
   const isGuestOnly = $derived(GUEST_ONLY.some((p) => page.url.pathname.startsWith(p)));
 
@@ -76,6 +77,7 @@
   {@render children()}
 {:else if session.user}
   <AppShell>
+    <LicenseBanner />
     {@render children()}
   </AppShell>
 {/if}

@@ -369,9 +369,10 @@ describe('Sichtbarkeit und Rechte', () => {
       (await a.member.post('/api/templates/guidelines', { name: 'X', scope: 'company' })).json()
         .code,
     ).toBe('company_admin_required');
+    // Einzelnutzer haben eine eigene Firma und pflegen dort ihre Firmenvorlagen
     expect(
       (await solo.post('/api/templates/guidelines', { name: 'X', scope: 'company' })).statusCode,
-    ).toBe(403);
+    ).toBe(201);
 
     // Andere Firma, Einzelnutzer, Server-Admin: nichts
     for (const other of [b.admin, b.member, solo, superadmin]) {

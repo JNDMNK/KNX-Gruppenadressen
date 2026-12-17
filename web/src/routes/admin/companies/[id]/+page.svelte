@@ -5,6 +5,7 @@
   import type { CompanyDetail, UserView } from '@ga-planer/shared';
   import InvitationList from '$lib/components/InvitationList.svelte';
   import InviteForm from '$lib/components/InviteForm.svelte';
+  import LicenseEditor from '$lib/components/LicenseEditor.svelte';
   import { apiDelete, apiGet, apiPatch, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { formatDateTime, roleLabel } from '$lib/format';
@@ -94,6 +95,18 @@
   {#if detail.company.adminCount === 0}
     <div class="alert alert-warning">{t('admin.noAdminWarning')}</div>
   {/if}
+
+  <section class="card stack">
+    <h2>{t('license.edit')}</h2>
+    {#key detail.company.id}
+      <LicenseEditor
+        companyId={detail.company.id}
+        license={detail.company.license}
+        members={detail.members.length}
+        onsaved={load}
+      />
+    {/key}
+  </section>
 
   <div class="grid-2">
     <section class="card stack">

@@ -92,6 +92,13 @@
       "when": 1797527839501,
       "tag": "0012_device_catalog_bus_ma",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1797532336496,
+      "tag": "0013_license",
+      "breakpoints": true
     }
   ]
 }

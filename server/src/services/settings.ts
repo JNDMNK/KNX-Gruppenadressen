@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { SmtpSecurity } from '@ga-planer/shared';
+import type { LicenseSettings, SmtpSecurity } from '@ga-planer/shared';
 import type { Db } from '../db/index.js';
 import { settings } from '../db/schema.js';
 
@@ -16,6 +16,9 @@ export interface StoredSmtp {
 
 export interface SettingsMap {
   smtp: StoredSmtp;
+  license: LicenseSettings;
+  /** Einmalige Umstellung: jeder Nutzer bekommt eine Firma (Bestand: unbegrenzt) */
+  personalCompaniesDone: boolean;
 }
 
 export function createSettings(db: Db) {

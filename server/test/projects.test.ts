@@ -360,11 +360,13 @@ describe('Projekte: Mandantentrennung und Freigabe', () => {
     expect((await a.member.get(`/api/projects/${p.id}`)).statusCode).toBe(200);
   });
 
-  it('Einzelnutzer können nicht freigeben', async () => {
+  it('Einzelnutzer haben eine eigene Firma; eine Freigabe erreicht niemanden sonst', async () => {
     const p = await createProject(solo);
     const r = await solo.patch(`/api/projects/${p.id}`, { sharing: 'company_read' });
-    expect(r.statusCode).toBe(400);
-    expect(r.json().code).toBe('no_company');
+    expect(r.statusCode).toBe(200);
+    for (const other of [a.admin, a.member, b.admin]) {
+      expect((await other.get(`/api/projects/${p.id}`)).statusCode).toBe(404);
+    }
   });
 });
 

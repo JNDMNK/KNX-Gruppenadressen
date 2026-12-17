@@ -29,7 +29,12 @@ describe('Setup-Assistent', () => {
   it('legt den Server-Admin an und meldet ihn an', async () => {
     const c = await setupAdmin(t.app);
     const me = (await c.get('/api/auth/me')).json();
-    expect(me.user).toMatchObject({ email: ADMIN.email, role: 'superadmin', companyId: null });
+    expect(me.user).toMatchObject({
+      email: ADMIN.email,
+      role: 'superadmin',
+      companyRole: 'admin',
+      license: { exempt: true, expired: false },
+    });
   });
 
   it('lässt sich nur einmal ausführen', async () => {

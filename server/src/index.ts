@@ -6,6 +6,7 @@ import { APP_VERSION } from './lib/version.js';
 import { MIGRATIONS_DIR } from './lib/paths.js';
 import { applyPendingRestore } from './services/backup.js';
 import { backfillProjectStats } from './services/projects.js';
+import { ensurePersonalCompanies, runLicenseReminders } from './services/license.js';
 
 async function main() {
   const { config, secretWarning } = loadConfig();
@@ -45,12 +46,22 @@ async function main() {
   }
   if (backfilled > 0) app.log.info({ projects: backfilled }, 'Projekt-Kennzahlen nachberechnet');
 
+  const personal = ensurePersonalCompanies(ctx);
+  if (personal > 0) app.log.info({ users: personal }, 'Eigene Firmen für Einzelnutzer angelegt');
+  const runReminders = () =>
+    runLicenseReminders(ctx, (err) => app.log.warn({ err }, 'Lizenz-Erinnerung fehlgeschlagen'))
+      .then((n) => n > 0 && app.log.info({ mails: n }, 'Lizenz-Erinnerungen verschickt'))
+      .catch((err) => app.log.error({ err }, 'Lizenz-Erinnerungen fehlgeschlagen'));
+
   const runBackup = () =>
     ctx.backups
       .autoBackupIfDue()
       .then((b) => b && app.log.info({ backup: b.name }, 'Automatisches Backup erstellt'))
       .catch((err) => app.log.error({ err }, 'Automatisches Backup fehlgeschlagen'));
-  const firstBackup = setTimeout(runBackup, 60 * 1000);
+  const firstBackup = setTimeout(() => {
+    void runBackup();
+    void runReminders();
+  }, 60 * 1000);
   firstBackup.unref();
 
   const maintenance = setInterval(
@@ -58,6 +69,7 @@ async function main() {
       const purged = ctx.sessions.purgeExpired();
       if (purged > 0) app.log.debug({ purged }, 'Abgelaufene Sessions entfernt');
       void runBackup();
+      void runReminders();
     },
     60 * 60 * 1000,
   );

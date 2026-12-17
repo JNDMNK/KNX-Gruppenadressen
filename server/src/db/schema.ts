@@ -16,6 +16,19 @@ export const companies = sqliteTable('companies', {
   onlyCompanyTemplates: integer('only_company_templates', { mode: 'boolean' })
     .notNull()
     .default(false),
+  /** Lizenz: trial, solo, company, custom. Bestehende Firmen bleiben unbegrenzt (custom). */
+  licensePlan: text('license_plan', { enum: ['trial', 'solo', 'company', 'custom'] })
+    .notNull()
+    .default('custom'),
+  licenseSeats: integer('license_seats').notNull().default(5),
+  /** Ablauf (ms), null = unbegrenzt */
+  licenseUntil: integer('license_until'),
+  licenseModules: text('license_modules', { mode: 'json' })
+    .$type<string[]>()
+    .notNull()
+    .default(sql`'["csv","print","catalogs","ets"]'`),
+  /** Zuletzt verschickte Ablauf-Erinnerung ("<until>:<tage>"), damit sie nur einmal kommt */
+  licenseReminder: text('license_reminder'),
   createdAt: integer('created_at').notNull().default(now),
   updatedAt: integer('updated_at').notNull().default(now),
 });
@@ -379,6 +392,34 @@ export const deviceCatalog = sqliteTable(
   ],
 );
 
+/** Lizenzanfragen von Firmen an den Server-Admin */
+export const licenseRequests = sqliteTable(
+  'license_requests',
+  {
+    id: text('id').primaryKey(),
+    companyId: text('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    plan: text('plan', { enum: ['trial', 'solo', 'company', 'custom'] }).notNull(),
+    seats: integer('seats').notNull(),
+    modules: text('modules', { mode: 'json' }).$type<string[]>().notNull(),
+    message: text('message').notNull().default(''),
+    status: text('status', { enum: ['open', 'done', 'rejected'] })
+      .notNull()
+      .default('open'),
+    createdAt: integer('created_at').notNull().default(now),
+    handledAt: integer('handled_at'),
+    handledByUserId: text('handled_by_user_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+  },
+  (t) => [
+    index('license_requests_company_idx').on(t.companyId),
+    index('license_requests_status_idx').on(t.status),
+  ],
+);
+
 /** Schlüssel/Wert-Einstellungen des Servers (SMTP, globale Optionen …). */
 export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
@@ -391,6 +432,7 @@ export type DeviceCatalogRow = typeof deviceCatalog.$inferSelect;
 export type ProjectShare = typeof projectShares.$inferSelect;
 export type ShareComment = typeof shareComments.$inferSelect;
 export type Company = typeof companies.$inferSelect;
+export type LicenseRequestRow = typeof licenseRequests.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
 export type Guideline = typeof guidelines.$inferSelect;

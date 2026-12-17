@@ -18,6 +18,8 @@ declare module 'fastify' {
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Erreichbar, solange eine vorgeschriebene 2FA noch nicht eingerichtet ist */
 const MFA_SETUP_ALLOWED = ['/api/auth/', '/api/profile', '/api/status', '/api/health'];
+/** Bei abgelaufener Lizenz weiter möglich: Anmeldung, Profil, Firma (Mitglieder, Lizenzanfrage) */
+const LICENSE_EXPIRED_ALLOWED = ['/api/auth/', '/api/profile', '/api/company'];
 
 export function cookieOptions(maxAgeSeconds?: number) {
   return {
@@ -65,6 +67,15 @@ export default fp(async function authPlugin(app: FastifyInstance) {
 
     if (req.user?.mfaSetupRequired && !MFA_SETUP_ALLOWED.some((p) => req.url.startsWith(p))) {
       throw new AppError(403, 'mfa_setup_required');
+    }
+
+    // Abgelaufene Lizenz: nur noch lesen
+    if (
+      req.user?.license.expired &&
+      !SAFE_METHODS.has(req.method) &&
+      !LICENSE_EXPIRED_ALLOWED.some((p) => req.url.startsWith(p))
+    ) {
+      throw new AppError(403, 'license_expired');
     }
 
     if (!SAFE_METHODS.has(req.method)) {

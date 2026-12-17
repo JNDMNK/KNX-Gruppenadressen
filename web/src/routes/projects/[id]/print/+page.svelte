@@ -23,6 +23,7 @@
   import { formatDateTime } from '$lib/format';
   import { t } from '$lib/i18n';
   import { buildingBlocks } from '$lib/building';
+  import { canUse } from '$lib/license';
   import TemplateIcon from '$lib/components/TemplateIcon.svelte';
 
   type Layout = 'rooms' | 'addresses' | 'roombook' | 'cabinet' | 'labels' | 'keys' | 'links';
@@ -311,6 +312,11 @@
   <a href={`/projects/${id}`}>← {t('print.back')}</a>
   <h1>{t('print.title')}</h1>
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
+  {#if !canUse('print')}
+    <div class="alert alert-warning" role="status">
+      {t('license.moduleShort_print')}: {t('license.notIncluded')}
+    </div>
+  {/if}
   <div class="opts card">
     <fieldset>
       <legend>{t('print.layout')}</legend>
@@ -348,8 +354,11 @@
       <fieldset>
         <legend>{t('print.linksOptions')}</legend>
         <span class="muted small">{t('print.linksHint')}</span>
-        <button class="btn btn-sm" type="button" onclick={downloadLinks} disabled={!links.length}
-          >{t('links.csv')}</button
+        <button
+          class="btn btn-sm"
+          type="button"
+          onclick={downloadLinks}
+          disabled={!links.length || !canUse('csv')}>{t('links.csv')}</button
         >
       </fieldset>
     {:else if layout === 'labels'}
@@ -442,7 +451,7 @@
   </div>
 </div>
 
-{#if project && result}
+{#if project && result && canUse('print')}
   <article class="doc">
     <header class="dhead">
       <h1>

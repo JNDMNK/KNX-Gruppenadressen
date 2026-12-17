@@ -144,6 +144,9 @@
         </button>
       {/if}
       <a class="forgot" href="/forgot">{t('login.forgot')}</a>
+      {#if session.registrationOpen}
+        <a class="forgot" href="/register">{t('register.link')}</a>
+      {/if}
     </form>
   </AuthCard>
 {:else}

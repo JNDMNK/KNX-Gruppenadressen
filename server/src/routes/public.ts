@@ -15,6 +15,7 @@ import { parse } from '../lib/validate.js';
 import { findOpenInvitationByToken } from '../services/invitations.js';
 import { passwordResetMail } from '../services/mail-templates.js';
 import { startSession } from './auth.js';
+import { createPersonalCompany, licenseSettings } from '../services/license.js';
 
 const tokenParams = z.object({ token: z.string().min(10).max(200) });
 export const RESET_TTL_MS = 60 * 60 * 1000;
@@ -89,6 +90,15 @@ export default async function publicRoutes(app: FastifyInstance) {
           companyRole: companyExists ? (inv.companyRole ?? 'member') : null,
         })
         .run();
+      // Ohne Firma: eigene Firma mit Testversion (Server-Admins sind ohnehin ausgenommen)
+      if (!companyExists) {
+        createPersonalCompany(
+          tx,
+          { id: userId, name: input.name },
+          'trial',
+          licenseSettings(ctx.settings).trialDays,
+        );
+      }
       tx.update(invitations)
         .set({ acceptedAt: Date.now(), acceptedUserId: userId })
         .where(eq(invitations.id, inv.id))

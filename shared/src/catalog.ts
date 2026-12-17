@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { DEVICE_TYPES, MAX_CHANNELS, type DeviceType } from './schemas/projects.js';
-import { TEMPLATE_SCOPES, type TemplateScope } from './schemas/templates.js';
 import { deviceProfileSchema, type DeviceProfile } from './schemas/knx-profile.js';
 
 /** Aktoren-Katalog: Geräte von Herstellern (ABB, Gira, MDT …) mit Preisen und Breite */
 
 export const MAX_CATALOG_ITEMS = 5000;
+/** Persönlich, Firma oder vorgefertigt (vom Server-Admin gepflegt, mit Lizenzmodul „Kataloge“) */
+export const CATALOG_SCOPES = ['personal', 'company', 'global'] as const;
+export type CatalogScope = (typeof CATALOG_SCOPES)[number];
 export const MAX_CATALOG_DESCRIPTION = 20_000;
 
 const text = (max: number) => z.string().trim().max(max, { error: 'too_long' });
@@ -43,7 +45,7 @@ export type CatalogItemData = z.output<typeof catalogItemDataSchema>;
 export type CatalogItemInput = z.input<typeof catalogItemDataSchema>;
 
 export const createCatalogItemSchema = catalogItemDataSchema.extend({
-  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+  scope: z.enum(CATALOG_SCOPES).default('personal'),
 });
 
 /** Kurzinfo zum Geräteprofil aus einer KNX-Produktdatei */
@@ -55,7 +57,7 @@ export interface ProfileInfo {
 
 export interface CatalogItemView extends CatalogItemData {
   id: string;
-  scope: TemplateScope;
+  scope: CatalogScope;
   editable: boolean;
   updatedAt: number;
   profileInfo: ProfileInfo | null;
@@ -94,7 +96,7 @@ export interface KnxprodResult {
 }
 
 export const knxprodImportSchema = z.object({
-  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+  scope: z.enum(CATALOG_SCOPES).default('personal'),
   items: z
     .array(
       z.object({
@@ -126,12 +128,14 @@ export interface CatalogOverview {
   items: CatalogItemView[];
   /** Nutzer darf Firmenkatalog pflegen */
   canEditCompany: boolean;
+  /** Nutzer darf vorgefertigte Kataloge pflegen (Server-Admin) */
+  canEditGlobal: boolean;
 }
 
 export const CATALOG_IMPORT_MODES = ['skip', 'update'] as const;
 export const catalogImportSchema = z.object({
   csv: z.string().max(5_000_000),
-  scope: z.enum(TEMPLATE_SCOPES).default('personal'),
+  scope: z.enum(CATALOG_SCOPES).default('personal'),
   /** Vorhandene Artikel (Hersteller + Artikelnummer) überspringen oder aktualisieren */
   mode: z.enum(CATALOG_IMPORT_MODES).default('update'),
   dryRun: z.boolean().default(false),

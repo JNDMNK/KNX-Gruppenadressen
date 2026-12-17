@@ -41,15 +41,14 @@ export function startSession(
     cookieOptions(Math.floor(app.ctx.config.sessionTtlMs / 1000)),
   );
   const row = app.ctx.db
-    .select({ user: users, companyName: companies.name, enforce2fa: companies.enforce2fa })
+    .select({ user: users, company: companies })
     .from(users)
     .leftJoin(companies, eq(companies.id, users.companyId))
     .where(eq(users.id, userId))
     .get();
   if (!row) throw unauthorized();
   app.ctx.db.update(users).set({ lastLoginAt: Date.now() }).where(eq(users.id, userId)).run();
-  return toSessionUser(row.user, row.companyName, {
-    enforce2fa: row.enforce2fa ?? false,
+  return toSessionUser(row.user, row.company, {
     passkeys: passkeyCount(app.ctx.db, userId),
   });
 }

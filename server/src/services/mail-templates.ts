@@ -101,3 +101,72 @@ export function testMail(to: string, publicUrl: string): MailMessage {
     html: layout(title, paragraphs),
   };
 }
+
+const day = (ms: number) =>
+  new Intl.DateTimeFormat('de-DE', {
+    dateStyle: 'medium',
+    timeZone: process.env.TZ || 'Europe/Berlin',
+  }).format(ms);
+
+/** Bestätigung der Selbst-Registrierung (Testversion) */
+export function registrationMail(opts: {
+  to: string;
+  name: string;
+  link: string;
+  trialDays: number;
+  expiresAt: number;
+}): MailMessage {
+  const title = 'Testversion bestätigen';
+  const paragraphs = [
+    `Hallo ${opts.name},`,
+    `vielen Dank für dein Interesse am GA-Planer. Über den folgenden Link bestätigst du deine E-Mail-Adresse und legst dein Passwort fest. Danach kannst du den GA-Planer ${opts.trialDays} Tage lang mit allen Funktionen testen.`,
+  ];
+  const footer = `Der Link ist gültig bis ${fmt(opts.expiresAt)}. Wenn du dich nicht registriert hast, ignoriere diese E-Mail.`;
+  return {
+    to: opts.to,
+    subject: 'GA-Planer: Testversion bestätigen',
+    text: text(title, paragraphs, opts.link, footer),
+    html: layout(title, paragraphs, { label: 'Bestätigen und loslegen', url: opts.link }, footer),
+  };
+}
+
+/** Hinweis an die Server-Admins (Anfragen, neue Testversionen) */
+export function adminNoticeMail(opts: {
+  to: string;
+  subject: string;
+  paragraphs: string[];
+  link: string;
+  linkLabel: string;
+}): MailMessage {
+  return {
+    to: opts.to,
+    subject: `GA-Planer: ${opts.subject}`,
+    text: text(opts.subject, opts.paragraphs, opts.link),
+    html: layout(opts.subject, opts.paragraphs, { label: opts.linkLabel, url: opts.link }),
+  };
+}
+
+/** Erinnerung an den Ablauf der Lizenz bzw. Testversion */
+export function licenseReminderMail(opts: {
+  to: string;
+  name: string;
+  companyName: string;
+  trial: boolean;
+  until: number;
+  daysLeft: number;
+  link: string;
+}): MailMessage {
+  const what = opts.trial ? 'Die Testversion' : 'Die Lizenz';
+  const title = `${what} läuft bald ab`;
+  const paragraphs = [
+    `Hallo ${opts.name},`,
+    `${what} für „${opts.companyName}“ läuft am ${day(opts.until)} ab (noch ${opts.daysLeft} ${opts.daysLeft === 1 ? 'Tag' : 'Tage'}).`,
+    'Danach lassen sich die Projekte weiter ansehen, aber nicht mehr bearbeiten. Es werden keine Daten gelöscht. Unter „Firma → Lizenz“ kannst du eine Lizenz anfragen.',
+  ];
+  return {
+    to: opts.to,
+    subject: `GA-Planer: ${title}`,
+    text: text(title, paragraphs, opts.link),
+    html: layout(title, paragraphs, { label: 'Lizenz anfragen', url: opts.link }),
+  };
+}

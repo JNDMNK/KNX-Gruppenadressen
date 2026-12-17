@@ -1,3 +1,4 @@
+import type { LicenseData, LicenseInfo } from './license.js';
 import type {
   AddressScheme,
   FunctionTemplateData,
@@ -29,6 +30,8 @@ export interface SessionUser {
   mfaRequired: boolean;
   /** 2FA vorgeschrieben, aber noch nicht eingerichtet: nur Profil/Sicherheit erreichbar */
   mfaSetupRequired: boolean;
+  /** Lizenz der Firma (Server-Admins: ausgenommen, alle Module) */
+  license: LicenseInfo;
 }
 
 export interface MeResponse {
@@ -77,6 +80,10 @@ export interface StatusResponse {
   setupRequired: boolean;
   version: string;
   mailConfigured: boolean;
+  /** Testversion kann selbst registriert werden */
+  registrationOpen: boolean;
+  /** Dauer der Testversion in Tagen */
+  trialDays: number;
 }
 
 export interface HealthResponse {
@@ -142,6 +149,7 @@ export interface CompanyView {
   adminCount: number;
   openInvitations: number;
   createdAt: number;
+  license: LicenseData;
 }
 
 export interface CompanyDetail {

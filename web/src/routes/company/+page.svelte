@@ -3,6 +3,7 @@
   import type { CompanyDetail, UserView } from '@ga-planer/shared';
   import InvitationList from '$lib/components/InvitationList.svelte';
   import InviteForm from '$lib/components/InviteForm.svelte';
+  import LicenseCard from '$lib/components/LicenseCard.svelte';
   import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { formatDateTime, mfaLabel, roleLabel } from '$lib/format';
@@ -74,6 +75,27 @@
     }
   }
 
+  let companyName = $state('');
+  $effect(() => {
+    if (detail) companyName = detail.company.name;
+  });
+
+  async function saveName(e: SubmitEvent) {
+    e.preventDefault();
+    settingsMsg = '';
+    error = '';
+    try {
+      const company = await apiPatch<CompanyDetail['company']>('/api/company/settings', {
+        name: companyName,
+      });
+      if (detail) detail.company = company;
+      await session.refresh();
+      settingsMsg = t('common.saved');
+    } catch (err) {
+      error = errorMessage(err);
+    }
+  }
+
   async function reset2fa(m: UserView) {
     const ok = await confirmDialog({
       title: t('security.reset2fa'),
@@ -100,6 +122,8 @@
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
 
   {#if detail}
+    <LicenseCard />
+
     <section class="card stack">
       <h2>{t('company.members')} ({detail.members.length})</h2>
       <div class="table-wrap">
@@ -173,6 +197,15 @@
     <section class="card stack">
       <h2>{t('company.settings')}</h2>
       {#if settingsMsg}<div class="alert alert-success" role="status">{settingsMsg}</div>{/if}
+      <form class="row rename" onsubmit={saveName}>
+        <label>
+          {t('company.nameLabel')}
+          <input bind:value={companyName} required maxlength="120" />
+        </label>
+        <button class="btn" type="submit" disabled={companyName.trim() === detail.company.name}
+          >{t('common.save')}</button
+        >
+      </form>
       <label class="switch-row">
         <input
           type="checkbox"
@@ -202,3 +235,15 @@
     <p class="muted">{t('common.loading')}</p>
   {/if}
 </div>
+
+<style>
+  .rename {
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .rename label {
+    flex: 1;
+    min-width: 12rem;
+  }
+</style>

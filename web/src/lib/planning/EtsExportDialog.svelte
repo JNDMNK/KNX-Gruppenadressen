@@ -13,6 +13,7 @@
     type EtsCsvFormat,
   } from '@ga-planer/shared';
   import { t } from '$lib/i18n';
+  import { canUse } from '$lib/license';
   import type { PlanEditor } from './editor.svelte';
 
   let { editor, onclose }: { editor: PlanEditor; onclose: () => void } = $props();
@@ -98,7 +99,11 @@
 
   onMount(() => dialog?.showModal());
 
+  // Lizenzmodule: ETS-App-Export bzw. Exporte (CSV, Home Assistant)
+  const allowed = $derived(target === 'etsapp' ? canUse('ets') : canUse('csv'));
+
   function download() {
+    if (!allowed) return;
     localStorage.setItem(
       PREF_KEY,
       JSON.stringify({ format, delimiter, reserves, target, appendRoom, deviceHints }),
@@ -147,6 +152,9 @@
     }}
   >
     <h2 id="csv-exp-title">{t('csv.exportDialogTitle')}</h2>
+    {#if !allowed}
+      <div class="alert alert-warning" role="status">{t('license.notIncluded')}</div>
+    {/if}
     <div class="seg" role="radiogroup" aria-label={t('csv.target')}>
       <label class:on={target === 'ets'}
         ><input type="radio" bind:group={target} value="ets" />{t('csv.targetEts')}</label
@@ -202,7 +210,7 @@
         <button class="btn" type="button" onclick={() => dialog?.close()}
           >{t('common.cancel')}</button
         >
-        <button class="btn btn-primary" type="submit" disabled={!app.counts.addresses}
+        <button class="btn btn-primary" type="submit" disabled={!app.counts.addresses || !allowed}
           >{t('etsApp.download')}</button
         >
       </div>
@@ -240,14 +248,14 @@
         </ol>
       </details>
       <div class="row buttons">
-        <button class="btn" type="button" onclick={copy} disabled={!ha.entities.length}
+        <button class="btn" type="button" onclick={copy} disabled={!ha.entities.length || !allowed}
           >{copied ? t('ha.copied') : t('ha.copy')}</button
         >
         <span class="spacer"></span>
         <button class="btn" type="button" onclick={() => dialog?.close()}
           >{t('common.cancel')}</button
         >
-        <button class="btn btn-primary" type="submit" disabled={!ha.entities.length}
+        <button class="btn btn-primary" type="submit" disabled={!ha.entities.length || !allowed}
           >{t('ha.download')}</button
         >
       </div>
@@ -313,7 +321,7 @@
         <button class="btn" type="button" onclick={() => dialog?.close()}
           >{t('common.cancel')}</button
         >
-        <button class="btn btn-primary" type="submit" disabled={out.count === 0}
+        <button class="btn btn-primary" type="submit" disabled={out.count === 0 || !allowed}
           >{t('csv.download')}</button
         >
       </div>

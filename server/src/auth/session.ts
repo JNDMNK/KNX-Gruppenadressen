@@ -1,7 +1,8 @@
 import { and, eq, lt } from 'drizzle-orm';
 import type { SessionUser } from '@ga-planer/shared';
 import type { Db } from '../db/index.js';
-import { companies, sessions, users, type User } from '../db/schema.js';
+import { companies, sessions, users, type Company, type User } from '../db/schema.js';
+import { userLicense } from '../services/license.js';
 import { passkeyCount } from './mfa.js';
 import { randomToken, sha256 } from '../lib/crypto.js';
 
@@ -45,8 +46,7 @@ export function createSessionStore(db: Db, ttlMs: number) {
         .select({
           session: sessions,
           user: users,
-          companyName: companies.name,
-          enforce2fa: companies.enforce2fa,
+          company: companies,
         })
         .from(sessions)
         .innerJoin(users, eq(users.id, sessions.userId))
@@ -69,8 +69,7 @@ export function createSessionStore(db: Db, ttlMs: number) {
       return {
         sessionId: id,
         user: row.user,
-        sessionUser: toSessionUser(row.user, row.companyName, {
-          enforce2fa: row.enforce2fa ?? false,
+        sessionUser: toSessionUser(row.user, row.company, {
           passkeys: passkeyCount(db, row.user.id),
         }),
       };
@@ -116,11 +115,12 @@ export type SessionStore = ReturnType<typeof createSessionStore>;
 
 export function toSessionUser(
   user: User,
-  companyName: string | null,
-  mfa: { enforce2fa: boolean; passkeys: number },
+  company: Company | null,
+  mfa: { passkeys: number },
 ): SessionUser {
   const mfaEnabled = user.totpEnabled || mfa.passkeys > 0;
-  const mfaRequired = !!user.companyId && mfa.enforce2fa;
+  const companyName = company?.name ?? null;
+  const mfaRequired = !!user.companyId && (company?.enforce2fa ?? false);
   return {
     id: user.id,
     email: user.email,
@@ -132,5 +132,6 @@ export function toSessionUser(
     mfaEnabled,
     mfaRequired,
     mfaSetupRequired: mfaRequired && !mfaEnabled,
+    license: userLicense(user.role, user.companyId ? company : null),
   };
 }

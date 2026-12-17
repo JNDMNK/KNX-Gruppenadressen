@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.53:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen samt Abgleich mit der Planung, JSON-Export für eine ETS-App, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Geräte- und Kanalplanung mit Aktoren, Sensoren/Tastern und Systemgeräten (z. B. Gira X1, S1) samt Stückliste, Topologie mit Linien, automatischer Vergabe der physikalischen Adressen und Buslast, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Geräte-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Raumbuch für Kunden und Taster-Beschriftung, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.1.0:** Setup-Assistent, Lizenzen mit Testversion, Paketen (Module) und Lizenzanfragen, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen samt Abgleich mit der Planung, JSON-Export für eine ETS-App, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Geräte- und Kanalplanung mit Aktoren, Sensoren/Tastern und Systemgeräten (z. B. Gira X1, S1) samt Stückliste, Topologie mit Linien, automatischer Vergabe der physikalischen Adressen und Buslast, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Geräte-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Raumbuch für Kunden und Taster-Beschriftung, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -90,9 +90,27 @@ openssl rand -base64 48
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Server-Admin** | Firmen anlegen, umbenennen und löschen; alle Nutzer verwalten (Rolle, Firma, sperren, löschen); Einladungen für alle Firmen; SMTP-Einstellungen. Projektinhalte anderer Nutzer sieht er nicht. |
 | **Firmen-Admin** | Mitglieder der eigenen Firma einladen, befördern, herabstufen und entfernen; Firmeneinstellungen; Firmenvorlagen anlegen und ändern. Jede Firma behält mindestens einen Firmen-Admin.          |
-| **Benutzer**     | Eigene Projekte und Vorlagen; entweder Mitglied einer Firma oder Einzelnutzer ohne Firma.                                                                                                      |
+| **Benutzer**     | Eigene Projekte und Vorlagen; immer Mitglied einer Firma. Einzelnutzer haben eine eigene Firma mit einem Platz und sind dort Firmen-Admin.                                                     |
 
-Alle Berechtigungen werden serverseitig geprüft. Ein Mitglied, das aus einer Firma entfernt wird, bleibt mit seinen privaten Daten als Einzelnutzer erhalten.
+Alle Berechtigungen werden serverseitig geprüft. Jeder Nutzer gehört zu genau einer Firma; so verwaltet der Server-Admin Lizenzen immer nur für Firmen. Ein Mitglied, das aus einer Firma entfernt wird, bekommt mit seinen privaten Daten eine eigene Firma (Testversion). Wird ein Einzelnutzer einer anderen Firma zugeordnet, verschwindet seine leere eigene Firma, sofern ihr keine Vorlagen oder Katalogeinträge gehören.
+
+## Lizenzen
+
+Lizenzen hängen an der Firma. Der Server-Admin verwaltet sie unter **Administration → Firmen** (je Firma „Lizenz ändern“) und **Administration → Lizenzen** (Anfragen, Einstellungen).
+
+| Lizenz          | Plätze         | Laufzeit                              |
+| --------------- | -------------- | ------------------------------------- |
+| **Testversion** | 5              | 14 Tage, unter „Lizenzen“ einstellbar |
+| **Solo**        | 1              | bis Datum oder unbegrenzt             |
+| **Firma**       | 5, erweiterbar | bis Datum oder unbegrenzt             |
+| **Individuell** | frei           | frei                                  |
+
+- **Module (Pakete):** Die Planung ist immer enthalten. Zubuchbar je Lizenz: **Exporte** (CSV für die ETS, Home Assistant, CSV der Verknüpfungsliste), **Ausdrucke** (Druck/PDF), **vorgefertigte Kataloge** (vom Server-Admin gepflegt, im Katalog als Bereich „Vorgefertigter Katalog“) und **ETS-App-Export**. Vorgefertigte Kataloge prüft der Server; Exporte und Ausdrucke entstehen im Browser und werden in der Oberfläche gesperrt.
+- **Plätze:** Mitglieder und offene Einladungen zählen. Sind alle belegt, sind keine weiteren Einladungen möglich.
+- **Ablauf:** 7 Tage und 1 Tag vorher bekommen die Firmen-Admins eine E-Mail, im Programm erscheint ein Hinweis. Danach lassen sich Projekte nur noch ansehen; Anmeldung, Profil und die Firmenseite (Mitglieder, Lizenzanfrage) bleiben nutzbar. Es werden keine Daten gelöscht. Server-Admins sind von allen Prüfungen ausgenommen.
+- **Lizenz anfragen:** Unter **Firma → Lizenz** wählt der Firmen-Admin Solo, Firma oder Individuell, Plätze und Module. Der Server-Admin bekommt eine E-Mail und schaltet die Anfrage unter **Administration → Lizenzen** mit einem Ablaufdatum frei oder lehnt sie ab. Bezahlt wird außerhalb des GA-Planers.
+- **Testversion selbst starten:** Unter **Administration → Lizenzen** lässt sich die Selbst-Registrierung einschalten (benötigt E-Mail-Versand). Auf der Anmeldeseite erscheint dann „Kostenlos testen“; nach Bestätigung der E-Mail-Adresse hat der neue Nutzer eine eigene Firma mit Testversion. Der Server-Admin bekommt eine E-Mail.
+- **Bestand:** Beim Update auf 0.1.0 bleiben bestehende Firmen unbegrenzt mit allen Modulen (mindestens so viele Plätze wie Mitglieder); Einzelnutzer bekommen eine eigene Firma „Solo“, unbegrenzt.
 
 ## Anmeldung und Sicherheit
 
@@ -386,7 +404,10 @@ docker/   Entrypoint (PUID/PGID)
 ### Versionen und Releases
 
 - Version in `package.json` (Root), Schema `MAJOR.MINOR.PATCH`, angezeigt im Footer und in der Admin-Übersicht
-- Jeder Push erhöht mindestens die Patch-Version, mit Eintrag in `CHANGELOG.md` und Git-Tag ohne „v“ (z. B. `0.0.1`)
+- Jeder Push erhöht die Version, mit Eintrag in `CHANGELOG.md` und Git-Tag ohne „v“ (z. B. `0.1.0`):
+  - **MAJOR** (`1.0.0`): größere Umbauten
+  - **MINOR** (`0.1.0`): Erweiterungen, neue Funktionen
+  - **PATCH** (`0.0.1`): Fehlerbehebungen und Anpassungen
 - Jeder Push auf `main` startet `.github/workflows/docker.yml`: Lint, Typecheck, Tests, Build, danach das Image `ghcr.io/jndmnk/knx-gruppenadressen:{latest,<version>}` und ein GitHub Release
 
 ### GHCR-Package öffentlich machen (einmalig)

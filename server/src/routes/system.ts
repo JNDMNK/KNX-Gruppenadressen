@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { HealthResponse, StatusResponse } from '@ga-planer/shared';
 import { users } from '../db/schema.js';
 import { APP_VERSION } from '../lib/version.js';
+import { licenseSettings } from '../services/license.js';
 
 export function isSetupRequired(app: FastifyInstance): boolean {
   return !app.ctx.db.select({ id: users.id }).from(users).limit(1).get();
@@ -18,5 +19,9 @@ export default async function systemRoutes(app: FastifyInstance) {
     setupRequired: isSetupRequired(app),
     version: APP_VERSION,
     mailConfigured: app.ctx.mailer.isConfigured(),
+    // Ohne E-Mail lässt sich die Registrierung nicht bestätigen
+    registrationOpen:
+      licenseSettings(app.ctx.settings).registrationOpen && app.ctx.mailer.isConfigured(),
+    trialDays: licenseSettings(app.ctx.settings).trialDays,
   }));
 }

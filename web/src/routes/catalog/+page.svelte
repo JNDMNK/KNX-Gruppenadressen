@@ -8,6 +8,7 @@
     type CatalogImportResult,
     type CatalogItemInput,
     type CatalogItemView,
+    type CatalogScope,
     type CatalogOverview,
     type DeviceType,
   } from '@ga-planer/shared';
@@ -42,7 +43,7 @@
     priceBuy: string;
     priceList: string;
     description: string;
-    scope: 'personal' | 'company';
+    scope: CatalogScope;
   };
   const empty = (): Form => ({
     manufacturer: maker || '',
@@ -67,7 +68,7 @@
   let importOpen = $state(false);
   let csv = $state('');
   let fileName = $state('');
-  let importScope = $state<'personal' | 'company'>('personal');
+  let importScope = $state<CatalogScope>('personal');
   let importMode = $state<'update' | 'skip'>('update');
   let preview = $state<CatalogImportResult | null>(null);
 
@@ -255,6 +256,7 @@
     <KnxprodImport
       {items}
       canEditCompany={data?.canEditCompany ?? false}
+      canEditGlobal={data?.canEditGlobal ?? false}
       onimported={async (r) => {
         knxOpen = false;
         message = t('knxprod.done', { created: r.created, updated: r.updated });
@@ -274,12 +276,15 @@
         >
       </div>
       <div class="grid3">
-        {#if data?.canEditCompany}
+        {#if data?.canEditCompany || data?.canEditGlobal}
           <label
             >{t('catalog.scope')}
             <select bind:value={importScope} onchange={() => csv && runImport(true)}>
               <option value="company">{t('catalog.scope_company')}</option>
               <option value="personal">{t('catalog.scope_personal')}</option>
+              {#if data?.canEditGlobal}
+                <option value="global">{t('catalog.scope_global')}</option>
+              {/if}
             </select></label
           >
         {/if}
@@ -374,12 +379,15 @@
           >{t('catalog.priceList')}
           <input bind:value={form.priceList} inputmode="decimal" placeholder="0,00" /></label
         >
-        {#if editing === 'new' && data?.canEditCompany}
+        {#if editing === 'new' && (data?.canEditCompany || data?.canEditGlobal)}
           <label
             >{t('catalog.scope')}
             <select bind:value={form.scope}>
               <option value="company">{t('catalog.scope_company')}</option>
               <option value="personal">{t('catalog.scope_personal')}</option>
+              {#if data?.canEditGlobal}
+                <option value="global">{t('catalog.scope_global')}</option>
+              {/if}
             </select></label
           >
         {/if}
@@ -448,7 +456,7 @@
                   <div class="muted small">
                     {t(`devices.type_${i.type}`)}{i.busMa !== null
                       ? ` · ${show(i.busMa)} mA`
-                      : ''}{i.scope === 'company' ? ` · ${t('catalog.scope_company')}` : ''}
+                      : ''}{i.scope !== 'personal' ? ` · ${t(`catalog.scope_${i.scope}`)}` : ''}
                   </div>
                   {#if i.description.trim()}
                     <button
@@ -496,8 +504,8 @@
           <li class="item">
             <div class="meta muted small">
               <span
-                >{i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope === 'company'
-                  ? ` · ${t('catalog.scope_company')}`
+                >{i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope !== 'personal'
+                  ? ` · ${t(`catalog.scope_${i.scope}`)}`
                   : ''}</span
               >
               {#if i.profileInfo}<span

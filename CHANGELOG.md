@@ -1,6 +1,28 @@
 # Changelog
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
+Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
+
+## [0.1.0] – 2026-12-17
+
+### Neu
+
+- **Lizenzen** je Firma: Testversion (14 Tage, einstellbar), Solo (1 Platz), Firma (5 Plätze, erweiterbar) und Individuell, jeweils mit Ablaufdatum oder unbegrenzt.
+  - **Module (Pakete):** Exporte (CSV für die ETS, Home Assistant, Verknüpfungsliste), Ausdrucke, vorgefertigte Kataloge und ETS-App-Export lassen sich je Lizenz zu- oder abwählen. Die Planung ist immer enthalten.
+  - **Plätze:** Einladungen sind nur möglich, solange Plätze frei sind.
+  - **Ablauf:** Hinweis im Programm und E-Mail an die Firmen-Admins 7 Tage und 1 Tag vorher. Danach nur noch Lesen; keine Daten werden gelöscht.
+  - **Firma → Lizenz:** Übersicht (Lizenz, Laufzeit, belegte Plätze, Module) und Lizenzanfrage mit Lizenzart, Plätzen, Modulen und Nachricht.
+  - **Administration → Lizenzen:** offene Anfragen mit aktuellem und gewünschtem Stand, Freischalten mit Ablaufdatum oder Ablehnen; Dauer der Testversion; Selbst-Registrierung ein/aus. Neue Anfragen und Registrierungen meldet eine E-Mail an die Server-Admins.
+  - **Administration → Firmen:** Spalte „Lizenz“ und je Firma ein Lizenz-Editor mit Schnellwahl (+14 Tage, +30 Tage, +1 Jahr, unbegrenzt).
+- **Testversion selbst starten** („Kostenlos testen“ auf der Anmeldeseite), mit Bestätigung per E-Mail.
+- **Vorgefertigte Kataloge:** Der Server-Admin pflegt Katalogeinträge für alle; sichtbar für Firmen mit dem Modul „Kataloge“.
+- Firmen-Admins können den Namen ihrer Firma ändern.
+
+### Geändert
+
+- **Jeder Nutzer gehört zu einer Firma.** Einzelnutzer haben eine eigene Firma mit einem Platz und sind dort Firmen-Admin. Bestehende Einzelnutzer bekommen beim Update eine eigene Firma „Solo“, unbegrenzt; bestehende Firmen bleiben unbegrenzt mit allen Modulen.
+- Wer aus einer Firma entfernt wird (oder deren Firma gelöscht wird), bekommt eine eigene Firma mit Testversion. Einzelnutzer können einer anderen Firma zugeordnet werden; die leere eigene Firma wird dann entfernt.
+- Neue Versionierung: MAJOR für größere Umbauten, MINOR für Erweiterungen, PATCH für Fehlerbehebungen.
 
 ## [0.0.53] – 2026-12-17
 

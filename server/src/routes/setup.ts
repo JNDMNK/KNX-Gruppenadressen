@@ -5,6 +5,7 @@ import { users } from '../db/schema.js';
 import { conflict } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { startSession } from './auth.js';
+import { createPersonalCompany } from '../services/license.js';
 
 /** Setup-Assistent: legt beim ersten Start das Server-Admin-Konto an. */
 export default async function setupRoutes(app: FastifyInstance) {
@@ -23,9 +24,11 @@ export default async function setupRoutes(app: FastifyInstance) {
         tx.insert(users)
           .values({ id, email: input.email, name: input.name, passwordHash, role: 'superadmin' })
           .run();
+        createPersonalCompany(tx, { id, name: input.name }, 'solo', 0);
         return true;
       });
       if (!created) throw conflict('setup_already_done');
+      app.ctx.settings.set('personalCompaniesDone', true);
 
       app.ctx.audit.log({
         action: 'setup.completed',

@@ -4,6 +4,7 @@
     formatDpt,
     MAX_KNXPROD_BYTES,
     type CatalogItemView,
+    type CatalogScope,
     type KnxprodImportResult,
     type KnxprodProduct,
     type KnxprodResult,
@@ -14,10 +15,12 @@
   let {
     items,
     canEditCompany,
+    canEditGlobal = false,
     onimported,
   }: {
     items: CatalogItemView[];
     canEditCompany: boolean;
+    canEditGlobal?: boolean;
     onimported: (r: KnxprodImportResult) => void;
   } = $props();
 
@@ -26,7 +29,7 @@
   let fileName = $state('');
   let result = $state<KnxprodResult | null>(null);
   let manufacturer = $state('');
-  let scope = $state<'personal' | 'company'>('personal');
+  let scope = $state<CatalogScope>('personal');
   let selected = $state<Record<string, boolean>>({});
   let showObjects = $state<string | null>(null);
 
@@ -126,12 +129,13 @@
         >{t('catalog.manufacturer')}
         <input bind:value={manufacturer} maxlength="60" required /></label
       >
-      {#if canEditCompany}
+      {#if canEditCompany || canEditGlobal}
         <label
           >{t('catalog.scope')}
           <select bind:value={scope}>
             <option value="company">{t('catalog.scope_company')}</option>
             <option value="personal">{t('catalog.scope_personal')}</option>
+            {#if canEditGlobal}<option value="global">{t('catalog.scope_global')}</option>{/if}
           </select></label
         >
       {/if}

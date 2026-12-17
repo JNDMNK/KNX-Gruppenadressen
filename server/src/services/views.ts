@@ -1,3 +1,4 @@
+import { companyLicense } from './license.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { CompanyView, InvitationStatus, InvitationView, UserView } from '@ga-planer/shared';
 import type { Db } from '../db/index.js';
@@ -120,5 +121,6 @@ export function toCompanyView(db: Db, c: Company): CompanyView {
     adminCount: members.filter((m) => m.role === 'admin').length,
     openInvitations: open,
     createdAt: c.createdAt,
+    license: companyLicense(c),
   };
 }

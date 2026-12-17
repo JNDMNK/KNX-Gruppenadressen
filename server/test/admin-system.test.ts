@@ -30,7 +30,8 @@ describe('Admin-Übersicht', () => {
       users: { total: 1, disabled: 0, withMfa: 0, activeLast30d: 1 },
       projects: { total: 1, withConflicts: 0 },
       failedLogins24h: 1,
-      companies: 0,
+      // Der Server-Admin hat eine eigene Firma
+      companies: 1,
       lastBackup: null,
     });
     expect(d.recent.length).toBeGreaterThan(0);
