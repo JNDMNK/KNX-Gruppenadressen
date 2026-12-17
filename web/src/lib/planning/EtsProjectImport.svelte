@@ -120,6 +120,7 @@
     }
     const list = $state.snapshot(info.devices) as EtsDevice[];
     const sel = { ...choice };
+    const etsLines = $state.snapshot(info.lines ?? []);
     editor.change((p) => {
       if (imported && !('error' in imported)) {
         p.addressScheme = imported.plan.addressScheme;
@@ -148,6 +149,7 @@
             roomId: null,
             article: d.orderNumber,
             physicalAddress: d.physicalAddress,
+            busMa: d.busMa,
             channels: Array.from({ length: channels }, () => null),
             manufacturer: d.manufacturer,
             catalogId: null,
@@ -171,9 +173,17 @@
         x.manufacturer ||= d.manufacturer;
         x.article ||= d.orderNumber;
         x.te ??= d.te;
+        x.busMa ??= d.busMa;
         // Kanäle nur ergänzen, belegte Kanäle bleiben erhalten
         while (x.channels.length < channels) x.channels.push(null);
         updated++;
+      }
+      // Linien der ETS-Topologie übernehmen (Name ergänzen, vorhandene bleiben)
+      for (const l of etsLines) {
+        const hit = p.lines.find((x) => x.area === l.area && x.line === l.line);
+        if (hit) hit.name ||= l.name;
+        else
+          p.lines.push({ id: newId(), area: l.area, line: l.line, name: l.name, supplyMa: null });
       }
       // Kanäle belegen, deren Gruppenadressen zu einer geplanten Funktion gehören
       const result = generatePlan(p);

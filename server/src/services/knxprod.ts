@@ -671,6 +671,15 @@ export interface HwProduct {
   orderNumber: string;
   widthMm: number | null;
   hardwareName: string;
+  /** Stromaufnahme vom Bus in mA (Hardware/@BusCurrent) */
+  busMa: number | null;
+}
+
+/** BusCurrent der Hardware (mA, Dezimalpunkt); fehlend, 0 oder unsinnig → null */
+export function busCurrent(v: string | undefined): number | null {
+  if (!v) return null;
+  const n = Number(v.replace(',', '.'));
+  return Number.isFinite(n) && n > 0 && n <= 1000 ? Math.round(n * 10) / 10 : null;
 }
 
 /** Produkt/Applikation-Kombination aus dem Katalog einer Produktdatei */
@@ -743,14 +752,17 @@ export function indexKnxprod(input: Uint8Array): KnxprodIndex {
   {
     const tr = translationCollector((id) => id.includes('_P-'));
     let hwName = '';
+    let hwBusMa: number | null = null;
     let h2p = '';
     sax(
       meta[hwFile]!,
       (name, a) => {
         tr.open(name, a);
         if (name === 'KNX' && !namespace) namespace = a.xmlns ?? '';
-        if (name === 'Hardware' && a.Id) hwName = a.Name ?? '';
-        else if (name === 'Product' && a.Id) {
+        if (name === 'Hardware' && a.Id) {
+          hwName = a.Name ?? '';
+          hwBusMa = busCurrent(a.BusCurrent);
+        } else if (name === 'Product' && a.Id) {
           const w = Number(a.WidthInMillimeter);
           products.set(a.Id, {
             id: a.Id,
@@ -758,6 +770,7 @@ export function indexKnxprod(input: Uint8Array): KnxprodIndex {
             orderNumber: a.OrderNumber ?? '',
             widthMm: Number.isFinite(w) && w > 0 ? w : null,
             hardwareName: hwName,
+            busMa: hwBusMa,
           });
         } else if (name === 'Hardware2Program' && a.Id) h2p = a.Id;
         else if (name === 'ApplicationProgramRef' && h2p && a.RefId)
@@ -863,6 +876,7 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
       widthMm: p.widthMm,
       // Breite auf ganze TE (18 mm); Hersteller geben z. B. 207 mm für 12 TE an
       te: p.widthMm ? Math.max(1, Math.round(p.widthMm / 18)) : null,
+      busMa: p.busMa,
       type,
       channels: count,
       profile: {

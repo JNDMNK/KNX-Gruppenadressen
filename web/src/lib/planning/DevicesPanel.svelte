@@ -207,6 +207,8 @@
   let newArticle = $state('');
   let newManufacturer = $state('');
   let newTe = $state('');
+  /** Stromaufnahme aus dem Katalog (kein eigenes Feld beim Anlegen) */
+  let newBusMa = $state<number | null>(null);
   let newPriceBuy = $state('');
   let newPriceList = $state('');
   let editing = $state<string | null>(null);
@@ -245,6 +247,7 @@
     newManufacturer = c.manufacturer;
     newArticle = c.article;
     newTe = show(c.te);
+    newBusMa = c.busMa;
     newPriceBuy = showPrice(c.priceBuy);
     newPriceList = showPrice(c.priceList);
   }
@@ -255,6 +258,7 @@
     newArticle = '';
     newManufacturer = '';
     newTe = '';
+    newBusMa = null;
     newPriceBuy = '';
     newPriceList = '';
     if (newType === 'dali') {
@@ -316,6 +320,7 @@
         roomId: sensor && newRoomId ? newRoomId : null,
         article: newArticle.trim(),
         physicalAddress: '',
+        busMa: catalogId ? newBusMa : null,
         channels: Array.from({ length: count }, () => null),
         manufacturer: newManufacturer.trim(),
         catalogId: catalogId || null,
@@ -765,6 +770,18 @@
               value={show(d.te)}
               inputmode="decimal"
               onchange={(e) => update(d.id, (x) => (x.te = num(e.currentTarget.value)))}
+            />
+          </label>
+          <label>
+            {t('catalog.busMa')}
+            <input
+              value={show(d.busMa)}
+              inputmode="decimal"
+              placeholder="z. B. 10"
+              onchange={(e) => {
+                const v = num(e.currentTarget.value);
+                update(d.id, (x) => (x.busMa = v === null || !Number.isFinite(v) ? null : v));
+              }}
             />
           </label>
           <label>

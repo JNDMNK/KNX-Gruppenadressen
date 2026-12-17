@@ -3,6 +3,7 @@ import {
   type AddressScheme,
   type EtsDevice,
   type EtsGroupAddress,
+  type EtsLine,
   type EtsLink,
   type EtsProjectInfo,
   type ProfileChannel,
@@ -10,6 +11,7 @@ import {
 } from '@ga-planer/shared';
 import {
   brandName,
+  busCurrent,
   channelPrefix,
   comObject,
   guessType,
@@ -108,6 +110,7 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
     orderNumber: string;
     widthMm: number | null;
     hardwareName: string;
+    busMa: number | null;
   }
   const products = new Map<string, Product>();
   const h2pApps = new Map<string, string[]>();
@@ -132,6 +135,7 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
           orderNumber: p.attrs.OrderNumber ?? '',
           widthMm: Number.isFinite(w) && w > 0 ? w : null,
           hardwareName: hw.attrs.Name ?? '',
+          busMa: busCurrent(hw.attrs.BusCurrent),
         });
       }
       for (const h of all(child(hw, 'Hardware2Programs'), 'Hardware2Program')) {
@@ -215,8 +219,14 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
 
   // Geräte aus der Topologie
   const devices: EtsDevice[] = [];
+  const lines: EtsLine[] = [];
   for (const area of all(child(installation, 'Topology'), 'Area')) {
     for (const line of all(area, 'Line')) {
+      const a = Number(area.attrs.Address);
+      const l = Number(line.attrs.Address);
+      if (Number.isInteger(a) && Number.isInteger(l) && a >= 0 && a <= 15 && l >= 0 && l <= 15) {
+        lines.push({ area: a, line: l, name: (line.attrs.Name ?? '').trim().slice(0, 60) });
+      }
       const instances: XNode[] = [];
       walkTree(line, (d) => {
         if (d.name === 'DeviceInstance') instances.push(d);
@@ -392,6 +402,7 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
       productName: productName.slice(0, 120),
       orderNumber: (product?.orderNumber ?? '').slice(0, 60),
       te: product?.widthMm ? Math.max(1, Math.round(product.widthMm / 18)) : null,
+      busMa: product?.busMa ?? null,
       type,
       channels: type === 'system' ? 0 : Math.max(1, channels.length),
       profile: {
@@ -406,5 +417,5 @@ export function readEtsProject(data: Uint8Array): EtsProjectInfo {
     };
   }
 
-  return { projectName, schema, scheme, groupNames, groupAddresses, devices };
+  return { projectName, schema, scheme, groupNames, groupAddresses, devices, lines };
 }

@@ -31,10 +31,19 @@ export interface EtsDevice {
   productName: string;
   orderNumber: string;
   te: number | null;
+  /** Stromaufnahme vom Bus in mA */
+  busMa: number | null;
   type: DeviceType;
   channels: number;
   profile: DeviceProfile;
   links: EtsLink[];
+}
+
+/** Linie der ETS-Topologie */
+export interface EtsLine {
+  area: number;
+  line: number;
+  name: string;
 }
 
 export interface EtsGroupAddress {
@@ -55,6 +64,7 @@ export interface EtsProjectInfo {
   groupNames: Record<string, string>;
   groupAddresses: EtsGroupAddress[];
   devices: EtsDevice[];
+  lines: EtsLine[];
 }
 
 /** Adresse als Zahl → Gruppenadresse im Schema des Projekts */

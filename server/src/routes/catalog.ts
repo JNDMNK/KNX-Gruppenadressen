@@ -33,6 +33,7 @@ import { ownerForScope, type Owner } from '../services/templates.js';
 
 const idParams = z.object({ id: idSchema });
 
+const tenths = (v: number | null) => (v === null ? null : Math.round(v * 10));
 const toCents = (v: number | null) => (v === null ? null : Math.round(v * 100));
 const fromCents = (v: number | null) => (v === null ? null : v / 100);
 
@@ -44,6 +45,7 @@ function rowValues(d: CatalogItemData) {
     type: d.type,
     channels: d.channels,
     teTenths: d.te === null ? null : Math.round(d.te * 10),
+    busMaTenths: tenths(d.busMa),
     priceBuyCents: toCents(d.priceBuy),
     priceListCents: toCents(d.priceList),
     description: d.description,
@@ -58,6 +60,7 @@ function toData(r: DeviceCatalogRow): CatalogItemData {
     type: r.type,
     channels: r.channels,
     te: r.teTenths === null ? null : r.teTenths / 10,
+    busMa: r.busMaTenths === null ? null : r.busMaTenths / 10,
     priceBuy: fromCents(r.priceBuyCents),
     priceList: fromCents(r.priceListCents),
     description: r.description,
@@ -307,6 +310,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
               type: it.type,
               channels: it.channels,
               teTenths: teTenths ?? hit.teTenths,
+              busMaTenths: tenths(it.busMa) ?? hit.busMaTenths,
               profile: it.profile,
               updatedAt: nowMs,
             })
@@ -329,6 +333,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
               type: it.type,
               channels: it.channels,
               teTenths,
+              busMaTenths: tenths(it.busMa),
               profile: it.profile,
             })
             .run();

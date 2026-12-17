@@ -38,6 +38,7 @@
     type: DeviceType;
     channels: number;
     te: string;
+    busMa: string;
     priceBuy: string;
     priceList: string;
     description: string;
@@ -50,6 +51,7 @@
     type: 'switch',
     channels: 8,
     te: '',
+    busMa: '',
     priceBuy: '',
     priceList: '',
     description: '',
@@ -110,6 +112,7 @@
       type: i.type,
       channels: i.channels,
       te: show(i.te),
+      busMa: show(i.busMa),
       priceBuy: show(i.priceBuy),
       priceList: show(i.priceList),
       description: i.description,
@@ -129,11 +132,16 @@
       type: form.type,
       channels: Math.round(Number(form.channels)),
       te: num(form.te),
+      busMa: num(form.busMa),
       priceBuy: num(form.priceBuy),
       priceList: num(form.priceList),
       description: form.description,
     };
-    if ([body.te, body.priceBuy, body.priceList].some((v) => v !== null && Number.isNaN(v))) {
+    if (
+      [body.te, body.busMa, body.priceBuy, body.priceList].some(
+        (v) => v !== null && Number.isNaN(v),
+      )
+    ) {
       error = t('catalog.invalidNumber');
       return;
     }
@@ -355,6 +363,10 @@
           <input bind:value={form.te} inputmode="decimal" placeholder="z. B. 4" /></label
         >
         <label
+          >{t('catalog.busMa')}
+          <input bind:value={form.busMa} inputmode="decimal" placeholder="z. B. 10" /></label
+        >
+        <label
           >{t('catalog.priceBuy')}
           <input bind:value={form.priceBuy} inputmode="decimal" placeholder="0,00" /></label
         >
@@ -434,9 +446,9 @@
                       })}>KNX</span
                     >{/if}
                   <div class="muted small">
-                    {t(`devices.type_${i.type}`)}{i.scope === 'company'
-                      ? ` · ${t('catalog.scope_company')}`
-                      : ''}
+                    {t(`devices.type_${i.type}`)}{i.busMa !== null
+                      ? ` · ${show(i.busMa)} mA`
+                      : ''}{i.scope === 'company' ? ` · ${t('catalog.scope_company')}` : ''}
                   </div>
                   {#if i.description.trim()}
                     <button

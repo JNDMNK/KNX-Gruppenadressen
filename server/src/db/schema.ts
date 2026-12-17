@@ -363,6 +363,8 @@ export const deviceCatalog = sqliteTable(
     channels: integer('channels').notNull(),
     /** Teilungseinheiten × 10 (erlaubt halbe TE ohne Gleitkomma) */
     teTenths: integer('te_tenths'),
+    /** Stromaufnahme vom Bus in mA × 10 */
+    busMaTenths: integer('bus_ma_tenths'),
     priceBuyCents: integer('price_buy_cents'),
     priceListCents: integer('price_list_cents'),
     description: text('description').notNull().default(''),

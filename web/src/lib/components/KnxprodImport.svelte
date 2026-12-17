@@ -85,6 +85,7 @@
           type: p.type,
           channels: p.channels,
           te: p.te,
+          busMa: p.busMa,
           profile: { ...p.profile, manufacturer: manufacturer.trim() || p.manufacturer },
         })),
       });

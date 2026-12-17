@@ -135,8 +135,10 @@ export const deviceSchema = z.object({
   cabinet: text(60).default(''),
   /** Hersteller und Artikel, z. B. "MDT AKS-1616.03" */
   article: text(120).default(''),
-  /** Physikalische Adresse, z. B. "1.1.5" */
+  /** Physikalische Adresse, z. B. "1.1.5"; "1.1." = Linie 1.1 ohne Gerätenummer */
   physicalAddress: text(20).default(''),
+  /** Stromaufnahme vom Bus in mA (aus Katalog / KNX-Produktdatei) */
+  busMa: z.number().min(0).max(1000).nullable().default(null),
   /** Raum (nur Sensoren / Taster), sonst null */
   roomId: shortId.nullable().default(null),
   /** Kanäle; Systemgeräte (X1, S1, Router …) haben keine */
@@ -171,6 +173,17 @@ export type DeviceInput = z.input<typeof deviceSchema>;
 
 export const MAX_TASKS = 1000;
 
+/** Bereich.Linie der KNX-Topologie mit ihrer Spannungsversorgung */
+export const busLineSchema = z.object({
+  id: shortId,
+  area: z.number().int().min(0).max(15),
+  line: z.number().int().min(0).max(15),
+  name: text(60).default(''),
+  /** Nennstrom der Spannungsversorgung in mA (z. B. 640); null = aus den Geräten ermitteln */
+  supplyMa: z.number().int().min(0).max(5000).nullable().default(null),
+});
+export type BusLine = z.output<typeof busLineSchema>;
+
 /** Offener Punkt (Aufgabe/Klärung) zu einem Raum oder zum ganzen Projekt */
 export const planTaskSchema = z.object({
   id: z.string().min(1).max(64),
@@ -201,6 +214,8 @@ export const planSchema = z.object({
   devices: z.array(deviceSchema).max(500).default([]),
   /** Offene Punkte je Raum */
   tasks: z.array(planTaskSchema).max(MAX_TASKS).default([]),
+  /** Topologie: Bereiche/Linien (Geräte gehören über ihre physikalische Adresse dazu) */
+  lines: z.array(busLineSchema).max(256).default([]),
 });
 export type Plan = z.output<typeof planSchema>;
 export type PlanInput = z.input<typeof planSchema>;

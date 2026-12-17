@@ -1,0 +1,222 @@
+import type { BusLine, Device, Plan } from './schemas/projects.js';
+
+/**
+ * KNX-Topologie: Bereiche und Linien, physikalische Adressen und Buslast.
+ *
+ * Ein Gerät gehört über seine physikalische Adresse zu einer Linie ("1.1.5" → Linie 1.1;
+ * "1.1." = Linie 1.1, Gerätenummer noch offen). Gerätenummer 0 ist Kopplern vorbehalten.
+ */
+
+/** Teilnehmer je Liniensegment ohne Linienverstärker */
+export const LINE_SEGMENT_DEVICES = 64;
+/** Höchste Gerätenummer einer Linie */
+export const MAX_DEVICE_NUMBER = 255;
+/** Ab diesem Anteil des Nennstroms der Spannungsversorgung wird gewarnt */
+export const BUS_LOAD_WARN = 0.8;
+/** Übliche Spannungsversorgungen (mA) */
+export const SUPPLY_SIZES = [160, 320, 640, 1280] as const;
+
+export interface PhysicalAddress {
+  area: number;
+  line: number;
+  /** null = nur Linie zugeordnet */
+  device: number | null;
+}
+
+/** Liest "1.1.5" oder "1.1." (nur Linie); sonst null */
+export function parsePhysicalAddress(text: string): PhysicalAddress | null {
+  const m = /^\s*(\d{1,2})\.(\d{1,2})\.(\d{0,3})\s*$/.exec(text);
+  if (!m) return null;
+  const area = Number(m[1]);
+  const line = Number(m[2]);
+  const device = m[3] ? Number(m[3]) : null;
+  if (area > 15 || line > 15 || (device !== null && device > MAX_DEVICE_NUMBER)) return null;
+  return { area, line, device };
+}
+
+export const lineKey = (area: number, line: number) => `${area}.${line}`;
+
+const SUPPLY = /spannungsversorgung|power ?supply|netzteil|\bpsu\b/i;
+
+/**
+ * Spannungsversorgung (mit Drossel): versorgt die Linie, ist aber kein adressierbarer
+ * Teilnehmer. Bekommt keine Gerätenummer und zählt nicht zu den 64 Geräten.
+ */
+export const isPowerSupply = (d: Pick<Device, 'type' | 'name' | 'article'>) =>
+  d.type === 'system' && SUPPLY.test(`${d.name} ${d.article}`);
+
+/** Spannungsversorgung aus einem Systemgerät der Linie ablesen, z. B. "Spannungsversorgung 640 mA" */
+export function detectSupplyMa(devices: Device[]): number | null {
+  let best: number | null = null;
+  for (const d of devices) {
+    if (!isPowerSupply(d)) continue;
+    const text = `${d.name} ${d.article}`;
+    const m = /(\d{3,4})\s*m\s?a\b/i.exec(text);
+    if (!m) continue;
+    const ma = Number(m[1]);
+    best = (best ?? 0) + ma;
+  }
+  return best;
+}
+
+export interface LineInfo {
+  key: string;
+  area: number;
+  line: number;
+  /** Eintrag im Plan (null: nur über Geräteadressen bekannt) */
+  def: BusLine | null;
+  name: string;
+  /** Alle Geräte der Linie (auch Spannungsversorgungen) */
+  devices: Device[];
+  /** Teilnehmer (ohne Spannungsversorgungen) */
+  count: number;
+  /** Summe der bekannten Stromaufnahmen in mA */
+  busMa: number;
+  /** Geräte ohne Angabe der Stromaufnahme */
+  unknownMa: number;
+  /** Nennstrom der Spannungsversorgung (eingetragen oder aus den Geräten ermittelt) */
+  supplyMa: number | null;
+  supplyDetected: boolean;
+  /** Auslastung 0..n (null ohne Spannungsversorgung) */
+  load: number | null;
+  /** Doppelt vergebene Gerätenummern */
+  duplicates: number[];
+  /** Geräte ohne Gerätenummer */
+  unnumbered: number;
+}
+
+export interface Topology {
+  lines: LineInfo[];
+  /** Geräte ohne (gültige) physikalische Adresse */
+  unassigned: Device[];
+  /** Geräte mit einer Adresse, die nicht gelesen werden kann (z. B. "1-1-5") */
+  invalid: Device[];
+}
+
+export function topology(plan: Plan): Topology {
+  const map = new Map<string, LineInfo>();
+  const get = (area: number, line: number, def: BusLine | null) => {
+    const key = lineKey(area, line);
+    let l = map.get(key);
+    if (!l) {
+      l = {
+        key,
+        area,
+        line,
+        def,
+        name: def?.name ?? '',
+        devices: [],
+        count: 0,
+        busMa: 0,
+        unknownMa: 0,
+        supplyMa: null,
+        supplyDetected: false,
+        load: null,
+        duplicates: [],
+        unnumbered: 0,
+      };
+      map.set(key, l);
+    } else if (def && !l.def) {
+      l.def = def;
+      l.name = def.name;
+    }
+    return l;
+  };
+  for (const l of plan.lines) get(l.area, l.line, l);
+  const unassigned: Device[] = [];
+  const invalid: Device[] = [];
+  for (const d of plan.devices) {
+    if (!d.physicalAddress.trim()) {
+      unassigned.push(d);
+      continue;
+    }
+    const pa = parsePhysicalAddress(d.physicalAddress);
+    if (!pa) {
+      invalid.push(d);
+      continue;
+    }
+    get(pa.area, pa.line, null).devices.push(d);
+  }
+  for (const l of map.values()) {
+    const seen = new Set<number>();
+    const dup = new Set<number>();
+    for (const d of l.devices) {
+      if (isPowerSupply(d)) continue;
+      l.count++;
+      if (d.busMa === null) l.unknownMa++;
+      else l.busMa += d.busMa;
+      const n = parsePhysicalAddress(d.physicalAddress)!.device;
+      if (n === null) l.unnumbered++;
+      else if (seen.has(n)) dup.add(n);
+      else seen.add(n);
+    }
+    l.busMa = Math.round(l.busMa * 10) / 10;
+    l.duplicates = [...dup].sort((a, b) => a - b);
+    const detected = detectSupplyMa(l.devices);
+    l.supplyMa = l.def?.supplyMa ?? detected;
+    l.supplyDetected = l.def?.supplyMa == null && detected !== null;
+    l.load = l.supplyMa ? l.busMa / l.supplyMa : null;
+  }
+  const lines = [...map.values()].sort((a, b) => a.area - b.area || a.line - b.line);
+  return { lines, unassigned, invalid };
+}
+
+/** Nächste freie Gerätenummern einer Linie (ab 1) */
+function freeNumbers(plan: Plan, area: number, line: number, except: Set<string>) {
+  const used = new Set<number>();
+  for (const d of plan.devices) {
+    if (except.has(d.id)) continue;
+    const pa = parsePhysicalAddress(d.physicalAddress);
+    if (pa && pa.area === area && pa.line === line && pa.device !== null) used.add(pa.device);
+  }
+  let n = 0;
+  return () => {
+    do n++;
+    while (used.has(n));
+    return n <= MAX_DEVICE_NUMBER ? n : null;
+  };
+}
+
+/**
+ * Ordnet Geräte einer Linie zu und vergibt freie Gerätenummern (ab 1, Lücken werden
+ * genutzt). Liefert die Zahl der geänderten Geräte.
+ */
+export function moveToLine(plan: Plan, deviceIds: string[], area: number, line: number): number {
+  const ids = new Set(deviceIds);
+  // schon mit Nummer in dieser Linie: bleibt
+  const todo = plan.devices.filter((d) => {
+    if (!ids.has(d.id)) return false;
+    const pa = parsePhysicalAddress(d.physicalAddress);
+    return !(pa && pa.area === area && pa.line === line && pa.device !== null);
+  });
+  const next = freeNumbers(plan, area, line, new Set(todo.map((d) => d.id)));
+  for (const d of todo) {
+    const num = isPowerSupply(d) ? null : next();
+    d.physicalAddress = num === null ? `${area}.${line}.` : `${area}.${line}.${num}`;
+  }
+  return todo.length;
+}
+
+/**
+ * Vergibt Gerätenummern in einer Linie: nur fehlende (Standard) oder alle neu in der
+ * Reihenfolge der Geräteliste. Liefert die Zahl der geänderten Geräte.
+ */
+export function numberLine(plan: Plan, area: number, line: number, renumber = false): number {
+  const inLine = plan.devices.filter((d) => {
+    if (isPowerSupply(d)) return false;
+    const pa = parsePhysicalAddress(d.physicalAddress);
+    return pa && pa.area === area && pa.line === line;
+  });
+  const todo = renumber
+    ? inLine
+    : inLine.filter((d) => parsePhysicalAddress(d.physicalAddress)!.device === null);
+  const next = freeNumbers(plan, area, line, new Set(todo.map((d) => d.id)));
+  let n = 0;
+  for (const d of todo) {
+    const num = next();
+    const pa = num === null ? `${area}.${line}.` : `${area}.${line}.${num}`;
+    if (pa !== d.physicalAddress) n++;
+    d.physicalAddress = pa;
+  }
+  return n;
+}

@@ -30,6 +30,8 @@ export const catalogItemDataSchema = z.object({
   channels: z.number().int().min(0).max(MAX_CHANNELS),
   /** Breite in Teilungseinheiten */
   te: z.number().min(0).max(100).nullable().default(null),
+  /** Stromaufnahme vom Bus in mA */
+  busMa: z.number().min(0).max(1000).nullable().default(null),
   /** Einkaufspreis netto in Euro */
   priceBuy: price,
   /** Listenpreis netto in Euro */
@@ -77,6 +79,8 @@ export interface KnxprodProduct {
   orderNumber: string;
   widthMm: number | null;
   te: number | null;
+  /** Stromaufnahme vom Bus in mA (Hardware, BusCurrent) */
+  busMa: number | null;
   type: DeviceType;
   channels: number;
   profile: DeviceProfile;
@@ -104,6 +108,7 @@ export const knxprodImportSchema = z.object({
         type: z.enum(DEVICE_TYPES).default('switch'),
         channels: z.number().int().min(0).max(MAX_CHANNELS),
         te: z.number().min(0).max(100).nullable().default(null),
+        busMa: z.number().min(0).max(1000).nullable().default(null),
         profile: deviceProfileSchema,
       }),
     )
@@ -155,6 +160,7 @@ export const CATALOG_CSV_HEADER = [
   'EK',
   'LP',
   'Beschreibung',
+  'Busstrom (mA)',
 ];
 
 /** Deutsche Typbezeichnungen für CSV (Import akzeptiert auch die Schlüssel) */
@@ -258,6 +264,11 @@ const COLUMN_ALIASES: Record<string, keyof CatalogItemData> = {
   channels: 'channels',
   te: 'te',
   breite: 'te',
+  'busstrom (ma)': 'busMa',
+  busstrom: 'busMa',
+  stromaufnahme: 'busMa',
+  'stromaufnahme (ma)': 'busMa',
+  ma: 'busMa',
   ek: 'priceBuy',
   einkaufspreis: 'priceBuy',
   lp: 'priceList',
@@ -294,6 +305,7 @@ export function parseCatalogCsv(text: string): {
     const values = {
       channels: num('channels') ?? 1,
       te: num('te'),
+      busMa: num('busMa'),
       priceBuy: num('priceBuy'),
       priceList: num('priceList'),
     };
@@ -318,7 +330,7 @@ export function parseCatalogCsv(text: string): {
   return { items, errors };
 }
 
-const fmtNum = (v: number | null) => (v === null ? '' : String(v).replace('.', ','));
+const fmtNum = (v: number | null | undefined) => (v == null ? '' : String(v).replace('.', ','));
 const quote = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /** Katalog als CSV (Semikolon, UTF-8 mit BOM, Dezimalkomma – passend für Excel) */
@@ -335,6 +347,7 @@ export function buildCatalogCsv(items: CatalogItemData[]): string {
       fmtNum(i.priceBuy),
       fmtNum(i.priceList),
       i.description,
+      fmtNum(i.busMa),
     ]),
   ];
   return '﻿' + rows.map((r) => r.map(quote).join(';')).join('\r\n') + '\r\n';

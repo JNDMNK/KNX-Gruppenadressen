@@ -52,6 +52,7 @@ describe('Katalog-CSV mit formatierter Beschreibung', () => {
         type: 'switch',
         channels: 8,
         te: 4,
+        busMa: 7.5,
         priceBuy: 1.5,
         priceList: 2,
         description,
@@ -60,5 +61,6 @@ describe('Katalog-CSV mit formatierter Beschreibung', () => {
     const { items, errors } = parseCatalogCsv(csv);
     expect(errors).toEqual([]);
     expect(items[0]!.data.description).toBe(description);
+    expect(items[0]!.data.busMa).toBe(7.5);
   });
 });

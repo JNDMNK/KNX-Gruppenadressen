@@ -2,7 +2,7 @@
 
 Web-App zum Planen von **KNX-Gruppenadressen** nach eigenen Richtlinien (Vorlagen). Adressen werden automatisch erzeugt, lassen sich nachbearbeiten und als **ETS-importierbare CSV** exportieren. Mehrbenutzerfähig mit Firmen und Rollen, läuft als Docker-Container, z. B. auf Unraid hinter Nginx Proxy Manager.
 
-> **Stand 0.0.49:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen, JSON-Export für eine ETS-App, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Geräte- und Kanalplanung mit Aktoren, Sensoren/Tastern und Systemgeräten (z. B. Gira X1, S1) samt Stückliste, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Geräte-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
+> **Stand 0.0.50:** Setup-Assistent, Login mit Zwei-Faktor-Anmeldung (Authenticator-App, Passkeys, Wiederherstellungscodes), Profil, Firmen und Rollen, Einladungen per E-Mail, SMTP-Einstellungen, „Passwort vergessen“, Vorlagen mit Raumvorlagen und JSON-Export/-Import, Projekte mit Raum-Konfigurator (alle Räume oder Einzelraum), Statuszeile mit offenen Hinweisen, automatischer Adressvergabe und CSV-Export/-Import für die ETS, Import von ETS-Projekten (.knxproj) mit Gruppenadressen, Geräten und Verknüpfungen, JSON-Export für eine ETS-App, YAML-Export für Home Assistant, Adressliste mit Suche, Filtern und Massenbearbeitung, Geräte- und Kanalplanung mit Aktoren, Sensoren/Tastern und Systemgeräten (z. B. Gira X1, S1) samt Stückliste, Topologie mit Linien, automatischer Vergabe der physikalischen Adressen und Buslast, DALI-Gateways (Gruppen/EVG mit 64er-Prüfung), Preisen und Verteiler-Etiketten, Geräte-Katalog mit CSV-Import und KNX-Produktdateien, Verknüpfungsliste Gruppenadresse → Kommunikationsobjekt, Projekt-Versionen mit Vergleich, Kunden-Links mit Anmerkungen, offene Punkte pro Raum, Druck/PDF der Adressliste, Plausibilitätsprüfung, Hinweis bei gleichzeitiger Bearbeitung, Admin-Übersicht mit Audit-Log, automatische Backups mit Wiederherstellung sowie Installation als App (siehe [CHANGELOG](CHANGELOG.md)).
 
 - Image: `ghcr.io/jndmnk/knx-gruppenadressen` (Tags `latest` und z. B. `0.0.1`, für `linux/amd64` und `linux/arm64`)
 - Port `8085`, Daten unter `/data`
@@ -156,6 +156,16 @@ Im Reiter „Geräte“ gibt es neben den Aktoren zwei weitere Typen:
 
 Beim Import aus KNX-Produktdateien und ETS-Projekten erkennt der GA-Planer den Typ am Produktnamen (z. B. „Tastsensor“, „Präsenzmelder“, „IP-Router“, „X1“). Im Katalog-CSV heißen die Typen `Sensor` und `Systemgerät`.
 
+## Topologie und Buslast
+
+Im Reiter **Topologie** werden Bereiche und Linien angelegt (z. B. `1.1 Erdgeschoss`), jeweils mit dem Nennstrom der Spannungsversorgung (160, 320, 640 oder 1280 mA). Ein Gerät gehört über seine **physikalische Adresse** zu einer Linie; `1.1.` bedeutet „Linie 1.1, Gerätenummer noch offen“.
+
+- **Zuordnen und nummerieren:** Geräte ohne Adresse lassen sich einzeln oder alle auf einmal einer Linie zuordnen und bekommen dabei die nächste freie Gerätenummer ab 1 (Lücken werden genutzt). „Fehlende Adressen vergeben“ nummeriert Geräte ohne Nummer, „Neu nummerieren“ vergibt alle Nummern der Linie neu in Listenreihenfolge. Spannungsversorgungen (Systemgerät mit „Spannungsversorgung“ im Namen) sind keine Busteilnehmer: Sie bekommen keine Nummer und zählen nicht mit.
+- **Teilnehmer je Linie:** Mehr als 64 Geräte in einer Linie meldet die Plausibilitätsprüfung (ohne Linienverstärker nicht zulässig).
+- **Buslast:** Summe der Stromaufnahmen der Geräte gegen den Nennstrom der Spannungsversorgung, mit Hinweis ab 80 % und Warnung über 100 %. Die Stromaufnahme kommt aus dem Katalog (Spalte „Busstrom (mA)“), aus KNX-Produktdateien und ETS-Projekten (Angabe `BusCurrent` der Hardware) oder wird im Reiter „Topologie“ bzw. „Geräte“ eingetragen. Ist keine Spannungsversorgung eingetragen, liest der GA-Planer sie aus dem Namen eines Systemgeräts der Linie (z. B. „Spannungsversorgung 640 mA“).
+- **Prüfungen:** doppelte und ungültige physikalische Adressen, volle Linien, Überlast, Linien mit Buslast ohne Spannungsversorgung.
+- **ETS-Import:** übernimmt die Linien der ETS-Topologie mit Namen, dazu je Gerät Adresse und Stromaufnahme.
+
 ## DALI-Gateways
 
 In der Aktor-Kanalplanung gibt es den Typ **DALI-Gateway**. Beim Anlegen wählst du die Adressierung:
@@ -174,14 +184,14 @@ Im Projekt-Reiter **Aktoren** übernimmt „Aus Katalog“ Typ, Kanäle, Herstel
 Der Katalog wird **nicht** mit Herstellerdaten vorbefüllt, weil sich Artikelnummern und Preise ändern. Herstellerlisten oder eigene Preislisten lassen sich als CSV importieren (Semikolon, UTF-8 oder Windows-1252, Dezimalkomma). Die Vorlage gibt es auf der Katalogseite:
 
 ```
-Hersteller;Bezeichnung;Artikelnummer;Typ;Kanäle;TE;EK;LP;Beschreibung
+Hersteller;Bezeichnung;Artikelnummer;Typ;Kanäle;TE;EK;LP;Beschreibung;Busstrom (mA)
 ```
 
 Typ ist z. B. `Schaltaktor`, `Dimmaktor`, `DALI-Gateway`, `Jalousieaktor`, `Heizungsaktor`, `Binäreingang` oder `Sonstiges`. Vor dem Import zeigt eine Vorschau, was neu angelegt, aktualisiert oder übersprungen wird und welche Zeilen fehlerhaft sind. Gleiche Einträge (Hersteller + Artikelnummer, ohne Artikelnummer Hersteller + Bezeichnung) werden wahlweise aktualisiert oder übersprungen. Höchstens 5000 Einträge je Katalog.
 
 ### KNX-Produktdateien und Verknüpfungsliste
 
-Unter „KNX-Produktdatei“ lässt sich die `.knxprod`-Datei eines Herstellers hochladen, direkt oder als ZIP, das sie enthält. Der GA-Planer liest daraus jedes Produkt mit Bezeichnung, Bestellnummer, Kanalzahl, Breite (TE, aus der Breite in mm) und den **Kommunikationsobjekten je Kanal** mit Nummer, Name, Funktion, DPT und Richtung. Welche Kanäle und Objekte es gibt, hängt von den Parametern der Applikation ab. Ausgewertet wird der Auslieferungszustand. Objekte, die erst nach dem Aktivieren eines Parameters erscheinen (z. B. Sperrfunktion), werden mitgeliefert und gekennzeichnet. Gespeichert wird nur diese Objektliste, nicht die Produktdatei.
+Unter „KNX-Produktdatei“ lässt sich die `.knxprod`-Datei eines Herstellers hochladen, direkt oder als ZIP, das sie enthält. Der GA-Planer liest daraus jedes Produkt mit Bezeichnung, Bestellnummer, Kanalzahl, Breite (TE, aus der Breite in mm), Stromaufnahme vom Bus (mA) und den **Kommunikationsobjekten je Kanal** mit Nummer, Name, Funktion, DPT und Richtung. Welche Kanäle und Objekte es gibt, hängt von den Parametern der Applikation ab. Ausgewertet wird der Auslieferungszustand. Objekte, die erst nach dem Aktivieren eines Parameters erscheinen (z. B. Sperrfunktion), werden mitgeliefert und gekennzeichnet. Gespeichert wird nur diese Objektliste, nicht die Produktdatei.
 
 Wird ein solcher Artikel im Projekt als Aktor übernommen, ordnet der GA-Planer jeder Gruppenadresse eines belegten Kanals das passende Objekt zu, nach DPT, Richtung (Eingang/Status) und Name. Ergebnis:
 

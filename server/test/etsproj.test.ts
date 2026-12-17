@@ -31,7 +31,7 @@ const master = `<?xml version="1.0" encoding="utf-8"?>
 
 const hardware = `\uFEFF<?xml version="1.0" encoding="utf-8"?>
 <KNX xmlns="${NS}"><ManufacturerData><Manufacturer RefId="${M}"><Hardware>
-<Hardware Id="${M}_H-1" Name="Schaltaktor 2fach 16 A REG">
+<Hardware Id="${M}_H-1" Name="Schaltaktor 2fach 16 A REG" BusCurrent="7.5">
   <Products><Product Id="${M}_H-1_P-1" Text="Switch actuator 2-fold" OrderNumber="SA 2.16" WidthInMillimeter="36" /></Products>
   <Hardware2Programs><Hardware2Program Id="${M}_H-1_HP-1"><ApplicationProgramRef RefId="${A}" /></Hardware2Program></Hardware2Programs>
 </Hardware>
@@ -212,9 +212,11 @@ describe('ETS-Projekt lesen', () => {
       manufacturer: 'Muster Elektro GmbH',
       orderNumber: 'SA 2.16',
       te: 2,
+      busMa: 7.5,
       type: 'switch',
       channels: 2,
     });
+    expect(info.lines).toEqual([{ area: 1, line: 1, name: 'Linie' }]);
     expect(d.profile.channels.map((c) => c.label)).toEqual(['Kanal A', 'Kanal B']);
     // Objektnummern über das Basisargument der Modulinstanz, Sperre ist ausgeblendet
     expect(d.profile.channels[0]!.objects.map((o) => [o.number, o.text, o.func])).toEqual([

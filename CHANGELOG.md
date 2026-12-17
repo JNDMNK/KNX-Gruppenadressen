@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.50] – 2026-12-17
+
+### Neu
+
+- **Reiter „Topologie“:** Bereiche und Linien mit Bezeichnung und Spannungsversorgung (160/320/640/1280 mA) anlegen. Geräte gehören über ihre physikalische Adresse zu einer Linie.
+  - **Physikalische Adressen automatisch:** Geräte einzeln oder alle ohne Adresse einer Linie zuordnen, dabei die nächste freie Gerätenummer ab 1 vergeben; fehlende Nummern ergänzen oder die Linie neu nummerieren. Spannungsversorgungen bekommen keine Nummer und zählen nicht als Teilnehmer.
+  - **Teilnehmer je Linie** mit Balken „x / 64“; mehr als 64 Geräte meldet die Plausibilitätsprüfung (Linienverstärker nötig).
+  - **Buslast je Linie:** Summe der Stromaufnahmen gegen die Spannungsversorgung, Hinweis ab 80 %, Warnung bei Überlast. Geräte ohne Angabe werden gezählt und angezeigt. Ohne eingetragene Versorgung wird sie aus dem Namen eines Systemgeräts gelesen (z. B. „Spannungsversorgung 640 mA“).
+  - Neue Prüfungen: volle Linie, Überlast, hohe Auslastung, Buslast ohne Spannungsversorgung, doppelte und ungültige physikalische Adressen.
+- **Stromaufnahme (mA)** je Gerät und Katalogeintrag: aus KNX-Produktdateien und ETS-Projekten (`BusCurrent` der Hardware), in der Katalog-CSV als Spalte „Busstrom (mA)“, von Hand im Katalog, im Reiter „Geräte“ und in der Topologie.
+- **ETS-Import** übernimmt die Linien der ETS-Topologie mit ihren Namen.
+
 ## [0.0.49] – 2026-12-17
 
 ### Geändert

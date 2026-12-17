@@ -11,6 +11,7 @@ import { findDpt } from './dpt.js';
 import { generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import { DALI_ECG_PER_LINE, type Plan } from './schemas/projects.js';
 import { ADDRESS_LIMITS } from './schemas/templates.js';
+import { BUS_LOAD_WARN, LINE_SEGMENT_DEVICES, topology } from './topology.js';
 
 /** Ab dieser Zahl freier Untergruppen wird vor einem vollen Block gewarnt */
 export const BLOCK_WARN_FREE = 16;
@@ -25,7 +26,13 @@ export type CheckType =
   | 'empty_room'
   | 'no_channel'
   | 'orphan_channel'
-  | 'dali_line_full';
+  | 'dali_line_full'
+  | 'line_full'
+  | 'bus_overload'
+  | 'bus_load_high'
+  | 'no_supply'
+  | 'pa_duplicate'
+  | 'pa_invalid';
 
 export interface PlanCheck {
   type: CheckType;
@@ -184,6 +191,52 @@ export function checkPlan(plan: Plan, result: PlanResult = generatePlan(plan)): 
           });
         }
       }
+    }
+  }
+
+  // Topologie: Teilnehmer je Linie, Buslast, physikalische Adressen
+  if (plan.devices.length || plan.lines.length) {
+    const topo = topology(plan);
+    for (const l of topo.lines) {
+      const line = l.key;
+      const count = l.count;
+      if (count > LINE_SEGMENT_DEVICES) {
+        checks.push({
+          type: 'line_full',
+          level: 'warning',
+          params: { line, count, max: LINE_SEGMENT_DEVICES },
+          keys: [],
+        });
+      }
+      const pct = l.load === null ? 0 : Math.round(l.load * 100);
+      const load = { line, ma: l.busMa, supply: l.supplyMa ?? 0, pct };
+      if (l.load !== null && l.load > 1) {
+        checks.push({ type: 'bus_overload', level: 'warning', params: load, keys: [] });
+      } else if (l.load !== null && l.load > BUS_LOAD_WARN) {
+        checks.push({ type: 'bus_load_high', level: 'info', params: load, keys: [] });
+      }
+      if (l.supplyMa === null && l.busMa > 0) {
+        checks.push({ type: 'no_supply', level: 'info', params: { line, ma: l.busMa }, keys: [] });
+      }
+      if (l.duplicates.length) {
+        checks.push({
+          type: 'pa_duplicate',
+          level: 'warning',
+          params: { addresses: l.duplicates.map((n) => `${line}.${n}`).join(', ') },
+          keys: [],
+        });
+      }
+    }
+    if (topo.invalid.length) {
+      checks.push({
+        type: 'pa_invalid',
+        level: 'warning',
+        params: {
+          count: topo.invalid.length,
+          devices: topo.invalid.map((d) => `${d.name} (${d.physicalAddress})`).join(', '),
+        },
+        keys: [],
+      });
     }
   }
 

@@ -777,7 +777,14 @@
     "check_orphan_channel": "{count} Aktorkanal/-kanäle verweisen auf entfernte Funktionen (Reiter „Geräte“ → Bereinigen).",
     "check_dali_line_full": "{device}, DALI-Linie {line}: {ecg} EVG – je Linie sind höchstens {max} möglich.",
     "showMore": "Weitere {count} Adressen anzeigen",
-    "showMoreCustom": "Weitere {count} eigene Adressen anzeigen"
+    "showMoreCustom": "Weitere {count} eigene Adressen anzeigen",
+    "tabTopology": "Topologie",
+    "check_line_full": "Linie {line}: {count} Geräte – mehr als {max} je Liniensegment, ein Linienverstärker ist nötig (Reiter „Topologie“).",
+    "check_bus_overload": "Linie {line}: Buslast {ma} mA bei {supply} mA Spannungsversorgung ({pct} %) – überlastet (Reiter „Topologie“).",
+    "check_bus_load_high": "Linie {line}: Buslast {ma} mA bei {supply} mA ({pct} %) – wenig Reserve.",
+    "check_no_supply": "Linie {line}: {ma} mA Buslast, aber keine Spannungsversorgung eingetragen.",
+    "check_pa_duplicate": "Physikalische Adresse doppelt vergeben: {addresses}.",
+    "check_pa_invalid": "{count} Gerät(e) mit ungültiger physikalischer Adresse: {devices}."
   },
   "csv": {
     "exportShort": "Export",
@@ -1371,7 +1378,8 @@
     "pickNone": "– frei eingeben –",
     "pickHint": "Übernimmt Typ, Kanäle, Hersteller, Artikelnummer, TE und Preise.",
     "manage": "Katalog verwalten",
-    "showDescription": "Beschreibung anzeigen"
+    "showDescription": "Beschreibung anzeigen",
+    "busMa": "Busstrom (mA)"
   },
   "md": {
     "write": "Schreiben",
@@ -1465,5 +1473,47 @@
     "howto1": "Geräte in der ETS einfügen, physikalische Adressen wie im GA-Planer vergeben und parametrieren, damit die Objekte sichtbar sind.",
     "howto2": "Die ETS-App öffnen und diese Datei wählen. Sie legt fehlende Gruppenadressen an und verknüpft die Objekte.",
     "howto3": "Den Bericht der App prüfen: nicht gefundene Geräte oder Objekte in der ETS ergänzen und die App erneut laufen lassen."
+  },
+  "topology": {
+    "title": "Topologie",
+    "hint": "Bereiche und Linien mit ihrer Spannungsversorgung. Geräte gehören über ihre physikalische Adresse zu einer Linie; die Gerätenummern lassen sich automatisch vergeben. Die Buslast ergibt sich aus der Stromaufnahme der Geräte (aus dem Katalog bzw. der KNX-Produktdatei oder hier eingetragen).",
+    "area": "Bereich",
+    "line": "Linie",
+    "name": "Bezeichnung",
+    "namePlaceholder": "z. B. Erdgeschoss",
+    "nameOf": "Bezeichnung der Linie {line}",
+    "supply": "Spannungsversorgung (mA)",
+    "addLine": "Linie anlegen",
+    "exists": "Linie {line} gibt es schon.",
+    "empty": "Noch keine Linien und keine Geräte. Lege eine Linie an und ordne im Reiter „Geräte“ angelegte Geräte zu.",
+    "implicit": "nur über Geräte",
+    "implicitHint": "Die Linie ergibt sich aus den physikalischen Adressen der Geräte. Bezeichnung oder Spannungsversorgung eintragen legt sie an.",
+    "numberMissing": "Fehlende Adressen vergeben",
+    "renumber": "Neu nummerieren",
+    "renumberTitle": "Linie neu nummerieren?",
+    "renumberMessage": "Alle Geräte der Linie {line} bekommen der Reihe nach neue Gerätenummern ab 1. Bereits in der ETS programmierte Geräte müssten dann neu programmiert werden.",
+    "numbered": "{count} Gerät(e) in Linie {line} nummeriert.",
+    "assigned": "{count} Gerät(e) der Linie {line} zugeordnet.",
+    "removeTitle": "Linie entfernen?",
+    "removeMessage": "Die {count} Gerät(e) der Linie {line} verlieren ihre physikalische Adresse.",
+    "devices": "Geräte",
+    "tooMany": "Mehr als {max} Geräte: ohne Linienverstärker nicht zulässig (bis 255 mit bis zu drei Verstärkern).",
+    "busLoad": "Buslast",
+    "supplyDetected": "(aus dem Gerätenamen erkannt)",
+    "noSupply": "Keine Spannungsversorgung angegeben.",
+    "unknownMa": "{count} Gerät(e) ohne Angabe der Stromaufnahme",
+    "overload": "Die Geräte brauchen mehr Strom, als die Spannungsversorgung liefert: größere Spannungsversorgung oder Linie teilen.",
+    "loadHigh": "Über {pct} % ausgelastet: wenig Reserve für Erweiterungen.",
+    "duplicates": "Doppelt vergeben: {list}",
+    "unassigned": "Ohne Linie",
+    "assignAllTo": "Alle in Linie …",
+    "assignAll": "Zuordnen",
+    "addLineFirst": "Lege zuerst eine Linie an.",
+    "noLine": "– keine –",
+    "lineOf": "Linie von {device}",
+    "busMaOf": "Stromaufnahme von {device} in mA",
+    "supplyShort": "Versorgung",
+    "supplyOf": "Spannungsversorgung der Linie {line} in mA",
+    "supplyNoNumber": "(Versorgung, ohne Nummer)"
   }
 }

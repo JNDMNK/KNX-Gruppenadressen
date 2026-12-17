@@ -15,13 +15,14 @@
   import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
   import VersionsPanel from '$lib/planning/VersionsPanel.svelte';
   import SharesPanel from '$lib/planning/SharesPanel.svelte';
+  import TopologyPanel from '$lib/planning/TopologyPanel.svelte';
   import DevicesPanel from '$lib/planning/DevicesPanel.svelte';
   import EtsExportDialog from '$lib/planning/EtsExportDialog.svelte';
   import EtsProjectImport from '$lib/planning/EtsProjectImport.svelte';
   import EtsImportDialog from '$lib/planning/EtsImportDialog.svelte';
   import type { CsvImportSummary } from '@ga-planer/shared';
 
-  type Tab = 'rooms' | 'addresses' | 'building' | 'devices' | 'versions' | 'project';
+  type Tab = 'rooms' | 'addresses' | 'building' | 'devices' | 'topology' | 'versions' | 'project';
 
   const id = $derived(page.params.id ?? '');
   let editor = $state<PlanEditor | null>(null);
@@ -125,7 +126,15 @@
   });
 
   const stateLabel = $derived(editor ? t(`plan.${editor.saveState}`) : '');
-  const tabs: Tab[] = ['rooms', 'addresses', 'building', 'devices', 'versions', 'project'];
+  const tabs: Tab[] = [
+    'rooms',
+    'addresses',
+    'building',
+    'devices',
+    'topology',
+    'versions',
+    'project',
+  ];
   const tabLabel = (x: Tab) => t(`plan.tab${x[0]!.toUpperCase()}${x.slice(1)}`);
   const leftTab = $derived<Tab>(tab === 'addresses' ? 'rooms' : tab);
 
@@ -419,6 +428,8 @@
           <section class="card narrow"><BuildingEditor {editor} /></section>
         {:else if leftTab === 'devices'}
           <section class="card"><DevicesPanel {editor} /></section>
+        {:else if leftTab === 'topology'}
+          <section class="card"><TopologyPanel {editor} /></section>
         {:else if leftTab === 'versions'}
           <section class="card"><VersionsPanel {editor} /></section>
           <section class="card"><SharesPanel {editor} /></section>

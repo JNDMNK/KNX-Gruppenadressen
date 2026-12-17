@@ -22,7 +22,7 @@ const master = `<?xml version="1.0" encoding="utf-8"?>
 
 const hardware = `\uFEFF<?xml version="1.0" encoding="utf-8"?>
 <KNX xmlns="${NS}"><ManufacturerData><Manufacturer RefId="${M}"><Hardware>
-<Hardware Id="${M}_H-1" Name="Schaltaktor 2fach 16 A REG">
+<Hardware Id="${M}_H-1" Name="Schaltaktor 2fach 16 A REG" BusCurrent="7.5">
   <Products><Product Id="${M}_H-1_P-1" Text="Switch actuator 2-fold" OrderNumber="SA 2.16" WidthInMillimeter="36" /></Products>
   <Hardware2Programs><Hardware2Program Id="${M}_H-1_HP-1"><ApplicationProgramRef RefId="${A}" /></Hardware2Program></Hardware2Programs>
 </Hardware>
@@ -130,6 +130,7 @@ describe('parseKnxprod', () => {
       name: 'Schaltaktor 2fach',
       orderNumber: 'SA 2.16',
       te: 2,
+      busMa: 7.5,
       type: 'switch',
       channels: 2,
     });
@@ -190,6 +191,7 @@ describe('Katalog-Import aus KNX-Produktdatei', () => {
       type: prod.type,
       channels: prod.channels,
       te: prod.te,
+      busMa: prod.busMa,
       profile: prod.profile,
     };
     const imp = await a.member.post('/api/catalog/knxprod/import', { items: [item] });
@@ -199,6 +201,7 @@ describe('Katalog-Import aus KNX-Produktdatei', () => {
     expect(list[0]).toMatchObject({
       article: 'SA 2.16',
       te: 2,
+      busMa: 7.5,
       profileInfo: { application: 'Switch 2 v1.2', channels: 2, objects: 6 },
     });
     expect(list[0].profile).toBeUndefined();
