@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.2.1] – 2026-12-17
+
+### Behoben
+
+- **Handy (iPhone/iPad):** Nach dem Antippen eines Eingabefelds und dem Speichern (z. B. Firmenname) blieb die Seite vergrößert und wirkte nach rechts verschoben, Schaltflächen waren abgeschnitten. Ursache war der automatische Zoom von Safari bei Feldern mit weniger als 16 px Schrift. Eingabefelder, Auswahllisten und Textfelder haben auf Touch-Geräten jetzt überall mindestens 16 px.
+
 ## [0.2.0] – 2026-12-17
 
 ### Neu

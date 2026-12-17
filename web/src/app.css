@@ -180,6 +180,15 @@ textarea {
   min-height: var(--touch);
   width: 100%;
 }
+/* iOS Safari zoomt beim Antippen in Felder unter 16 px und bleibt danach gezoomt
+   (Seite wirkt verschoben). Auf Touch-Geräten daher mindestens 16 px. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
 input:focus,
 select:focus,
 textarea:focus {
