@@ -13,6 +13,7 @@
     groupByRoom,
     instanceKey,
     isSensor,
+    positionLabels,
     type Device,
     type PlannedAddress,
     type PlanResult,
@@ -21,9 +22,19 @@
   import { apiGet, errorMessage } from '$lib/api';
   import { formatDateTime } from '$lib/format';
   import { t } from '$lib/i18n';
+  import { buildingBlocks } from '$lib/building';
+  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
 
-  type Layout = 'rooms' | 'addresses' | 'cabinet' | 'labels' | 'links';
-  const LAYOUTS: Layout[] = ['rooms', 'addresses', 'cabinet', 'labels', 'links'];
+  type Layout = 'rooms' | 'addresses' | 'roombook' | 'cabinet' | 'labels' | 'keys' | 'links';
+  const LAYOUTS: Layout[] = [
+    'rooms',
+    'addresses',
+    'roombook',
+    'cabinet',
+    'labels',
+    'keys',
+    'links',
+  ];
   const STORE = 'ga-planer.print';
 
   const id = $derived(page.params.id ?? '');
@@ -39,6 +50,14 @@
   let showTasks = $state(true);
   /** Breite eines Kanalfelds auf dem Etikett in mm */
   let labelWidth = $state(18);
+  /** Taster-Beschriftung: Spalten und Feldgröße in mm */
+  let keyCols = $state(2);
+  let keyWidth = $state(24);
+  let keyHeight = $state(12);
+  /** Raumbuch: Bezeichnungen, Hinweise und Bedienelemente zeigen */
+  let bookLabels = $state(true);
+  let bookNotes = $state(true);
+  let bookSensors = $state(true);
   let ready = false;
   const printedAt = Date.now();
 
@@ -47,6 +66,11 @@
       const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
       if (LAYOUTS.includes(saved.layout)) layout = saved.layout;
       if (typeof saved.labelWidth === 'number') labelWidth = saved.labelWidth;
+      const numIn = (v: unknown, d: number, min: number, max: number) =>
+        typeof v === 'number' && v >= min && v <= max ? v : d;
+      keyCols = numIn(saved.keyCols, keyCols, 1, 8);
+      keyWidth = numIn(saved.keyWidth, keyWidth, 8, 80);
+      keyHeight = numIn(saved.keyHeight, keyHeight, 5, 60);
       const flag = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
       reserves = flag(saved.reserves, reserves);
       showDpt = flag(saved.showDpt, showDpt);
@@ -54,6 +78,9 @@
       showFunction = flag(saved.showFunction, showFunction);
       showNotes = flag(saved.showNotes, showNotes);
       showTasks = flag(saved.showTasks, showTasks);
+      bookLabels = flag(saved.bookLabels, bookLabels);
+      bookNotes = flag(saved.bookNotes, bookNotes);
+      bookSensors = flag(saved.bookSensors, bookSensors);
     } catch {
       /* Standardwerte */
     }
@@ -75,6 +102,12 @@
       showNotes,
       showTasks,
       labelWidth,
+      keyCols,
+      keyWidth,
+      keyHeight,
+      bookLabels,
+      bookNotes,
+      bookSensors,
     };
     if (ready) localStorage.setItem(STORE, JSON.stringify(v));
   });
@@ -99,10 +132,65 @@
 
   // ---------- Verteiler / Aktoren ----------
   const hasDevices = $derived(!!project && project.plan.devices.length > 0);
+  /** Sensoren / Taster mit Tasten (für die Taster-Beschriftung) */
+  const keySensors = $derived(
+    (project?.plan.devices ?? []).filter((d) => isSensor(d.type) && d.channels.length),
+  );
   $effect(() => {
     if (project && !hasDevices && ['cabinet', 'labels', 'links'].includes(layout)) layout = 'rooms';
+    if (project && !keySensors.length && layout === 'keys') layout = 'rooms';
   });
   const deviceLayout = $derived(['cabinet', 'labels', 'links'].includes(layout));
+  /** Ansichten ohne Gruppenadressen (für Kunden bzw. zum Ausschneiden) */
+  const plainLayout = $derived(layout === 'roombook' || layout === 'keys');
+
+  /** Taster je Raum in Gebäudereihenfolge */
+  const keyGroups = $derived.by(() => {
+    if (!project) return [];
+    const plan = project.plan;
+    const floors = new Map(plan.floors.map((f) => [f.id, f.name]));
+    const order = plan.rooms.map((r) => r.id);
+    const groups: { id: string; title: string; room: string; list: Device[] }[] = [];
+    const ids = [...order, ''];
+    for (const id of ids) {
+      const list = keySensors.filter(
+        (d) => (d.roomId ?? '') === id || (!id && d.roomId && !order.includes(d.roomId)),
+      );
+      if (!list.length) continue;
+      const room = plan.rooms.find((r) => r.id === id);
+      const floor = room?.floorId ? floors.get(room.floorId) : '';
+      groups.push({
+        id: id || 'none',
+        title: room ? [floor, room.name].filter(Boolean).join(' · ') : t('devices.noRoom'),
+        room: room?.name ?? '',
+        list,
+      });
+    }
+    return groups;
+  });
+  /** Tastentext: Bezeichnung der Funktion ohne den Raumnamen (steht ja im Raum) */
+  function keyText(d: Device, i: number, room: string): string {
+    const c = d.channels[i];
+    const f = c ? instances.get(instanceKey(c.positionId, c.instance)) : undefined;
+    if (!f) return '';
+    const label = f.label.trim();
+    return room && label.endsWith(` ${room}`) ? label.slice(0, -room.length - 1) : label;
+  }
+
+  // ---------- Raumbuch ----------
+  const book = $derived(
+    project
+      ? buildingBlocks(project.plan, {
+          central: t('print.central'),
+          wholeFloor: t('print.floorGeneral'),
+          otherRooms: t('share.otherRooms'),
+        })
+      : [],
+  );
+  const sensorsIn = (roomId: string | null) =>
+    roomId
+      ? (project?.plan.devices ?? []).filter((d) => isSensor(d.type) && d.roomId === roomId)
+      : [];
   /** Verknüpfungsliste: nur Aktoren mit belegten Kanälen */
   const links = $derived(
     project && result ? buildLinkList(project.plan, result).filter((l) => l.rows.length) : [],
@@ -234,6 +322,10 @@
         ><input type="radio" bind:group={layout} value="addresses" />
         <span>{t('print.layoutAddresses')}</span></label
       >
+      <label class="check"
+        ><input type="radio" bind:group={layout} value="roombook" />
+        <span>{t('print.layoutRoombook')}</span></label
+      >
       <label class="check" class:disabled={!hasDevices}
         ><input type="radio" bind:group={layout} value="cabinet" disabled={!hasDevices} />
         <span>{t('print.layoutCabinet')}</span></label
@@ -241,6 +333,10 @@
       <label class="check" class:disabled={!hasDevices}
         ><input type="radio" bind:group={layout} value="labels" disabled={!hasDevices} />
         <span>{t('print.layoutLabels')}</span></label
+      >
+      <label class="check" class:disabled={!keySensors.length}
+        ><input type="radio" bind:group={layout} value="keys" disabled={!keySensors.length} />
+        <span>{t('print.layoutKeys')}</span></label
       >
       <label class="check" class:disabled={!hasDevices}
         ><input type="radio" bind:group={layout} value="links" disabled={!hasDevices} />
@@ -264,6 +360,44 @@
           <input type="number" min="9" max="60" step="0.5" bind:value={labelWidth} /></label
         >
         <span class="muted small">{t('print.labelHint')}</span>
+      </fieldset>
+    {:else if layout === 'keys'}
+      <fieldset>
+        <legend>{t('print.keyOptions')}</legend>
+        <label
+          >{t('print.keyCols')}
+          <input type="number" min="1" max="8" bind:value={keyCols} /></label
+        >
+        <label
+          >{t('print.keyWidth')}
+          <input type="number" min="8" max="80" step="0.5" bind:value={keyWidth} /></label
+        >
+        <label
+          >{t('print.keyHeight')}
+          <input type="number" min="5" max="60" step="0.5" bind:value={keyHeight} /></label
+        >
+        <span class="muted small">{t('print.keyHint')}</span>
+      </fieldset>
+    {:else if layout === 'roombook'}
+      <fieldset>
+        <legend>{t('print.content')}</legend>
+        <label class="check"
+          ><input type="checkbox" bind:checked={bookLabels} />
+          <span>{t('print.bookLabels')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={bookNotes} />
+          <span>{t('print.bookNotes')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={bookSensors} />
+          <span>{t('print.bookSensors')}</span></label
+        >
+        <label class="check"
+          ><input type="checkbox" bind:checked={showNotes} />
+          <span>{t('print.notes')}</span></label
+        >
+        <span class="muted small">{t('print.bookHint')}</span>
       </fieldset>
     {:else if layout === 'rooms' || layout === 'addresses'}
       <fieldset>
@@ -314,9 +448,13 @@
       <h1>
         {layout === 'links'
           ? t('print.docTitleLinks')
-          : deviceLayout
-            ? t('print.docTitleCabinet')
-            : t('print.docTitle')} – {project.name}
+          : layout === 'roombook'
+            ? t('print.docTitleRoombook')
+            : layout === 'keys'
+              ? t('print.docTitleKeys')
+              : deviceLayout
+                ? t('print.docTitleCabinet')
+                : t('print.docTitle')} – {project.name}
       </h1>
       <dl>
         {#if project.customer}<dt>{t('projects.customer')}</dt>
@@ -325,17 +463,19 @@
         <dd>{formatDateTime(project.updatedAt)}</dd>
         <dt>{t('print.printed')}</dt>
         <dd>{formatDateTime(printedAt)}</dd>
-        <dt>{t('print.count')}</dt>
-        <dd>
-          {t('print.counts', {
-            objects: result.count.objects + result.count.free,
-            reserves: result.count.reserves,
-          })}
-        </dd>
-        {#if project.guidelineName}<dt>{t('print.guideline')}</dt>
-          <dd>{project.guidelineName}</dd>{/if}
+        {#if !plainLayout}
+          <dt>{t('print.count')}</dt>
+          <dd>
+            {t('print.counts', {
+              objects: result.count.objects + result.count.free,
+              reserves: result.count.reserves,
+            })}
+          </dd>
+          {#if project.guidelineName}<dt>{t('print.guideline')}</dt>
+            <dd>{project.guidelineName}</dd>{/if}
+        {/if}
       </dl>
-      {#if result.conflicts.length}
+      {#if result.conflicts.length && !plainLayout}
         <p class="warn">{t('print.conflicts', { count: result.conflicts.length })}</p>
       {/if}
       {#if showNotes && project.notes}<p class="notes">{project.notes}</p>{/if}
@@ -478,6 +618,68 @@
             {/each}
           </div>
         </div>
+      {/each}
+    {:else if layout === 'keys'}
+      <p class="muted small no-print">{t('print.keyScreenHint')}</p>
+      {#each keyGroups as g (g.id)}
+        <section class="group">
+          <h2>{g.title}</h2>
+          {#each g.list as d (d.id)}
+            <div class="keys-wrap">
+              <div class="strip-title">
+                <strong>{d.name}</strong>
+                {d.article ? `· ${d.article}` : ''}
+              </div>
+              <div class="keys" style="--cols: {keyCols}; --kw: {keyWidth}mm; --kh: {keyHeight}mm">
+                {#each d.channels as _c, i (i)}
+                  <div class="key" contenteditable="true" spellcheck="false">
+                    {keyText(d, i, g.room)}
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {/each}
+        </section>
+      {/each}
+    {:else if layout === 'roombook'}
+      {#each book as f (f.id)}
+        <section class="main book">
+          <h2>{f.name}</h2>
+          {#each f.blocks as b, bi (b.id ?? `${f.id}-${bi}`)}
+            {@const sensors = bookSensors ? sensorsIn(b.id) : []}
+            <section class="group room">
+              {#if b.name}<h3>{b.name}</h3>{/if}
+              {#if !b.positions.length}
+                <p class="muted">{t('print.bookEmpty')}</p>
+              {:else}
+                <ul class="fns">
+                  {#each b.positions as p (p.id)}
+                    {@const labels = positionLabels(project.plan, p)}
+                    <li>
+                      <span class="ic" style="color: {p.template.color}"
+                        ><TemplateIcon name={p.template.icon} size={16} /></span
+                      >
+                      <div>
+                        <strong>{p.template.name}</strong>
+                        {#if p.count > 1}<span> × {p.count}</span>{/if}
+                        {#if bookLabels && (p.count > 1 || labels.some((l) => l !== labels[0]))}
+                          <div class="sub">{labels.join(' · ')}</div>
+                        {/if}
+                        {#if bookNotes && p.note}<div class="sub note">{p.note}</div>{/if}
+                      </div>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+              {#if sensors.length}
+                <p class="sub">
+                  <strong>{t('print.bookControls')}:</strong>
+                  {sensors.map((d) => d.name).join(', ')}
+                </p>
+              {/if}
+            </section>
+          {/each}
+        </section>
       {/each}
     {:else if addresses.length === 0}
       <p class="muted">{t('print.empty')}</p>
@@ -700,6 +902,63 @@
   }
   h3 small {
     font-weight: 400;
+  }
+  .keys-wrap {
+    margin: 0 0 6mm;
+    break-inside: avoid;
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--kw));
+    border-top: 0.3mm solid #000;
+    border-left: 0.3mm solid #000;
+    width: max-content;
+  }
+  .key {
+    width: var(--kw);
+    height: var(--kh);
+    box-sizing: border-box;
+    border-right: 0.3mm solid #000;
+    border-bottom: 0.3mm solid #000;
+    padding: 0.6mm 0.8mm;
+    font-size: 7.5pt;
+    line-height: 1.15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    color: #000;
+    background: #fff;
+  }
+  .book h2 {
+    border-bottom: 0.3mm solid currentColor;
+  }
+  .book .room {
+    break-inside: avoid;
+  }
+  .fns {
+    list-style: none;
+    padding: 0;
+    margin: 0.2rem 0 0.4rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+  .fns li {
+    display: flex;
+    gap: 0.45rem;
+    align-items: flex-start;
+  }
+  .fns .ic {
+    flex: none;
+    margin-top: 0.1rem;
+  }
+  .sub {
+    font-size: 0.9em;
+    color: #444;
+  }
+  .sub.note {
+    font-style: italic;
   }
   .strip-wrap {
     margin: 0 0 6mm;

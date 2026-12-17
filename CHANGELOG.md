@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.51] – 2026-12-17
+
+### Neu
+
+- **Raumbuch für Kunden** (Drucken / PDF → „Raumbuch für Kunden“): Funktionen Geschoss für Geschoss und Raum für Raum mit Anzahl, Bezeichnungen und Hinweisen, dazu die Bedienelemente (Taster, Sensoren) des Raums. Keine Gruppenadressen, keine Adressanzahl und keine Richtlinie im Kopf; Bezeichnungen, Hinweise, Bedienelemente und Projektnotizen sind abwählbar.
+- **Taster-Beschriftung** (Drucken / PDF → „Taster-Beschriftung“): je Tastsensor ein Raster aus Beschriftungsfeldern mit der Funktion jeder Taste, nach Raum gegliedert. Der Raumname wird weggelassen („Licht dimmbar“ statt „Licht dimmbar Wohnen“). Spalten je Taster sowie Breite und Höhe der Felder in mm sind einstellbar; Texte lassen sich vor dem Drucken direkt anklicken und ändern (nur für den Ausdruck).
+
 ## [0.0.50] – 2026-12-17
 
 ### Neu

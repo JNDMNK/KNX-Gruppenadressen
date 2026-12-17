@@ -3,9 +3,7 @@
   import { onMount } from 'svelte';
   import {
     generatePlan,
-    orderedPositions,
     positionLabels,
-    type Position,
     type PublicShareComment,
     type PublicShareView,
   } from '@ga-planer/shared';
@@ -13,6 +11,7 @@
   import { ApiFailure, apiGet, apiPost, errorMessage } from '$lib/api';
   import { formatDateTime } from '$lib/format';
   import { t } from '$lib/i18n';
+  import { buildingBlocks } from '$lib/building';
 
   const NAME_KEY = 'ga-planer.shareName';
   const token = $derived(page.params.token ?? '');
@@ -42,53 +41,16 @@
 
   const result = $derived(view ? generatePlan(view.plan) : null);
 
-  interface RoomBlock {
-    id: string | null;
-    name: string;
-    positions: Position[];
-  }
-  interface FloorBlock {
-    id: string;
-    name: string;
-    blocks: RoomBlock[];
-  }
-
   /** Gebäude in der Planungsreihenfolge: Zentral, dann Geschosse mit Räumen */
-  const building = $derived.by((): FloorBlock[] => {
-    if (!view) return [];
-    const plan = view.plan;
-    const ordered = orderedPositions(plan);
-    const byRoom = (id: string) => ordered.filter((p) => p.roomId === id);
-    const out: FloorBlock[] = [];
-    const central = ordered.filter((p) => !p.roomId && !p.floorId);
-    if (central.length) {
-      out.push({
-        id: 'central',
-        name: t('share.central'),
-        blocks: [{ id: null, name: '', positions: central }],
-      });
-    }
-    for (const f of plan.floors) {
-      const blocks: RoomBlock[] = [];
-      const floorLevel = ordered.filter((p) => !p.roomId && p.floorId === f.id);
-      if (floorLevel.length)
-        blocks.push({ id: null, name: t('share.wholeFloor'), positions: floorLevel });
-      for (const r of plan.rooms.filter((x) => x.floorId === f.id)) {
-        blocks.push({ id: r.id, name: r.name, positions: byRoom(r.id) });
-      }
-      if (blocks.length) out.push({ id: f.id, name: f.name, blocks });
-    }
-    const floorIds = new Set(plan.floors.map((f) => f.id));
-    const loose = plan.rooms.filter((r) => !r.floorId || !floorIds.has(r.floorId));
-    if (loose.length) {
-      out.push({
-        id: 'loose',
-        name: t('share.otherRooms'),
-        blocks: loose.map((r) => ({ id: r.id, name: r.name, positions: byRoom(r.id) })),
-      });
-    }
-    return out;
-  });
+  const building = $derived(
+    view
+      ? buildingBlocks(view.plan, {
+          central: t('share.central'),
+          wholeFloor: t('share.wholeFloor'),
+          otherRooms: t('share.otherRooms'),
+        })
+      : [],
+  );
 
   const addressesOf = (positionId: string, instance: number) =>
     (result?.addresses ?? []).filter(
