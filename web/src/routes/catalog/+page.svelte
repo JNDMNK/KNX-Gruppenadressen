@@ -400,7 +400,7 @@
     </form>
   {/if}
 
-  <section class="card stack">
+  <section class="card stack list">
     <div class="row wrap filters">
       <input
         class="search"
@@ -490,6 +490,63 @@
           </tbody>
         </table>
       </div>
+      <!-- Handy: kompakte Karten statt Tabelle -->
+      <ul class="cards">
+        {#each filtered as i (i.id)}
+          <li class="item">
+            <div class="meta muted small">
+              <span
+                >{i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope === 'company'
+                  ? ` · ${t('catalog.scope_company')}`
+                  : ''}</span
+              >
+              {#if i.profileInfo}<span
+                  class="badge badge-green"
+                  title={t('knxprod.badgeTitle', {
+                    app: i.profileInfo.application,
+                    channels: i.profileInfo.channels,
+                  })}>KNX</span
+                >{/if}
+            </div>
+            <strong class="iname">{i.name}</strong>
+            {#if i.article}<span class="mono small art">{i.article}</span>{/if}
+            {#if i.channels || i.te !== null || i.busMa !== null || i.priceBuy !== null || i.priceList !== null}
+              <div class="facts small">
+                {#if i.channels}<span>{i.channels} {t('devices.channels')}</span>{/if}
+                {#if i.te !== null}<span>{show(i.te)} {t('catalog.teShort')}</span>{/if}
+                {#if i.busMa !== null}<span>{show(i.busMa)} mA</span>{/if}
+                {#if i.priceBuy !== null}<span>{t('catalog.ek')} {formatMoney(i.priceBuy)}</span
+                  >{/if}
+                {#if i.priceList !== null}<span>{t('catalog.lp')} {formatMoney(i.priceList)}</span
+                  >{/if}
+              </div>
+            {/if}
+            {#if i.description.trim()}
+              <button
+                class="desctoggle muted small"
+                type="button"
+                aria-expanded={openDesc === i.id}
+                onclick={() => (openDesc = openDesc === i.id ? null : i.id)}
+                ><span class="caret" class:open={openDesc === i.id}>▸</span>
+                {snippet(i.description)}</button
+              >
+              {#if openDesc === i.id}
+                <div class="descbody"><Markdown source={i.description} /></div>
+              {/if}
+            {/if}
+            {#if i.editable}
+              <div class="iacts">
+                <button class="btn btn-sm" type="button" onclick={() => openEdit(i)}
+                  >{t('common.edit')}</button
+                >
+                <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}
+                  >{t('common.delete')}</button
+                >
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
     {:else}
       <p class="muted">{t('catalog.noMatch')}</p>
     {/if}
@@ -575,6 +632,91 @@
   }
   .danger {
     color: var(--danger);
+  }
+  .cards {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .meta .badge {
+    flex: none;
+  }
+  .iname {
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .art {
+    color: var(--text-muted);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .facts span {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+  .item .desctoggle {
+    max-width: none;
+  }
+  .iacts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+  }
+  @media (max-width: 760px) {
+    .tablewrap {
+      display: none;
+    }
+    .cards {
+      display: flex;
+    }
+    /* keine Karte in der Karte */
+    .list {
+      border: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .filters .search {
+      flex-basis: 100%;
+    }
+    .filters select {
+      flex: 1;
+    }
+    .tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+    .tools :global(.btn) {
+      justify-content: center;
+      white-space: nowrap;
+      font-size: 0.92rem;
+      padding-inline: 0.5rem;
+    }
   }
   .errs {
     margin: 0.4rem 0 0;

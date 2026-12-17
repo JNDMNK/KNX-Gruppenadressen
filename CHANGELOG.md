@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.53] – 2026-12-17
+
+### Geändert
+
+- **Geräte-Katalog auf dem Handy übersichtlicher:** Statt der aufgelösten Tabelle mit unbeschrifteten Werten zeigt jede Karte oben Hersteller, Typ und KNX-Kennzeichen, darunter die Bezeichnung in voller Breite, die Artikelnummer und die Angaben als beschriftete Felder („2 Kanäle“, „4 TE“, „12 mA“, „EK …“, „LP …“). Leere Angaben entfallen, Bearbeiten/Löschen stehen kompakt unten rechts. Keine Karte mehr in der Karte; Suche in voller Breite, Werkzeug-Knöpfe im 2er-Raster.
+
 ## [0.0.52] – 2026-12-17
 
 ### Neu
