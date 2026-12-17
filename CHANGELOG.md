@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 
+## [0.0.52] – 2026-12-17
+
+### Neu
+
+- **Abgleich nach ETS-Import:** Der Dialog „ETS-Projekt importieren“ vergleicht das eingelesene Projekt vor der Übernahme mit der Planung und zeigt gleiche Adressen, Adressen nur in der ETS, nur in der Planung, mit anderem Namen und mit anderem Datenpunkttyp (Planung → ETS), jeweils mit Raum. Passt die Adressdarstellung nicht (zwei-/dreistufig), wird das angezeigt.
+
 ## [0.0.51] – 2026-12-17
 
 ### Neu

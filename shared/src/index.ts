@@ -22,3 +22,4 @@ export * from './markdown.js';
 export * from './knx-profile.js';
 export * from './plan-diff.js';
 export * from './topology.js';
+export * from './ets-diff.js';

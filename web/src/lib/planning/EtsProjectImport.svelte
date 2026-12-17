@@ -3,6 +3,8 @@
   import {
     applyEtsImport,
     assignFromEtsLinks,
+    diffEtsProject,
+    formatDpt,
     generatePlan,
     etsDeviceLinks,
     etsImportData,
@@ -90,6 +92,24 @@
       ? applyEtsImport($state.snapshot(editor.plan), data, 'skip')
       : null,
   );
+  // Abgleich mit der Planung (vor der Übernahme)
+  const diff = $derived(
+    data ? diffEtsProject(data, editor.readPlan.addressScheme, editor.result) : null,
+  );
+  const DIFF_MAX = 200;
+  const diffGroups = $derived(
+    diff
+      ? (
+          [
+            ['onlyEts', diff.onlyEts],
+            ['onlyPlan', diff.onlyPlan],
+            ['renamed', diff.renamed],
+            ['dptChanged', diff.dptChanged],
+          ] as const
+        ).filter(([, list]) => list.length)
+      : [],
+  );
+  const dpt = (d: string) => (d ? formatDpt(d) : '–');
   const linkCount = $derived(info ? info.devices.reduce((n, d) => n + d.links.length, 0) : 0);
   const canApply = $derived(count > 0 || (takeAddresses && !!data?.addresses.length));
 
@@ -222,6 +242,56 @@
           links: linkCount,
         })}
       </p>
+      {#if diff && (data?.addresses.length || diff.onlyPlan.length)}
+        <fieldset class="box diff">
+          <legend>{t('ets.diffTitle')}</legend>
+          {#if diff.schemeMismatch}
+            <p class="muted small">{t('ets.diffScheme')}</p>
+          {:else}
+            <p class="small">
+              {t('ets.diffSummary', {
+                same: diff.same,
+                onlyEts: diff.onlyEts.length,
+                onlyPlan: diff.onlyPlan.length,
+                renamed: diff.renamed.length,
+                dpt: diff.dptChanged.length,
+              })}
+            </p>
+            {#each diffGroups as [key, list] (key)}
+              <details>
+                <summary class="small">{t(`ets.diff_${key}`, { count: list.length })}</summary>
+                <table class="small">
+                  <tbody>
+                    {#each list.slice(0, DIFF_MAX) as e (e.text)}
+                      <tr>
+                        <td class="mono">{e.text}</td>
+                        {#if key === 'onlyEts'}
+                          <td>{e.etsName}</td>
+                          <td class="mono">{dpt(e.etsDpt)}</td>
+                        {:else if key === 'onlyPlan'}
+                          <td>{e.planName}</td>
+                          <td class="mono">{dpt(e.planDpt)}</td>
+                        {:else if key === 'renamed'}
+                          <td>{e.planName} → <strong>{e.etsName}</strong></td>
+                          <td></td>
+                        {:else}
+                          <td>{e.planName}</td>
+                          <td class="mono">{dpt(e.planDpt)} → <strong>{dpt(e.etsDpt)}</strong></td>
+                        {/if}
+                        <td class="muted">{e.room}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+                {#if list.length > DIFF_MAX}
+                  <p class="muted small">{t('ets.diffMore', { count: list.length - DIFF_MAX })}</p>
+                {/if}
+              </details>
+            {/each}
+            {#if diffGroups.length}<p class="muted small">{t('ets.diffHint')}</p>{/if}
+          {/if}
+        </fieldset>
+      {/if}
       {#if data && data.addresses.length}
         <fieldset class="box">
           <label class="check"
@@ -331,6 +401,24 @@
   .small {
     font-size: 0.88rem;
     margin: 0;
+  }
+  .diff table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.3rem 0;
+  }
+  .diff td {
+    padding: 0.15rem 0.4rem;
+    border-top: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .diff legend {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .mono {
+    font-family: var(--mono, monospace);
+    white-space: nowrap;
   }
   .box {
     border: 1px solid var(--border);

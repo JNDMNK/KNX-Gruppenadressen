@@ -1476,6 +1476,15 @@
     "takeAddresses": "Gruppenadressen übernehmen ({count})",
     "addressPreview": "{added} neu, {existing} im Projekt schon vorhanden.",
     "links": "{count} Verknüpfung(en)",
+    "diffTitle": "Abgleich mit der Planung",
+    "diffScheme": "Kein Abgleich möglich: Das ETS-Projekt verwendet eine andere Adressdarstellung (zwei-/dreistufig, frei) als die Planung.",
+    "diffSummary": "{same} gleich · {onlyEts} nur in der ETS · {onlyPlan} nur in der Planung · {renamed} Name anders · {dpt} DPT anders",
+    "diff_onlyEts": "Nur in der ETS ({count})",
+    "diff_onlyPlan": "Nur in der Planung ({count})",
+    "diff_renamed": "Name anders: Planung → ETS ({count})",
+    "diff_dptChanged": "Datenpunkttyp anders: Planung → ETS ({count})",
+    "diffMore": "… und {count} weitere",
+    "diffHint": "Mit „Gruppenadressen übernehmen“ und „überschreiben“ werden Name und DPT aus der ETS übernommen; Adressen, die nur in der Planung stehen, bleiben erhalten.",
     "fromCsvHint": "Statt CSV ein ganzes ETS-Projekt mit Geräten und Verknüpfungen übernehmen:"
   },
   "etsApp": {
