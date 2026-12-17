@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.2.0] – 2026-12-17
+
+### Neu
+
+- **Hilfe-Button** („?“ oben rechts bzw. „Hilfe“ in der Seitenleiste) mit kurzen Tipps passend zur aktuellen Seite und direktem Weg zum Support.
+- **Support-Anfragen:** Nutzer schreiben dem Server-Admin aus der App (Fehler, Frage, Wunsch, Lizenz), optional mit Bildschirmfoto (wird im Browser verkleinert) und technischen Angaben (Version, Seite, Browser, Projekt). „Meine Anfragen“ zeigt den Verlauf; neue Antworten werden am Hilfe-Button markiert und per E-Mail gemeldet. Funktioniert auch bei abgelaufener Lizenz.
+- **Administration → Support:** Postfach mit Filter, Angaben zur Anfrage, Antworten mit Bild und Status (offen, in Bearbeitung, erledigt). Schreibt ein Nutzer zu einer erledigten Anfrage, öffnet sie sich wieder.
+- **Push-Benachrichtigungen** (Web-Push) je Gerät, einschaltbar unter Administration → Support und im Profil: Server-Admins bei Lizenzanfragen, Registrierungen und Support-Nachrichten, Nutzer bei Antworten vom Support. Die Schlüssel (VAPID) erzeugt der Server selbst; der private Schlüssel liegt verschlüsselt in der Datenbank. Auf iPhone/iPad nur in der zum Home-Bildschirm hinzugefügten App.
+
 ## [0.1.0] – 2026-12-17
 
 ### Neu

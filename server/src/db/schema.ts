@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type { DeviceProfile, PlanInput, RoomTemplate, TemplateObject } from '@ga-planer/shared';
 
 /**
@@ -440,3 +440,71 @@ export type FunctionTemplate = typeof functionTemplates.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type ProjectVersion = typeof projectVersions.$inferSelect;
 export type WebauthnCredential = typeof webauthnCredentials.$inferSelect;
+
+/** Web-Push-Abos (je Gerät/Browser) – derzeit nur für Server-Admins */
+export const pushSubscriptions = sqliteTable(
+  'push_subscriptions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent').notNull().default(''),
+    createdAt: integer('created_at').notNull().default(now),
+  },
+  (t) => [
+    uniqueIndex('push_subscriptions_endpoint_idx').on(t.endpoint),
+    index('push_subscriptions_user_idx').on(t.userId),
+  ],
+);
+
+/** Support-Anfragen von Nutzern an die Server-Admins */
+export const supportTickets = sqliteTable(
+  'support_tickets',
+  {
+    id: text('id').primaryKey(),
+    companyId: text('company_id').references(() => companies.id, { onDelete: 'set null' }),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    category: text('category', { enum: ['bug', 'question', 'wish', 'license'] }).notNull(),
+    subject: text('subject').notNull(),
+    status: text('status', { enum: ['open', 'in_progress', 'done'] })
+      .notNull()
+      .default('open'),
+    /** Version, Seite, Browser, Projekt beim Absenden */
+    context: text('context', { mode: 'json' }).$type<Record<string, string>>().notNull(),
+    /** Wer zuletzt geschrieben hat: Nutzer wartet auf Antwort bzw. Admin hat geantwortet */
+    lastFromAdmin: integer('last_from_admin', { mode: 'boolean' }).notNull().default(false),
+    /** Nutzer hat die letzte Admin-Antwort gelesen */
+    userSeen: integer('user_seen', { mode: 'boolean' }).notNull().default(true),
+    createdAt: integer('created_at').notNull().default(now),
+    updatedAt: integer('updated_at').notNull().default(now),
+  },
+  (t) => [
+    index('support_tickets_user_idx').on(t.userId),
+    index('support_tickets_status_idx').on(t.status),
+  ],
+);
+
+export const supportMessages = sqliteTable(
+  'support_messages',
+  {
+    id: text('id').primaryKey(),
+    ticketId: text('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    authorUserId: text('author_user_id').references(() => users.id, { onDelete: 'set null' }),
+    fromAdmin: integer('from_admin', { mode: 'boolean' }).notNull().default(false),
+    body: text('body').notNull(),
+    /** Optionaler Screenshot (JPEG/PNG, max. ca. 1,5 MB) */
+    image: blob('image', { mode: 'buffer' }),
+    imageType: text('image_type'),
+    createdAt: integer('created_at').notNull().default(now),
+  },
+  (t) => [index('support_messages_ticket_idx').on(t.ticketId)],
+);
+
+export type SupportTicketRow = typeof supportTickets.$inferSelect;
+export type SupportMessageRow = typeof supportMessages.$inferSelect;

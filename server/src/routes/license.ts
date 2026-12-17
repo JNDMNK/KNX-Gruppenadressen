@@ -23,10 +23,9 @@ import { parse } from '../lib/validate.js';
 import { currentUser, requireSuperadmin } from '../plugins/auth.js';
 import { INVITATION_TTL_MS } from '../services/invitations.js';
 import {
-  adminNotice,
   companyLicense,
   licenseSettings,
-  notifyAdmins,
+  alertAdmins,
   seatsUsed,
   toRequestView,
 } from '../services/license.js';
@@ -98,19 +97,19 @@ export default async function licenseRoutes(app: FastifyInstance) {
         db,
         db.select().from(licenseRequests).where(eq(licenseRequests.id, id)).get()!,
       );
-      void notifyAdmins(
+      void alertAdmins(
         ctx,
-        adminNotice(
-          ctx,
-          'Neue Lizenzanfrage',
-          [
+        {
+          subject: 'Neue Lizenzanfrage',
+          paragraphs: [
             `${user.name} (${user.email}) fragt für „${view.companyName}“ eine Lizenz an.`,
             `Gewünscht: ${PLAN_LABEL[input.plan]}, ${input.seats} Platz/Plätze${input.modules.length ? `, Module: ${input.modules.join(', ')}` : ''}.`,
             ...(input.message ? [`Nachricht: ${input.message}`] : []),
           ],
-          '/admin/licenses',
-          'Anfrage ansehen',
-        ),
+          path: '/admin/licenses',
+          linkLabel: 'Anfrage ansehen',
+          tag: 'license-request',
+        },
         logMailError,
       );
       return reply.code(201).send(view);
@@ -319,18 +318,18 @@ export default async function licenseRoutes(app: FastifyInstance) {
         targetId: id,
         ip: req.ip,
       });
-      void notifyAdmins(
+      void alertAdmins(
         ctx,
-        adminNotice(
-          ctx,
-          'Neue Registrierung für die Testversion',
-          [
+        {
+          subject: 'Neue Registrierung für die Testversion',
+          paragraphs: [
             `${input.name} (${input.email}) hat sich für die Testversion registriert (${settings.trialDays} Tage).`,
             'Die Testversion startet, sobald die E-Mail-Adresse bestätigt ist.',
           ],
-          '/admin/companies',
-          'Firmen ansehen',
-        ),
+          path: '/admin/companies',
+          linkLabel: 'Firmen ansehen',
+          tag: 'registration',
+        },
         logMailError,
       );
       return { ok: true };

@@ -24,3 +24,4 @@ export * from './plan-diff.js';
 export * from './topology.js';
 export * from './ets-diff.js';
 export * from './license.js';
+export * from './support.js';

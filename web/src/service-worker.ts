@@ -44,3 +44,43 @@ sw.addEventListener('fetch', (event) => {
     event.respondWith(caches.match(url.pathname).then((r) => r ?? fetch(req)));
   }
 });
+
+// Web-Push: Benachrichtigung anzeigen (Admins: neue Anfragen, Nutzer: Antworten vom Support)
+sw.addEventListener('push', (event) => {
+  let data: { title?: string; body?: string; url?: string; tag?: string } = {};
+  try {
+    data = event.data?.json() ?? {};
+  } catch {
+    data = { body: event.data?.text() };
+  }
+  event.waitUntil(
+    sw.registration.showNotification(data.title || 'GA-Planer', {
+      body: data.body ?? '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: data.tag,
+      data: { url: data.url || '/' },
+    }),
+  );
+});
+
+sw.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const raw = (event.notification.data as { url?: string } | null)?.url ?? '/';
+  // Nur Pfade der eigenen App öffnen
+  const target = new URL(
+    raw.startsWith('/') && !raw.startsWith('//') ? raw : '/',
+    sw.location.origin,
+  );
+  event.waitUntil(
+    sw.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+      const client = list.find((c) => new URL(c.url).origin === target.origin) as
+        WindowClient | undefined;
+      if (client) {
+        await client.focus();
+        return client.navigate(target.href).then(() => undefined);
+      }
+      await sw.clients.openWindow(target.href);
+    }),
+  );
+});

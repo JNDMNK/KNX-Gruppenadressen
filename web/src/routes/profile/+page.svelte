@@ -2,6 +2,7 @@
   import { PASSWORD_MIN_LENGTH, type SessionUser } from '@ga-planer/shared';
   import { apiPatch, apiPost, errorMessage } from '$lib/api';
   import { t } from '$lib/i18n';
+  import PushToggle from '$lib/components/PushToggle.svelte';
   import SecurityCard from '$lib/components/SecurityCard.svelte';
   import { pwa } from '$lib/pwa.svelte';
   import { session } from '$lib/session.svelte';
@@ -110,6 +111,7 @@
     </form>
   </div>
   <SecurityCard />
+  <PushToggle />
 
   <section class="card stack">
     <h2>{t('pwa.installTitle')}</h2>

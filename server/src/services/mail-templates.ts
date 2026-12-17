@@ -170,3 +170,25 @@ export function licenseReminderMail(opts: {
     html: layout(title, paragraphs, { label: 'Lizenz anfragen', url: opts.link }),
   };
 }
+
+/** Antwort des Supports an den Nutzer */
+export function supportReplyMail(opts: {
+  to: string;
+  name: string;
+  subject: string;
+  body: string;
+  link: string;
+}): MailMessage {
+  const title = 'Antwort auf deine Support-Anfrage';
+  const paragraphs = [
+    `Hallo ${opts.name},`,
+    `zu deiner Anfrage „${opts.subject}“ gibt es eine Antwort:`,
+    opts.body.length > 1500 ? `${opts.body.slice(0, 1500)} …` : opts.body,
+  ];
+  return {
+    to: opts.to,
+    subject: `GA-Planer: ${title}`,
+    text: text(title, paragraphs, opts.link),
+    html: layout(title, paragraphs, { label: 'Anfrage öffnen', url: opts.link }),
+  };
+}

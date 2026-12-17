@@ -29,6 +29,7 @@ import { AppError, conflict, forbidden } from '../lib/errors.js';
 import type { Settings } from './settings.js';
 import { adminNoticeMail, licenseReminderMail } from './mail-templates.js';
 import type { MailMessage } from './mail.js';
+import { pushToAdmins } from './push.js';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
@@ -233,6 +234,31 @@ export function adminNotice(
       link: `${ctx.config.publicUrl}${path}`,
       linkLabel,
     });
+}
+
+/** Hinweis an alle Server-Admins: E-Mail und Push auf die abonnierten Geräte. */
+export async function alertAdmins(
+  ctx: AppContext,
+  notice: { subject: string; paragraphs: string[]; path: string; linkLabel: string; tag: string },
+  log: (err: unknown) => void,
+): Promise<void> {
+  await Promise.all([
+    notifyAdmins(
+      ctx,
+      adminNotice(ctx, notice.subject, notice.paragraphs, notice.path, notice.linkLabel),
+      log,
+    ),
+    pushToAdmins(
+      ctx,
+      {
+        title: notice.subject,
+        body: (notice.paragraphs[0] ?? '').slice(0, 180),
+        url: notice.path,
+        tag: notice.tag,
+      },
+      log,
+    ),
+  ]);
 }
 
 /**

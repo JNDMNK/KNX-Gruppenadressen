@@ -8,11 +8,21 @@ import { createContext, type AppContext } from '../src/context.js';
 import { createMemoryMailer, type MailMessage } from '../src/services/mail.js';
 import { openDatabase, runMigrations } from '../src/db/index.js';
 import { MIGRATIONS_DIR } from '../src/lib/paths.js';
+import type { PushSender } from '../src/services/push.js';
+
+export interface SentPush {
+  endpoint: string;
+  payload: { title: string; body: string; url: string; tag?: string };
+}
 
 export interface TestApp {
   app: FastifyInstance;
   ctx: AppContext;
   outbox: MailMessage[];
+  /** Verschickte Push-Nachrichten (Fake-Versand) */
+  pushes: SentPush[];
+  /** HTTP-Status, den der Fake-Push-Dienst je Endpoint liefert (Standard 201) */
+  pushStatus: Map<string, number>;
   close: () => Promise<void>;
 }
 
@@ -34,13 +44,26 @@ export async function createTestApp(
   const { db, close } = openDatabase(':memory:');
   runMigrations(db, MIGRATIONS_DIR);
   const mailer = createMemoryMailer(opts.mailConfigured ?? true);
-  const ctx = createContext(config, db, { mailer, restart: overrides.restart ?? (() => {}) });
+  const pushes: SentPush[] = [];
+  const pushStatus = new Map<string, number>();
+  const pushSender: PushSender = async (target, payload) => {
+    const status = pushStatus.get(target.endpoint) ?? 201;
+    if (status < 300) pushes.push({ endpoint: target.endpoint, payload: JSON.parse(payload) });
+    return status;
+  };
+  const ctx = createContext(config, db, {
+    mailer,
+    pushSender,
+    restart: overrides.restart ?? (() => {}),
+  });
   const app = await buildApp(ctx, { webDir: null });
   await app.ready();
   return {
     app,
     ctx,
     outbox: mailer.outbox,
+    pushes,
+    pushStatus,
     close: async () => {
       await app.close();
       close();

@@ -5,6 +5,8 @@
   import { apiPost } from '$lib/api';
   import { t } from '$lib/i18n';
   import { session } from '$lib/session.svelte';
+  import { supportBadge } from '$lib/support.svelte';
+  import HelpDialog from './HelpDialog.svelte';
   import Icon from './Icon.svelte';
   import ThemeSwitcher from './ThemeSwitcher.svelte';
 
@@ -23,6 +25,15 @@
       : []),
     { href: '/profile', label: 'nav.profile', icon: 'user' },
   ]);
+
+  let helpOpen = $state(false);
+  /** Abzeichen: ungelesene Antworten bzw. (Admin) wartende Anfragen */
+  const badge = $derived(supportBadge.unread + supportBadge.pending);
+
+  $effect(() => {
+    void page.url.pathname;
+    void supportBadge.refresh();
+  });
 
   function isActive(href: string): boolean {
     const path = page.url.pathname;
@@ -66,6 +77,11 @@
         </div>
       {/if}
       <ThemeSwitcher />
+      <button class="logout" type="button" onclick={() => (helpOpen = true)}>
+        <Icon name="help" size={18} />
+        {t('help.button')}
+        {#if badge}<span class="badge badge-warn">{badge}</span>{/if}
+      </button>
       <button class="logout" type="button" onclick={logout}>
         <Icon name="logout" size={18} />
         {t('nav.logout')}
@@ -81,6 +97,16 @@
     </a>
     <div class="top-actions">
       <ThemeSwitcher />
+      <button
+        class="top-logout help"
+        type="button"
+        onclick={() => (helpOpen = true)}
+        title={t('help.button')}
+        aria-label={badge ? `${t('help.button')} (${badge})` : t('help.button')}
+      >
+        <Icon name="help" size={20} />
+        {#if badge}<span class="dot" aria-hidden="true">{badge}</span>{/if}
+      </button>
       <button
         class="top-logout"
         type="button"
@@ -113,6 +139,8 @@
     {/each}
   </nav>
 </div>
+
+<HelpDialog bind:open={helpOpen} />
 
 <style>
   .shell {
@@ -223,6 +251,24 @@
     background: transparent;
     color: inherit;
     cursor: pointer;
+  }
+  .help {
+    position: relative;
+  }
+  .dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--warning-bg);
+    color: var(--warning-text);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
   }
   .content {
     min-width: 0;

@@ -9,6 +9,7 @@
     { href: '/admin', label: 'admin.overview', exact: true },
     { href: '/admin/companies', label: 'admin.companies' },
     { href: '/admin/licenses', label: 'license.adminTitle' },
+    { href: '/admin/support', label: 'support.adminTitle' },
     { href: '/admin/users', label: 'admin.users' },
     { href: '/admin/invitations', label: 'admin.invitations' },
     { href: '/admin/email', label: 'admin.email' },

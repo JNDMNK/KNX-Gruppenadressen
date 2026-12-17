@@ -19,7 +19,13 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /** Erreichbar, solange eine vorgeschriebene 2FA noch nicht eingerichtet ist */
 const MFA_SETUP_ALLOWED = ['/api/auth/', '/api/profile', '/api/status', '/api/health'];
 /** Bei abgelaufener Lizenz weiter möglich: Anmeldung, Profil, Firma (Mitglieder, Lizenzanfrage) */
-const LICENSE_EXPIRED_ALLOWED = ['/api/auth/', '/api/profile', '/api/company'];
+const LICENSE_EXPIRED_ALLOWED = [
+  '/api/auth/',
+  '/api/profile',
+  '/api/company',
+  '/api/support',
+  '/api/push',
+];
 
 export function cookieOptions(maxAgeSeconds?: number) {
   return {
