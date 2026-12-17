@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.2.2] – 2026-12-17
+
+### Behoben
+
+- **Handy:** Lange Werte (E-Mail-Adressen, Dateinamen, Firmen- und Gerätenamen, Pfade) machten Seiten breiter als den Bildschirm, die Ansicht ließ sich seitlich verschieben, z. B. die Administrations-Übersicht. Lange Wörter brechen jetzt um, Spalten dürfen schmaler werden und Kennzeichnungen werden mit „…“ gekürzt. Geprüft auf allen Seiten mit iPhone 13 und iPhone SE.
+- Administrations-Übersicht: „Letzte Ereignisse“ auf schmalen Bildschirmen untereinander.
+- Adressen im Projekt: Namensspalte bricht um, DPT-Spalte auf dem Handy schmaler.
+- Protokoll: Lizenz- und Support-Ereignisse mit deutscher Bezeichnung.
+
 ## [0.2.1] – 2026-12-17
 
 ### Behoben

@@ -749,7 +749,7 @@
   }
   .arow {
     display: grid;
-    grid-template-columns: 5.2rem 1fr minmax(0, 13rem);
+    grid-template-columns: 5.2rem minmax(0, 1fr) minmax(0, 13rem);
     gap: 0.5rem;
     width: 100%;
     background: none;
@@ -771,6 +771,15 @@
   .addr {
     color: var(--accent);
     font-weight: 600;
+  }
+  .aname {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 480px) {
+    .arow {
+      grid-template-columns: 4.6rem minmax(0, 1fr) minmax(0, 6rem);
+    }
   }
   .adpt {
     color: var(--text-muted);

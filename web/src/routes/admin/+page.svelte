@@ -144,11 +144,15 @@
     font-weight: 600;
   }
   .tile strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font-size: 1.8rem;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
   }
   .sub {
+    max-width: 100%;
+    overflow-wrap: anywhere;
     font-size: 0.85rem;
     color: var(--text-muted);
   }
@@ -178,8 +182,17 @@
   }
   .events li {
     display: grid;
-    grid-template-columns: 9.5rem 1fr;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
     gap: 0 0.75rem;
+  }
+  @media (max-width: 480px) {
+    .events li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .when {
+      grid-row: auto;
+      font-size: 0.8rem;
+    }
   }
   .when {
     color: var(--text-muted);
@@ -187,6 +200,7 @@
   }
   .what {
     font-weight: 600;
+    overflow-wrap: anywhere;
   }
   .what.bad {
     color: var(--danger);

@@ -650,6 +650,7 @@
     gap: 0.6rem;
   }
   .item {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
@@ -664,6 +665,10 @@
     align-items: center;
     gap: 0.5rem;
   }
+  .meta > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .meta .badge {
     flex: none;
   }
@@ -673,6 +678,7 @@
   }
   .art {
     color: var(--text-muted);
+    overflow-wrap: anywhere;
   }
   .facts {
     display: flex;
@@ -684,6 +690,9 @@
     border-radius: 999px;
     background: var(--surface-2);
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .item .desctoggle {
     max-width: none;

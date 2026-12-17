@@ -973,7 +973,15 @@
     "project_share_revoked": "Kunden-Link widerrufen",
     "template_room_templates_updated": "Raumvorlagen geändert",
     "catalog_imported": "Aktoren-Katalog importiert",
-    "catalog_knxprod_imported": "KNX-Produktdatei in den Katalog übernommen"
+    "catalog_knxprod_imported": "KNX-Produktdatei in den Katalog übernommen",
+    "license_registered": "Testversion registriert",
+    "license_requested": "Lizenz angefragt",
+    "license_request_rejected": "Lizenzanfrage abgelehnt",
+    "license_settings_updated": "Lizenz-Einstellungen geändert",
+    "license_updated": "Lizenz geändert",
+    "support_created": "Support-Anfrage erstellt",
+    "support_replied": "Support-Antwort gesendet",
+    "support_status": "Support-Status geändert"
   },
   "pwa": {
     "offline": "Keine Verbindung zum Server. Änderungen können gerade nicht gespeichert werden.",
