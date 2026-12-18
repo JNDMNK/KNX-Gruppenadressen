@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.2.4] – 2026-12-18
+
+### Hinzugefügt
+
+- **KNX-Produktdatei bei Systemgeräten:** Für Geräte wie Gira S1 oder X1 liest der GA-Planer jetzt alle Funktionsblöcke der Applikation mit ihren Kommunikationsobjekten aus: „Allgemein“ (geräteweite Objekte wie Fehler, Fernzugriff oder VPN), „Zeitserver“, „Datenlogger“ sowie die erste Instanz von Bausteinen wie „Benachrichtigung 1“ und „Aufzeichnung 1“, mit den Objektnummern, die die ETS vergibt. Die Vorschau im Import zeigt alle Blöcke.
+
 ## [0.2.3] – 2026-12-18
 
 ### Behoben

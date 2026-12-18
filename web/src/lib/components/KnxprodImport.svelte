@@ -175,7 +175,7 @@
               <td>{p.channels}</td>
               <td>{p.te === null ? '–' : String(p.te).replace('.', ',')}</td>
               <td class="small">
-                {t('knxprod.objectCount', {
+                {t(p.type === 'system' ? 'knxprod.objectCountBlocks' : 'knxprod.objectCount', {
                   visible: visibleCount(p),
                   channels: p.profile.channels.length,
                 })}
@@ -193,25 +193,29 @@
               </td>
             </tr>
             {#if showObjects === p.key}
-              {@const ch = p.profile.channels[0]!}
+              {@const blocks = p.type === 'system' ? p.profile.channels : [p.profile.channels[0]!]}
               <tr class="objrow">
                 <td colspan="7">
-                  <div class="muted small">
-                    {t('knxprod.firstChannel', { label: ch.label || '1' })}
-                  </div>
-                  <table class="objs">
-                    <tbody>
-                      {#each ch.objects as o (o.number)}
-                        <tr class:hidden={!o.visible}>
-                          <td class="mono">{o.number}</td>
-                          <td>{o.text}</td>
-                          <td>{o.func}</td>
-                          <td class="mono">{formatDpt(o.dpt)}</td>
-                          <td class="muted">{o.visible ? '' : t('knxprod.afterParam')}</td>
-                        </tr>
-                      {/each}
-                    </tbody>
-                  </table>
+                  {#each blocks as ch, bi (bi)}
+                    <div class="muted small">
+                      {p.type === 'system'
+                        ? t('knxprod.block', { label: ch.label || String(bi + 1) })
+                        : t('knxprod.firstChannel', { label: ch.label || '1' })}
+                    </div>
+                    <table class="objs">
+                      <tbody>
+                        {#each ch.objects as o (o.number)}
+                          <tr class:hidden={!o.visible}>
+                            <td class="mono">{o.number}</td>
+                            <td>{o.text}</td>
+                            <td>{o.func}</td>
+                            <td class="mono">{formatDpt(o.dpt)}</td>
+                            <td class="muted">{o.visible ? '' : t('knxprod.afterParam')}</td>
+                          </tr>
+                        {/each}
+                      </tbody>
+                    </table>
+                  {/each}
                 </td>
               </tr>
             {/if}

@@ -121,6 +121,36 @@ function knxprod(): Uint8Array {
 }
 
 describe('parseKnxprod', () => {
+  it('Systemgeräte: alle Funktionsblöcke inkl. Geräteobjekte und Allocator-Nummern', () => {
+    const hw = hardware.replace('Schaltaktor 2fach 16 A REG', 'IP-Router REG');
+    const app = application
+      .replace(
+        '<ComObjectTable>',
+        `<Allocators><Allocator Id="${A}_L-1" Name="Base" Start="40" maxInclusive="60" /></Allocators><ComObjectTable>`,
+      )
+      .replace(
+        `<NumericArg RefId="${MD}_A-1" Value="20" />`,
+        `<NumericArg RefId="${MD}_A-1" AllocatorRefId="${A}_L-1" />`,
+      );
+    const file = zipSync({
+      'knx_master.xml': strToU8(master),
+      [`${M}/Hardware.xml`]: strToU8(hw.replace('Schaltaktor 2fach', 'IP-Router')),
+      [`${M}/Catalog.xml`]: strToU8(catalog),
+      [`${M}/${A}.xml`]: strToU8(app),
+    });
+    const p = parseKnxprod(file).products[0]!;
+    expect(p.type).toBe('system');
+    expect(p.channels).toBe(0);
+    const blocks = p.profile.channels.map((c) => [c.label, c.objects.map((o) => o.number)]);
+    expect(blocks).toEqual([
+      ['Allgemein', [1]],
+      ['Kanal A', [10, 11, 12]],
+      ['Kanal B', [40, 41, 42]],
+    ]);
+    // Geräteobjekt "Zentral" ist erst nach Parametrierung sichtbar
+    expect(p.profile.channels[0]!.objects[0]).toMatchObject({ text: 'Zentral', visible: false });
+  });
+
   it('führt ein Produkt aus mehreren Katalog-Rubriken nur einmal', () => {
     const twice = catalog.replace(
       '</Catalog>',

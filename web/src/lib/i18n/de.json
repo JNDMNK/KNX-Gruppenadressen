@@ -1453,7 +1453,9 @@
     "import": "{count} Artikel übernehmen",
     "note": "Vorhandene Artikel (gleicher Hersteller und gleiche Bestellnummer) werden aktualisiert; Preise und Beschreibung bleiben erhalten. Die Produktdatei selbst wird nicht gespeichert, nur die Objektliste.",
     "done": "KNX-Produktdatei übernommen: {created} neu, {updated} aktualisiert.",
-    "badgeTitle": "Objektliste aus KNX-Produktdatei: {app}, {channels} Kanäle"
+    "badgeTitle": "Objektliste aus KNX-Produktdatei: {app}, {channels} Kanäle",
+    "block": "Funktionsblock „{label}“ (grau = erst nach Parametrierung sichtbar):",
+    "objectCountBlocks": "{visible} sichtbar · {channels} Funktionsblöcke"
   },
   "links": {
     "title": "Verknüpfungen ({count} GA)",

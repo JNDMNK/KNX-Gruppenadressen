@@ -133,7 +133,7 @@ export interface AppData {
   paramRefs: Map<string, { ref: string; value: string | undefined }>;
   comObjects: Map<string, Attrs>;
   comObjectRefs: Map<string, Attrs>;
-  moduleDefs: Map<string, { argNames: Map<string, string>; dynamic: DynNode }>;
+  moduleDefs: Map<string, { name: string; argNames: Map<string, string>; dynamic: DynNode }>;
   dynamic: DynNode;
   tr: Translations;
 }
@@ -162,7 +162,8 @@ export function readApplication(bytes: Uint8Array): AppData {
   };
   const translations = translationCollector((id) => /_(O|CH)-/.test(id));
   app.tr = translations.tr;
-  let moduleDef: { argNames: Map<string, string>; dynamic: DynNode } | null = null;
+  const allocators = new Map<string, string>();
+  let moduleDef: { name: string; argNames: Map<string, string>; dynamic: DynNode } | null = null;
   /** Stapel der Dynamic-Knoten; null-Einträge = übersprungene Elemente */
   const dyn: (DynNode | null)[] = [];
   let inDynamic = 0;
@@ -175,7 +176,9 @@ export function readApplication(bytes: Uint8Array): AppData {
       if (inDynamic) {
         const type = DYN_TYPES[name];
         if (currentModule && (name === 'NumericArg' || name === 'TextArg')) {
-          currentModule.args![a.RefId ?? ''] = a.Value ?? '';
+          // Allocator (fortlaufende Vergabe, z. B. Gira S1): erste Instanz = Startwert
+          currentModule.args![a.RefId ?? ''] =
+            a.Value ?? (a.AllocatorRefId ? allocators.get(a.AllocatorRefId) : undefined) ?? '';
           dyn.push(null);
           return;
         }
@@ -211,8 +214,15 @@ export function readApplication(bytes: Uint8Array): AppData {
         case 'ComObjectRef':
           if (a.Id) app.comObjectRefs.set(a.Id, a);
           break;
+        case 'Allocator':
+          if (a.Id && a.Start !== undefined) allocators.set(a.Id, a.Start);
+          break;
         case 'ModuleDef':
-          moduleDef = { argNames: new Map(), dynamic: { type: 'root', attrs: {}, children: [] } };
+          moduleDef = {
+            name: a.Name ?? '',
+            argNames: new Map(),
+            dynamic: { type: 'root', attrs: {}, children: [] },
+          };
           app.moduleDefs.set(a.Id ?? '', moduleDef);
           break;
         case 'Argument':
@@ -341,6 +351,10 @@ export function comObject(
 /** Ergebnis der Auswertung einer Applikation */
 interface AppProfile {
   channels: ProfileChannel[];
+  /** Für Systemgeräte (z. B. Gira S1): alle Funktionsblöcke inkl. gerätebezogener Objekte und
+   *  Module, deren Objekte erst nach Parametrierung sichtbar werden; ohne Vorlagen-Module,
+   *  deren Objektnummern erst bei der Konfiguration vergeben werden */
+  system: ProfileChannel[];
   /** Objektnummer → ComObjectRef-Id ohne Applikations-Präfix (z. B. "O-23_R-45"),
    *  nur sichtbare Objekte außerhalb von Modulen */
   refs: Map<number, string>;
@@ -431,6 +445,14 @@ function profileChannels(app: AppData): AppProfile {
 
   const toObject = (refId: string, ctx: Ctx, visible: boolean) =>
     comObject(app, refId, ctx.module?.args ?? null, ctx.argNames, visible);
+  /** Modul ohne feste Argumentwerte (Nummern per Allocator erst bei der Konfiguration) */
+  const isTemplate = (ctx: Ctx) =>
+    !!ctx.module && [...ctx.argNames.keys()].some((id) => !(ctx.module!.args ?? {})[id]);
+  /** Bezeichnung eines Moduls aus dem ModuleDef-Namen */
+  const moduleLabel = (ctx: Ctx) => {
+    const name = app.moduleDefs.get(ctx.module?.attrs.RefId ?? '')?.name ?? '';
+    return MODULE_LABELS[name] ?? name.replace(/([a-z])([A-Z])/g, '$1 $2');
+  };
 
   // Sichtbare Objekte nach Gruppen
   const groups = new Map<string, { ctx: Ctx; objects: Map<number, ProfileObject> }>();
@@ -537,7 +559,12 @@ function profileChannels(app: AppData): AppProfile {
     const objects = [...g.objects.values()].sort((a, b) => a.number - b.number).slice(0, 300);
     const label =
       g.ctx.label || (objects.find((o) => o.visible)?.text.split(/\s[-:]\s/)[0] ?? '').trim();
-    return { module: Boolean(g.ctx.module), label: label.slice(0, 60), objects };
+    return {
+      module: Boolean(g.ctx.module),
+      template: isTemplate(g.ctx),
+      label: label.slice(0, 60),
+      objects,
+    };
   });
   // Modul-Kanäle zuerst, jeweils nach Objektnummer
   list.sort(
@@ -555,11 +582,97 @@ function profileChannels(app: AppData): AppProfile {
     else if (!refs.has(o.number) && h.refId.startsWith(prefix))
       refs.set(o.number, h.refId.slice(prefix.length));
   }
+  // Funktionsblöcke außerhalb der Gerätekanäle (nur für Systemgeräte verwendet)
+  const extra: ProfileChannel[] = [];
+  const used = new Set(
+    list.filter((c) => !c.template).flatMap((c) => c.objects.map((o) => o.number)),
+  );
+  {
+    const root: Ctx = { module: null, argNames: new Map(), group: null, label: '' };
+    const deviceRefs: string[] = [];
+    const collectDevice = (n: DynNode) => {
+      for (const c of n.children) {
+        if (c.type === 'ref') deviceRefs.push(c.attrs.RefId ?? '');
+        else if (c.type !== 'module' && c.type !== 'channel') collectDevice(c);
+      }
+    };
+    collectDevice(app.dynamic);
+    const visibleDevice = new Set(hits.filter((h) => !h.ctx.group).map((h) => h.refId));
+    const objects = new Map<number, ProfileObject>();
+    for (const pass of [true, false]) {
+      for (const refId of deviceRefs) {
+        if (visibleDevice.has(refId) !== pass) continue;
+        const o = toObject(refId, root, pass);
+        if (o && !used.has(o.number) && !objects.has(o.number)) objects.set(o.number, o);
+      }
+    }
+    if (objects.size) {
+      extra.push({
+        label: 'Allgemein',
+        objects: [...objects.values()].sort((a, b) => a.number - b.number).slice(0, 300),
+      });
+      for (const n of objects.keys()) used.add(n);
+    }
+  }
+  for (const [id, all] of groupAll) {
+    if (groups.has(id) || isTemplate(all.ctx)) continue;
+    const refs: string[] = [];
+    const collect = (n: DynNode) => {
+      for (const c of n.children) {
+        if (c.type === 'ref') refs.push(c.attrs.RefId ?? '');
+        else if (c.type !== 'module') collect(c);
+      }
+    };
+    collect(all.root);
+    const objects = new Map<number, ProfileObject>();
+    for (const refId of refs) {
+      const o = toObject(refId, all.ctx, false);
+      if (o && !used.has(o.number) && !objects.has(o.number)) objects.set(o.number, o);
+    }
+    if (!objects.size) continue;
+    const sorted = [...objects.values()].sort((a, b) => a.number - b.number).slice(0, 300);
+    for (const o of sorted) used.add(o.number);
+    const label =
+      cleanLabel(all.ctx.label) ||
+      (all.ctx.module ? moduleLabel(all.ctx) : '') ||
+      cleanLabel(sorted[0]!.text.split(/\s[-:]\s/)[0] ?? '');
+    extra.push({ label: label.slice(0, 60), objects: sorted });
+  }
   return {
     channels: list.slice(0, 64).map(({ label, objects }) => ({ label, objects })),
+    // Funktionsblöcke nach Objektnummer ("Allgemein" mit den Geräteobjekten meist zuerst)
+    system: [
+      ...list.filter((c) => !c.template).map(({ label, objects }) => ({ label, objects })),
+      ...extra,
+    ]
+      .map((c) => ({
+        label: c.label,
+        objects: c.objects.map((o) => ({ ...o, text: cleanLabel(o.text) || o.text })),
+      }))
+      .sort((x, y) => (x.objects[0]?.number ?? 0) - (y.objects[0]?.number ?? 0))
+      .slice(0, 64),
     refs,
     moduleNumbers,
   };
+}
+
+/** Deutsche Namen bekannter Funktionsmodule (Name des ModuleDef in der Produktdatei) */
+const MODULE_LABELS: Record<string, string> = {
+  TimeServer: 'Zeitserver',
+  DataLogger: 'Datenlogger',
+  Notification: 'Benachrichtigung',
+  Charts: 'Aufzeichnung',
+  Logic: 'Logik',
+};
+
+/** Kanalnamen säubern: leere Platzhalter und reine Klammern entfernen, "(Aufzeichnung )" → "Aufzeichnung" */
+export function cleanLabel(label: string): string {
+  return label
+    .replace(/\{\{[^}]*\}\}/g, '')
+    .replace(/^\s*\(\s*(.*?)\s*\)\s*$/, '$1')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s:–-]+$/, '')
+    .trim();
 }
 
 /** Kanalname am Anfang eines Objektnamens, z. B. "Kanal A: Fahren" → "Kanal A" */
@@ -575,7 +688,7 @@ export function channelPrefix(text: string): string {
  * als das Gerät hat (z. B. zusätzlich „Manuelle Bedienung“), zählen die gleichartigen.
  */
 export function pickChannels(channels: ProfileChannel[], count: number): ProfileChannel[] {
-  const clean = channels.map((c) => ({ ...c, label: c.label.replace(/[\s:–-]+$/, '').trim() }));
+  const clean = channels.map((c) => ({ ...c, label: cleanLabel(c.label) }));
   if (clean.length <= count) return clean;
   const stem = (l: string) =>
     l
@@ -890,7 +1003,9 @@ export function parseKnxprod(input: Uint8Array): KnxprodResult {
         product: (p.hardwareName || name).slice(0, 200),
         orderNumber: p.orderNumber.slice(0, 60),
         application: (app?.label ?? '').slice(0, 160),
-        channels: pickChannels(channels, count),
+        // Systemgeräte (z. B. Gira S1, X1): keine Gerätekanäle, aber alle Funktionsblöcke
+        channels:
+          type === 'system' ? pickChannels(app?.system ?? [], 64) : pickChannels(channels, count),
       },
     });
   }
