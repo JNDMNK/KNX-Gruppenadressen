@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.2.3] – 2026-12-18
+
+### Behoben
+
+- **KNX-Produktdatei:** Steht ein Produkt in mehreren Rubriken des Herstellerkatalogs (z. B. Gira S1), wurde es mehrfach aufgelistet und die Auswahl konnte nicht angezeigt werden. Jedes Produkt erscheint jetzt nur einmal.
+
 ## [0.2.2] – 2026-12-17
 
 ### Behoben

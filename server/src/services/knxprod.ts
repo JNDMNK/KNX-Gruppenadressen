@@ -783,6 +783,7 @@ export function indexKnxprod(input: Uint8Array): KnxprodIndex {
 
   // Katalog: welche Produkt/Applikation-Kombinationen es gibt
   const items: KnxprodItem[] = [];
+  const seen = new Set<string>();
   {
     const tr = translationCollector((id) => id.includes('_CI-') || id.includes('_CS-'));
     const sections: { id: string; name: string }[] = [];
@@ -795,6 +796,10 @@ export function indexKnxprod(input: Uint8Array): KnxprodIndex {
           const product = products.get(a.ProductRefId);
           const appIds = h2pApp.get(a.Hardware2ProgramRefId);
           if (!product || !appIds?.length) return;
+          // Dasselbe Produkt steht oft in mehreren Katalog-Rubriken (z. B. Gira S1): nur einmal
+          const key = `${a.Hardware2ProgramRefId}|${a.ProductRefId}`;
+          if (seen.has(key)) return;
+          seen.add(key);
           items.push({
             productId: a.ProductRefId,
             h2pId: a.Hardware2ProgramRefId,

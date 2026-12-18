@@ -121,6 +121,24 @@ function knxprod(): Uint8Array {
 }
 
 describe('parseKnxprod', () => {
+  it('führt ein Produkt aus mehreren Katalog-Rubriken nur einmal', () => {
+    const twice = catalog.replace(
+      '</Catalog>',
+      `<CatalogSection Id="${M}_CS-2" Name="Weitere">
+  <CatalogItem Id="${M}_CI-2" Name="Switch" ProductRefId="${M}_H-1_P-1" Hardware2ProgramRefId="${M}_H-1_HP-1" />
+</CatalogSection></Catalog>`,
+    );
+    const file = zipSync({
+      'knx_master.xml': strToU8(master),
+      [`${M}/Hardware.xml`]: strToU8(hardware),
+      [`${M}/Catalog.xml`]: strToU8(twice),
+      [`${M}/${A}.xml`]: strToU8(application),
+    });
+    const r = parseKnxprod(file);
+    expect(r.products).toHaveLength(1);
+    expect(new Set(r.products.map((p) => p.key)).size).toBe(1);
+  });
+
   it('liest Produkt, Breite und die Objekte der aktiven Kanäle', () => {
     const r = parseKnxprod(knxprod());
     expect(r.manufacturer).toBe('Muster Elektro GmbH');
