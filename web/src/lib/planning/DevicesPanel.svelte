@@ -51,6 +51,7 @@
     sourceCounts,
     type CatalogSource,
   } from '$lib/catalog-source.svelte';
+  import { dedupeCatalog } from '@ga-planer/shared';
 
   let { editor }: { editor: PlanEditor } = $props();
 
@@ -120,10 +121,13 @@
   }
   let catalogLoaded = $state(false);
   let catalogId = $state('');
+  let catalogDefault = $state<CatalogSource | null>(null);
   onMount(async () => {
     if (editor.readOnly) return;
     try {
-      catalog = (await apiGet<CatalogOverview>('/api/catalog')).items;
+      const o = await apiGet<CatalogOverview>('/api/catalog');
+      catalog = o.items;
+      catalogDefault = o.defaultSource;
     } catch {
       catalog = [];
     } finally {
@@ -131,14 +135,35 @@
     }
   });
   const catalogSources = $derived(sourceCounts(catalog));
-  const pickSource = $derived(effectiveSource(catalog, catalogSource.value));
+  const pickSource = $derived(effectiveSource(catalog, catalogSource.source(catalogDefault)));
+  /**
+   * Auswahlliste: Favoriten und zuletzt verwendete Artikel oben, dann nach Hersteller.
+   * Bei „Alle Kataloge“ werden doppelte Artikel wie auf der Katalogseite ausgeblendet.
+   */
   const catalogGroups = $derived.by(() => {
+    let list = catalog.filter((c) => inSource(c, pickSource));
+    if (pickSource === 'all' && catalogSource.dedupe) list = dedupeCatalog(list).items;
+    const byId = new Map(list.map((c) => [c.id, c]));
+    const groups: [string, CatalogItemView[]][] = [];
+    const shown = new Set<string>();
+    const favorites = list.filter((c) => c.favorite);
+    if (favorites.length) {
+      groups.push([t('catalog.pickFavorites'), favorites]);
+      for (const c of favorites) shown.add(c.id);
+    }
+    const recent = catalogSource.recent
+      .map((id) => byId.get(id))
+      .filter((c): c is CatalogItemView => !!c && !shown.has(c.id));
+    if (recent.length) {
+      groups.push([t('catalog.pickRecent'), recent]);
+      for (const c of recent) shown.add(c.id);
+    }
     const m = new Map<string, CatalogItemView[]>();
-    for (const c of catalog) {
-      if (!inSource(c, pickSource)) continue;
+    for (const c of list) {
+      if (shown.has(c.id)) continue;
       m.set(c.manufacturer, [...(m.get(c.manufacturer) ?? []), c]);
     }
-    return [...m.entries()];
+    return [...groups, ...m.entries()];
   });
   function setPickSource(v: CatalogSource) {
     catalogSource.value = v;
@@ -327,6 +352,7 @@
 
   function add(e: SubmitEvent) {
     e.preventDefault();
+    if (catalogId) catalogSource.used(catalogId);
     const count = isSystem(newType)
       ? 0
       : Math.max(1, Math.min(MAX_CHANNELS, Math.round(newChannels) || 1));
@@ -555,7 +581,9 @@
                 <optgroup label={m}>
                   {#each list as c (c.id)}
                     <option value={c.id}
-                      >{c.name}{c.article ? ` · ${c.article}` : ''}{pickSource === 'all' &&
+                      >{m.startsWith('★') || m === t('catalog.pickRecent')
+                        ? `${c.manufacturer} · `
+                        : ''}{c.name}{c.article ? ` · ${c.article}` : ''}{pickSource === 'all' &&
                       catalogSources.length > 1
                         ? ` · ${t(`catalog.source_${c.scope}`)}`
                         : ''}{c.priceList !== null ? ` · ${formatMoney(c.priceList)}` : ''}</option

@@ -10,10 +10,11 @@ import {
 let t: TestApp;
 let a: CompanyFixture;
 let b: CompanyFixture;
+let superadmin: Awaited<ReturnType<typeof setupAdmin>>;
 
 beforeEach(async () => {
   t = await createTestApp();
-  const superadmin = await setupAdmin(t.app);
+  superadmin = await setupAdmin(t.app);
   a = await createCompanyFixture(t.app, superadmin, 'Firma A');
   b = await createCompanyFixture(t.app, superadmin, 'Firma B');
 });
@@ -92,5 +93,99 @@ describe('Aktoren-Katalog', () => {
 
     const skip = await a.admin.post('/api/catalog/import', { csv, scope: 'company', mode: 'skip' });
     expect(skip.json()).toMatchObject({ created: 0, skipped: 2 });
+  });
+});
+
+describe('Katalog: Favoriten, Firmenpreise, Übernehmen, Standard-Quelle', () => {
+  async function globalItem() {
+    const res = await superadmin.post('/api/catalog', { ...ITEM, scope: 'global' });
+    expect(res.statusCode, res.body).toBe(201);
+    return res.json() as { id: string };
+  }
+
+  it('Favoriten gelten je Nutzer', async () => {
+    const g = await globalItem();
+    const r = await a.member.request('PUT', `/api/catalog/${g.id}/favorite`, { favorite: true });
+    expect(r.statusCode, r.body).toBe(200);
+    const mine = (await a.member.get('/api/catalog')).json().items;
+    expect(mine[0]).toMatchObject({ id: g.id, favorite: true });
+    expect((await a.admin.get('/api/catalog')).json().items[0].favorite).toBe(false);
+    await a.member.request('PUT', `/api/catalog/${g.id}/favorite`, { favorite: false });
+    expect((await a.member.get('/api/catalog')).json().items[0].favorite).toBe(false);
+  });
+
+  it('Firmenpreise für vorgefertigte Artikel: nur Firmen-Admin, nur die eigene Firma', async () => {
+    const g = await globalItem();
+    const body = { priceBuy: 150, priceList: 240 };
+    expect((await a.member.request('PUT', `/api/catalog/${g.id}/prices`, body)).statusCode).toBe(
+      403,
+    );
+    const r = await a.admin.request('PUT', `/api/catalog/${g.id}/prices`, body);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toMatchObject({
+      priceBuy: 150,
+      priceList: 240,
+      ownPrices: true,
+      basePriceBuy: 200,
+      basePriceList: 289.5,
+    });
+    // Mitglieder derselben Firma sehen die Firmenpreise, andere Firmen nicht
+    expect((await a.member.get('/api/catalog')).json().items[0]).toMatchObject({ priceList: 240 });
+    expect((await b.member.get('/api/catalog')).json().items[0]).toMatchObject({
+      priceList: 289.5,
+      ownPrices: false,
+    });
+    // CSV-Export mit Firmenpreisen
+    expect((await a.member.get('/api/catalog/export.csv')).body).toContain('240');
+    // nur für vorgefertigte Artikel
+    const own = (await a.admin.post('/api/catalog', { ...ITEM, scope: 'company' })).json();
+    expect((await a.admin.request('PUT', `/api/catalog/${own.id}/prices`, body)).statusCode).toBe(
+      400,
+    );
+    // entfernen
+    const reset = await a.admin.request('PUT', `/api/catalog/${g.id}/prices`, {
+      priceBuy: null,
+      priceList: null,
+    });
+    expect(reset.json()).toMatchObject({ priceList: 289.5, ownPrices: false });
+  });
+
+  it('übernimmt einen vorgefertigten Artikel samt Firmenpreisen in den Firmenkatalog', async () => {
+    const g = await globalItem();
+    await a.admin.request('PUT', `/api/catalog/${g.id}/prices`, { priceBuy: 150, priceList: null });
+    expect(
+      (await a.member.post(`/api/catalog/${g.id}/copy`, { scope: 'company' })).statusCode,
+    ).toBe(403);
+    const c = await a.admin.post(`/api/catalog/${g.id}/copy`, { scope: 'company' });
+    expect(c.statusCode, c.body).toBe(201);
+    expect(c.json()).toMatchObject({
+      scope: 'company',
+      editable: true,
+      name: ITEM.name,
+      priceBuy: 150,
+      priceList: null,
+    });
+    // zweimal geht nicht
+    const again = await a.admin.post(`/api/catalog/${g.id}/copy`, { scope: 'company' });
+    expect(again.statusCode).toBe(400);
+    expect(again.json().code).toBe('catalog_copy_exists');
+    // Mitglied: in den persönlichen Katalog
+    expect(
+      (await a.member.post(`/api/catalog/${g.id}/copy`, { scope: 'personal' })).statusCode,
+    ).toBe(201);
+  });
+
+  it('Standard-Quelle legt der Firmen-Admin fest', async () => {
+    expect((await a.member.get('/api/catalog')).json().defaultSource).toBeNull();
+    expect(
+      (await a.member.request('PUT', '/api/catalog/default-source', { source: 'company' }))
+        .statusCode,
+    ).toBe(403);
+    const r = await a.admin.request('PUT', '/api/catalog/default-source', { source: 'company' });
+    expect(r.statusCode, r.body).toBe(200);
+    expect((await a.member.get('/api/catalog')).json().defaultSource).toBe('company');
+    expect((await b.member.get('/api/catalog')).json().defaultSource).toBeNull();
+    await a.admin.request('PUT', '/api/catalog/default-source', { source: null });
+    expect((await a.member.get('/api/catalog')).json().defaultSource).toBeNull();
   });
 });

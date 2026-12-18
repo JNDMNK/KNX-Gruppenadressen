@@ -6,7 +6,10 @@ import {
   buildCatalogCsv,
   catalogImportSchema,
   catalogItemDataSchema,
+  catalogCopySchema,
+  catalogDefaultSourceSchema,
   catalogKey,
+  catalogPricesSchema,
   createCatalogItemSchema,
   idSchema,
   knxprodImportSchema,
@@ -26,7 +29,14 @@ import {
   type SessionUser,
 } from '@ga-planer/shared';
 import type { Db } from '../db/index.js';
-import { deviceCatalog, type DeviceCatalogRow } from '../db/schema.js';
+import {
+  catalogFavorites,
+  catalogPrices,
+  companies,
+  deviceCatalog,
+  type CatalogPriceRow,
+  type DeviceCatalogRow,
+} from '../db/schema.js';
 import { badRequest, forbidden, notFound } from '../lib/errors.js';
 import { parse } from '../lib/validate.js';
 import { currentUser, requireAuth } from '../plugins/auth.js';
@@ -100,14 +110,63 @@ const canSeeRow = (user: SessionUser, r: DeviceCatalogRow) =>
   r.ownerUserId === user.id ||
   (r.ownerCompanyId !== null && r.ownerCompanyId === user.companyId);
 
-function toView(user: SessionUser, r: DeviceCatalogRow): CatalogItemView {
+/** Favoriten des Nutzers und Firmenpreise (für vorgefertigte Artikel) */
+interface ViewExtras {
+  favorites: Set<string>;
+  prices: Map<string, CatalogPriceRow>;
+}
+
+function viewExtras(db: Db, user: SessionUser, itemId?: string): ViewExtras {
+  const favorites = new Set(
+    db
+      .select({ id: catalogFavorites.itemId })
+      .from(catalogFavorites)
+      .where(
+        itemId
+          ? and(eq(catalogFavorites.userId, user.id), eq(catalogFavorites.itemId, itemId))
+          : eq(catalogFavorites.userId, user.id),
+      )
+      .all()
+      .map((f) => f.id),
+  );
+  const prices = new Map<string, CatalogPriceRow>();
+  if (user.companyId) {
+    for (const p of db
+      .select()
+      .from(catalogPrices)
+      .where(
+        itemId
+          ? and(eq(catalogPrices.companyId, user.companyId), eq(catalogPrices.itemId, itemId))
+          : eq(catalogPrices.companyId, user.companyId),
+      )
+      .all())
+      prices.set(p.itemId, p);
+  }
+  return { favorites, prices };
+}
+
+/** Katalogdaten mit den Firmenpreisen, sofern die Firma für den Artikel eigene hat */
+function effectiveData(r: DeviceCatalogRow, extras: ViewExtras): CatalogItemData {
+  const data = toData(r);
+  const own = isGlobal(r) ? extras.prices.get(r.id) : undefined;
+  return own
+    ? { ...data, priceBuy: fromCents(own.priceBuyCents), priceList: fromCents(own.priceListCents) }
+    : data;
+}
+
+function toView(user: SessionUser, r: DeviceCatalogRow, extras: ViewExtras): CatalogItemView {
+  const base = toData(r);
   return {
     id: r.id,
     scope: isGlobal(r) ? 'global' : r.ownerCompanyId ? 'company' : 'personal',
     editable: canEditRow(user, r),
     updatedAt: r.updatedAt,
-    ...toData(r),
+    ...effectiveData(r, extras),
     profileInfo: r.profile ? profileInfo(r.profile) : null,
+    favorite: extras.favorites.has(r.id),
+    ownPrices: isGlobal(r) && extras.prices.has(r.id),
+    basePriceBuy: base.priceBuy,
+    basePriceList: base.priceList,
   };
 }
 
@@ -165,13 +224,119 @@ export default async function catalogRoutes(app: FastifyInstance) {
     (_req, body, done) => done(null, body),
   );
 
+  /** Einzelner Eintrag als Ansicht (mit Favorit und Firmenpreisen) */
+  const view = (user: SessionUser, r: DeviceCatalogRow) =>
+    toView(user, r, viewExtras(db, user, r.id));
+  const isCompanyAdmin = (user: SessionUser) =>
+    Boolean(user.companyId && user.companyRole === 'admin');
+
   app.get('/api/catalog', async (req): Promise<CatalogOverview> => {
     const user = currentUser(req);
+    const extras = viewExtras(db, user);
+    const company = user.companyId
+      ? db
+          .select({ source: companies.catalogDefaultSource })
+          .from(companies)
+          .where(eq(companies.id, user.companyId))
+          .get()
+      : undefined;
     return {
-      items: visibleRows(db, user).map((r) => toView(user, r)),
-      canEditCompany: Boolean(user.companyId && user.companyRole === 'admin'),
+      items: visibleRows(db, user).map((r) => toView(user, r, extras)),
+      canEditCompany: isCompanyAdmin(user),
       canEditGlobal: user.role === 'superadmin',
+      defaultSource: company?.source ?? null,
     };
+  });
+
+  /** Quelle, die Mitglieder der Firma zuerst sehen (Firmen-Admin) */
+  app.put('/api/catalog/default-source', async (req) => {
+    const user = currentUser(req);
+    if (!isCompanyAdmin(user)) throw forbidden('company_admin_required');
+    const { source } = parse(catalogDefaultSourceSchema, req.body);
+    db.update(companies)
+      .set({ catalogDefaultSource: source, updatedAt: Date.now() })
+      .where(eq(companies.id, user.companyId!))
+      .run();
+    log(user, 'catalog.default_source', req.ip, { source });
+    return { defaultSource: source };
+  });
+
+  /** Favorit (Standardsortiment) setzen oder entfernen */
+  app.put('/api/catalog/:id/favorite', async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const { favorite } = parse(z.object({ favorite: z.boolean() }), req.body);
+    load(user, id, false);
+    if (favorite) {
+      db.insert(catalogFavorites)
+        .values({ userId: user.id, itemId: id })
+        .onConflictDoNothing()
+        .run();
+    } else {
+      db.delete(catalogFavorites)
+        .where(and(eq(catalogFavorites.userId, user.id), eq(catalogFavorites.itemId, id)))
+        .run();
+    }
+    return { favorite };
+  });
+
+  /** Eigene Preise der Firma für einen vorgefertigten Artikel; beide leer = entfernen */
+  app.put('/api/catalog/:id/prices', async (req) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    if (!isCompanyAdmin(user)) throw forbidden('company_admin_required');
+    const r = load(user, id, false);
+    if (!isGlobal(r)) throw badRequest('catalog_prices_global_only');
+    const { priceBuy, priceList } = parse(catalogPricesSchema, req.body);
+    const companyId = user.companyId!;
+    const where = and(eq(catalogPrices.companyId, companyId), eq(catalogPrices.itemId, id));
+    if (priceBuy === null && priceList === null) {
+      db.delete(catalogPrices).where(where).run();
+    } else {
+      const values = {
+        priceBuyCents: toCents(priceBuy),
+        priceListCents: toCents(priceList),
+        updatedAt: Date.now(),
+      };
+      db.insert(catalogPrices)
+        .values({ companyId, itemId: id, ...values })
+        .onConflictDoUpdate({
+          target: [catalogPrices.companyId, catalogPrices.itemId],
+          set: values,
+        })
+        .run();
+    }
+    log(user, 'catalog.prices_updated', req.ip, { name: r.name, priceBuy, priceList });
+    return view(user, r);
+  });
+
+  /** Artikel (meist aus dem vorgefertigten Katalog) in den Firmen- oder eigenen Katalog kopieren */
+  app.post('/api/catalog/:id/copy', async (req, reply) => {
+    const user = currentUser(req);
+    const { id } = parse(idParams, req.params);
+    const { scope } = parse(catalogCopySchema, req.body);
+    const r = load(user, id, false);
+    const owner = catalogOwner(user, scope);
+    const key = catalogKey(r);
+    if (ownerRows(db, owner).some((x) => catalogKey(x) === key)) {
+      throw badRequest('catalog_copy_exists');
+    }
+    if (countFor(db, owner) >= MAX_CATALOG_ITEMS) {
+      throw badRequest('catalog_limit', { max: MAX_CATALOG_ITEMS });
+    }
+    const newId = randomUUID();
+    db.insert(deviceCatalog)
+      .values({
+        id: newId,
+        ownerUserId: owner.userId,
+        ownerCompanyId: owner.companyId,
+        // mit den Preisen, die der Nutzer sieht (ggf. Firmenpreise)
+        ...rowValues(effectiveData(r, viewExtras(db, user, r.id))),
+        profile: r.profile ?? null,
+      })
+      .run();
+    log(user, 'catalog.copied', req.ip, { name: r.name, scope });
+    return reply.code(201).send(view(user, load(user, newId, false)));
   });
 
   app.post('/api/catalog', async (req, reply) => {
@@ -190,7 +355,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
         ...rowValues(data),
       })
       .run();
-    return reply.code(201).send(toView(user, load(user, id, false)));
+    return reply.code(201).send(view(user, load(user, id, false)));
   });
 
   app.put('/api/catalog/:id', async (req) => {
@@ -202,7 +367,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
       .set({ ...rowValues(data), updatedAt: Date.now() })
       .where(eq(deviceCatalog.id, id))
       .run();
-    return toView(user, load(user, id, false));
+    return view(user, load(user, id, false));
   });
 
   app.delete('/api/catalog/:id', async (req) => {
@@ -372,6 +537,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
     reply
       .header('content-type', 'text/csv; charset=utf-8')
       .header('content-disposition', 'attachment; filename="aktoren-katalog.csv"');
-    return buildCatalogCsv(rows.map(toData));
+    const extras = viewExtras(db, user);
+    return buildCatalogCsv(rows.map((r) => effectiveData(r, extras)));
   });
 }

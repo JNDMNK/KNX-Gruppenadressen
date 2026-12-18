@@ -2,7 +2,11 @@
   import { onMount } from 'svelte';
   import {
     CATALOG_CSV_HEADER,
+    CATALOG_SORT_KEYS,
+    dedupeCatalog,
     DEVICE_TYPES,
+    sortCatalog,
+    type CatalogSortKey,
     markdownToPlain,
     MAX_CATALOG_DESCRIPTION,
     type CatalogImportResult,
@@ -40,6 +44,12 @@
   let maker = $state('');
   let typeFilter = $state<DeviceType | ''>('');
   let onlyProfile = $state(false);
+  let onlyFav = $state(false);
+  let sortKey = $state<CatalogSortKey>('manufacturer');
+  let sortDir = $state<'asc' | 'desc'>('asc');
+  /** Artikel, für den gerade Firmenpreise bearbeitet werden */
+  let priceEdit = $state<string | null>(null);
+  let priceForm = $state({ buy: '', list: '' });
 
   type Form = {
     manufacturer: string;
@@ -83,22 +93,104 @@
 
   const items = $derived(data?.items ?? []);
   const sources = $derived(sourceCounts(items));
-  const source = $derived(effectiveSource(items, catalogSource.value));
+  const source = $derived(effectiveSource(items, catalogSource.source(data?.defaultSource)));
   /** Einträge der gewählten Quelle; Hersteller- und Typliste richten sich danach */
   const inScope = $derived(items.filter((i) => inSource(i, source)));
   const makers = $derived([...new Set(inScope.map((i) => i.manufacturer))].sort());
   const types = $derived(DEVICE_TYPES.filter((ty) => inScope.some((i) => i.type === ty)));
+  /** Doppelte (gleicher Artikel in mehreren Ablagen) gibt es nur bei „Alle“ */
+  const dupes = $derived(source === 'all' ? dedupeCatalog(inScope) : null);
+  const visible = $derived(dupes && catalogSource.dedupe ? dupes.items : inScope);
   const filtered = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    return inScope.filter(
-      (i) =>
-        (!maker || i.manufacturer === maker) &&
-        (!typeFilter || i.type === typeFilter) &&
-        (!onlyProfile || i.profileInfo) &&
-        (!q ||
-          `${i.manufacturer} ${i.name} ${i.article} ${i.description}`.toLowerCase().includes(q)),
+    return sortCatalog(
+      visible.filter(
+        (i) =>
+          (!maker || i.manufacturer === maker) &&
+          (!typeFilter || i.type === typeFilter) &&
+          (!onlyProfile || i.profileInfo) &&
+          (!onlyFav || i.favorite) &&
+          (!q ||
+            `${i.manufacturer} ${i.name} ${i.article} ${i.description}`.toLowerCase().includes(q)),
+      ),
+      sortKey,
+      sortDir,
     );
   });
+  const hasFavorites = $derived(inScope.some((i) => i.favorite));
+  const companyDefault = $derived(data?.defaultSource ?? 'all');
+
+  function sortBy(k: CatalogSortKey) {
+    if (sortKey === k) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else {
+      sortKey = k;
+      sortDir = 'asc';
+    }
+  }
+  const sortMark = (k: CatalogSortKey) => (sortKey === k ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
+  const ariaSort = (k: CatalogSortKey) =>
+    sortKey === k ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined;
+
+  async function toggleFavorite(i: CatalogItemView) {
+    const favorite = !i.favorite;
+    i.favorite = favorite;
+    try {
+      await apiPut(`/api/catalog/${i.id}/favorite`, { favorite });
+    } catch (e) {
+      i.favorite = !favorite;
+      error = errorMessage(e);
+    }
+  }
+
+  /** In den Firmenkatalog (Firmen-Admin) bzw. in den eigenen Katalog kopieren */
+  async function copyItem(i: CatalogItemView) {
+    const scope = data?.canEditCompany ? 'company' : 'personal';
+    error = '';
+    try {
+      await apiPost(`/api/catalog/${i.id}/copy`, { scope });
+      message = t(`catalog.copied_${scope}`, { name: i.name });
+      await load();
+    } catch (e) {
+      error = errorMessage(e);
+    }
+  }
+
+  function openPrices(i: CatalogItemView) {
+    priceEdit = priceEdit === i.id ? null : i.id;
+    priceForm = { buy: show(i.priceBuy), list: show(i.priceList) };
+  }
+
+  async function savePrices(i: CatalogItemView, reset: boolean) {
+    const body = reset
+      ? { priceBuy: null, priceList: null }
+      : { priceBuy: num(priceForm.buy), priceList: num(priceForm.list) };
+    if ([body.priceBuy, body.priceList].some((v) => v !== null && Number.isNaN(v))) {
+      error = t('catalog.invalidNumber');
+      return;
+    }
+    error = '';
+    try {
+      const v = await apiPut<CatalogItemView>(`/api/catalog/${i.id}/prices`, body);
+      if (data) data.items = data.items.map((x) => (x.id === v.id ? v : x));
+      priceEdit = null;
+      message = t(reset ? 'catalog.pricesReset' : 'catalog.pricesSaved', { name: i.name });
+    } catch (e) {
+      error = errorMessage(e);
+    }
+  }
+
+  async function setCompanyDefault() {
+    error = '';
+    try {
+      await apiPut('/api/catalog/default-source', { source: source === 'all' ? null : source });
+      if (data) data.defaultSource = source === 'all' ? null : source;
+      message = t('catalog.defaultSaved', {
+        source: source === 'all' ? t('catalog.sourceAll') : t(`catalog.source_${source}`),
+      });
+    } catch (e) {
+      error = errorMessage(e);
+    }
+  }
   const hasProfiles = $derived(inScope.some((i) => i.profileInfo));
 
   /** Quelle wechseln; Filter, die es dort nicht gibt, werden zurückgesetzt */
@@ -108,6 +200,7 @@
     if (maker && !next.some((i) => i.manufacturer === maker)) maker = '';
     if (typeFilter && !next.some((i) => i.type === typeFilter)) typeFilter = '';
     if (onlyProfile && !next.some((i) => i.profileInfo)) onlyProfile = false;
+    if (onlyFav && !next.some((i) => i.favorite)) onlyFav = false;
   }
 
   async function load() {
@@ -434,6 +527,94 @@
     </form>
   {/if}
 
+  {#snippet sortTh(k: CatalogSortKey, label: string, cls = '')}
+    <th class={cls} aria-sort={ariaSort(k)}>
+      <button class="sortbtn" type="button" onclick={() => sortBy(k)}>{label}{sortMark(k)}</button>
+    </th>
+  {/snippet}
+
+  {#snippet star(i: CatalogItemView)}
+    <button
+      class="star"
+      class:on={i.favorite}
+      type="button"
+      aria-pressed={i.favorite}
+      title={i.favorite ? t('catalog.unfavorite') : t('catalog.favorite')}
+      aria-label={`${i.favorite ? t('catalog.unfavorite') : t('catalog.favorite')}: ${i.name}`}
+      onclick={() => toggleFavorite(i)}>{i.favorite ? '★' : '☆'}</button
+    >
+  {/snippet}
+
+  {#snippet priceCell(i: CatalogItemView, which: 'buy' | 'list')}
+    {@const v = which === 'buy' ? i.priceBuy : i.priceList}
+    {@const base = which === 'buy' ? i.basePriceBuy : i.basePriceList}
+    {#if i.ownPrices}
+      <span
+        class="own"
+        title={t('catalog.basePrice', { price: base === null ? '–' : formatMoney(base) })}
+        >{formatMoney(v)}<span class="ownmark">{t('catalog.ownPriceMark')}</span></span
+      >
+    {:else}
+      {formatMoney(v)}
+    {/if}
+  {/snippet}
+
+  {#snippet extraActs(i: CatalogItemView)}
+    {#if i.scope === 'global'}
+      {#if data?.canEditCompany}
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => openPrices(i)}
+          >{t('catalog.ownPrices')}</button
+        >
+      {/if}
+      {#if !i.editable || data?.canEditCompany}
+        <button
+          class="btn btn-sm btn-ghost"
+          type="button"
+          title={data?.canEditCompany ? t('catalog.copyCompany') : t('catalog.copyPersonal')}
+          onclick={() => copyItem(i)}>{t('catalog.copy')}</button
+        >
+      {/if}
+    {/if}
+  {/snippet}
+
+  {#snippet priceEditor(i: CatalogItemView)}
+    <form
+      class="priceedit"
+      onsubmit={(e) => {
+        e.preventDefault();
+        void savePrices(i, false);
+      }}
+    >
+      <p class="muted small">
+        {t('catalog.ownPricesHint', {
+          buy: formatMoney(i.basePriceBuy) || '–',
+          list: formatMoney(i.basePriceList) || '–',
+        })}
+      </p>
+      <div class="row wrap">
+        <label
+          >{t('catalog.priceBuy')}
+          <input bind:value={priceForm.buy} inputmode="decimal" placeholder="0,00" /></label
+        >
+        <label
+          >{t('catalog.priceList')}
+          <input bind:value={priceForm.list} inputmode="decimal" placeholder="0,00" /></label
+        >
+      </div>
+      <div class="row wrap">
+        <button class="btn btn-sm btn-primary" type="submit">{t('common.save')}</button>
+        {#if i.ownPrices}
+          <button class="btn btn-sm" type="button" onclick={() => savePrices(i, true)}
+            >{t('catalog.useBasePrices')}</button
+          >
+        {/if}
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (priceEdit = null)}
+          >{t('common.cancel')}</button
+        >
+      </div>
+    </form>
+  {/snippet}
+
   <section class="card stack list">
     {#if sources.length > 1}
       <div class="sources" role="group" aria-label={t('catalog.source')}>
@@ -449,6 +630,15 @@
             >{t(`catalog.source_${s}`)} <span class="n">{n}</span></button
           >
         {/each}
+        {#if data?.canEditCompany}
+          {#if companyDefault === source}
+            <span class="muted small default">{t('catalog.isDefault')}</span>
+          {:else}
+            <button class="btn btn-sm btn-ghost default" type="button" onclick={setCompanyDefault}
+              >{t('catalog.makeDefault')}</button
+            >
+          {/if}
+        {/if}
       </div>
     {/if}
     <div class="row wrap filters">
@@ -474,6 +664,31 @@
           ><input type="checkbox" bind:checked={onlyProfile} /> {t('catalog.withProfile')}</label
         >
       {/if}
+      {#if hasFavorites || onlyFav}
+        <label class="check small"
+          ><input type="checkbox" bind:checked={onlyFav} /> {t('catalog.onlyFavorites')}</label
+        >
+      {/if}
+      {#if dupes?.hidden}
+        <label class="check small" title={t('catalog.dedupeHint')}
+          ><input
+            type="checkbox"
+            checked={catalogSource.dedupe}
+            onchange={(e) => (catalogSource.dedupe = e.currentTarget.checked)}
+          />
+          {t('catalog.dedupe', { count: dupes.hidden })}</label
+        >
+      {/if}
+      <select class="msort" bind:value={sortKey} aria-label={t('catalog.sort')}>
+        {#each CATALOG_SORT_KEYS as k (k)}<option value={k}>{t(`catalog.sort_${k}`)}</option>{/each}
+      </select>
+      <button
+        class="btn btn-sm btn-ghost msort"
+        type="button"
+        aria-label={t('catalog.sortDir')}
+        onclick={() => (sortDir = sortDir === 'asc' ? 'desc' : 'asc')}
+        >{sortDir === 'asc' ? '▲' : '▼'}</button
+      >
       <span class="muted small">{t('catalog.count', { count: filtered.length })}</span>
     </div>
     {#if data && items.length === 0}
@@ -483,19 +698,21 @@
         <table class="data">
           <thead>
             <tr>
-              <th>{t('catalog.manufacturer')}</th>
-              <th>{t('catalog.name')}</th>
+              <th class="favcol"><span class="sr-only">{t('catalog.favorite')}</span></th>
+              {@render sortTh('manufacturer', t('catalog.manufacturer'))}
+              {@render sortTh('name', t('catalog.name'))}
               <th>{t('catalog.article')}</th>
-              <th>{t('devices.channels')}</th>
+              {@render sortTh('channels', t('devices.channels'))}
               <th>{t('catalog.teShort')}</th>
-              <th class="num">{t('catalog.ek')}</th>
-              <th class="num">{t('catalog.lp')}</th>
+              {@render sortTh('priceBuy', t('catalog.ek'), 'num')}
+              {@render sortTh('priceList', t('catalog.lp'), 'num')}
               <th></th>
             </tr>
           </thead>
           <tbody>
             {#each filtered as i (i.id)}
               <tr>
+                <td class="favcol">{@render star(i)}</td>
                 <td>{i.manufacturer}</td>
                 <td>
                   <strong>{i.name}</strong>
@@ -525,24 +742,32 @@
                 <td class="mono">{i.article}</td>
                 <td>{i.channels}</td>
                 <td>{i.te === null ? '–' : show(i.te)}</td>
-                <td class="num">{formatMoney(i.priceBuy)}</td>
-                <td class="num">{formatMoney(i.priceList)}</td>
-                <td class="acts">
-                  {#if i.editable}
-                    <button class="btn btn-sm btn-ghost" type="button" onclick={() => openEdit(i)}
-                      >{t('common.edit')}</button
-                    >
-                    <button
-                      class="btn btn-sm btn-ghost danger"
-                      type="button"
-                      onclick={() => remove(i)}>{t('common.delete')}</button
-                    >
-                  {/if}
-                </td>
+                <td class="num">{@render priceCell(i, 'buy')}</td>
+                <td class="num">{@render priceCell(i, 'list')}</td>
+                <td class="acts"
+                  ><div class="actbox">
+                    {@render extraActs(i)}
+                    {#if i.editable}
+                      <button class="btn btn-sm btn-ghost" type="button" onclick={() => openEdit(i)}
+                        >{t('common.edit')}</button
+                      >
+                      <button
+                        class="btn btn-sm btn-ghost danger"
+                        type="button"
+                        onclick={() => remove(i)}>{t('common.delete')}</button
+                      >
+                    {/if}
+                  </div></td
+                >
               </tr>
+              {#if priceEdit === i.id}
+                <tr class="descrow">
+                  <td colspan="9">{@render priceEditor(i)}</td>
+                </tr>
+              {/if}
               {#if openDesc === i.id}
                 <tr class="descrow">
-                  <td colspan="8"
+                  <td colspan="9"
                     ><div class="descbody"><Markdown source={i.description} /></div></td
                   >
                 </tr>
@@ -556,6 +781,7 @@
         {#each filtered as i (i.id)}
           <li class="item">
             <div class="meta muted small">
+              {@render star(i)}
               <span
                 >{i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope !== 'personal'
                   ? ` · ${t(`catalog.scope_${i.scope}`)}`
@@ -576,9 +802,10 @@
                 {#if i.channels}<span>{i.channels} {t('devices.channels')}</span>{/if}
                 {#if i.te !== null}<span>{show(i.te)} {t('catalog.teShort')}</span>{/if}
                 {#if i.busMa !== null}<span>{show(i.busMa)} mA</span>{/if}
-                {#if i.priceBuy !== null}<span>{t('catalog.ek')} {formatMoney(i.priceBuy)}</span
+                {#if i.priceBuy !== null}<span>{t('catalog.ek')} {@render priceCell(i, 'buy')}</span
                   >{/if}
-                {#if i.priceList !== null}<span>{t('catalog.lp')} {formatMoney(i.priceList)}</span
+                {#if i.priceList !== null}<span
+                    >{t('catalog.lp')} {@render priceCell(i, 'list')}</span
                   >{/if}
               </div>
             {/if}
@@ -595,14 +822,20 @@
                 <div class="descbody"><Markdown source={i.description} /></div>
               {/if}
             {/if}
-            {#if i.editable}
+            {#if priceEdit === i.id}{@render priceEditor(i)}{/if}
+            {#if i.editable || i.scope === 'global'}
               <div class="iacts">
-                <button class="btn btn-sm" type="button" onclick={() => openEdit(i)}
-                  >{t('common.edit')}</button
-                >
-                <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}
-                  >{t('common.delete')}</button
-                >
+                {@render extraActs(i)}
+                {#if i.editable}
+                  <button class="btn btn-sm" type="button" onclick={() => openEdit(i)}
+                    >{t('common.edit')}</button
+                  >
+                  <button
+                    class="btn btn-sm btn-ghost danger"
+                    type="button"
+                    onclick={() => remove(i)}>{t('common.delete')}</button
+                  >
+                {/if}
               </div>
             {/if}
           </li>
@@ -682,6 +915,7 @@
   }
   .check {
     display: inline-flex;
+    flex-direction: row;
     align-items: center;
     gap: 0.35rem;
     white-space: nowrap;
@@ -689,6 +923,71 @@
   .check input {
     width: auto;
     min-height: 0;
+  }
+  .favcol {
+    width: 2.2rem;
+    padding-left: 0.2rem;
+    padding-right: 0;
+  }
+  .star {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: var(--text-muted);
+    min-width: 2rem;
+    min-height: 2rem;
+    border-radius: 999px;
+  }
+  .star.on {
+    color: #d9a21b;
+  }
+  .star:hover {
+    background: var(--surface-2);
+  }
+  .sortbtn {
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .own {
+    white-space: nowrap;
+  }
+  .ownmark {
+    font-size: 0.72rem;
+    color: var(--primary);
+    margin-left: 0.25rem;
+    font-weight: 600;
+  }
+  .priceedit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+  }
+  .priceedit p {
+    margin: 0;
+  }
+  .priceedit label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.88rem;
+    width: 10rem;
+  }
+  .msort {
+    display: none;
+  }
+  .default {
+    margin-left: auto;
+    align-self: center;
   }
   .sources {
     display: flex;
@@ -725,8 +1024,18 @@
     white-space: nowrap;
   }
   .acts {
-    white-space: nowrap;
     text-align: right;
+    width: 1%;
+  }
+  .acts .btn {
+    white-space: nowrap;
+  }
+  /* Tabelle: Aktionen untereinander, damit die Zeile nicht zu breit wird */
+  .actbox {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.1rem;
   }
   .danger {
     color: var(--danger);
@@ -796,6 +1105,12 @@
   @media (max-width: 760px) {
     .tablewrap {
       display: none;
+    }
+    select.msort {
+      display: block;
+    }
+    button.msort {
+      display: inline-flex;
     }
     .cards {
       display: flex;

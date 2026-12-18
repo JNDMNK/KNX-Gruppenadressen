@@ -3,6 +3,17 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.4.0] – 2026-12-18
+
+### Hinzugefügt
+
+- **Katalog-Favoriten:** Artikel mit dem Stern als Standardsortiment markieren (je Nutzer), Filter „Nur Favoriten“. In „Aus Katalog“ im Projekt stehen Favoriten und zuletzt verwendete Artikel oben.
+- **Übernehmen:** Vorgefertigte Artikel lassen sich in den Firmen- oder eigenen Katalog kopieren (mit KNX-Objektliste und den geltenden Preisen) und dort anpassen.
+- **Firmenpreise:** Firmen-Admins hinterlegen eigene EK/LP für vorgefertigte Artikel. Mitglieder sehen diese Preise in Katalog, Geräteauswahl und CSV-Export.
+- **Firmen-Standard:** Firmen-Admins legen fest, welche Katalogquelle Mitglieder zuerst sehen.
+- **Doppelte ausblenden:** Gleiche Artikel aus mehreren Quellen erscheinen unter „Alle“ nur einmal (Firma vor vorgefertigt vor persönlich), abschaltbar.
+- **Sortieren:** Katalog nach Hersteller, Bezeichnung, Gerätetyp, Kanälen, EK oder LP sortieren (Spaltenköpfe, auf dem Handy Auswahlfeld).
+
 ## [0.3.1] – 2026-12-18
 
 ### Geändert

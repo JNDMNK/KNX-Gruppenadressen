@@ -29,6 +29,10 @@ export const companies = sqliteTable('companies', {
     .default(sql`'["csv","print","catalogs","ets"]'`),
   /** Zuletzt verschickte Ablauf-Erinnerung ("<until>:<tage>"), damit sie nur einmal kommt */
   licenseReminder: text('license_reminder'),
+  /** Katalog-Quelle, die Mitglieder zuerst sehen (null = alle) */
+  catalogDefaultSource: text('catalog_default_source', {
+    enum: ['all', 'global', 'company', 'personal'],
+  }),
   createdAt: integer('created_at').notNull().default(now),
   updatedAt: integer('updated_at').notNull().default(now),
 });
@@ -390,6 +394,39 @@ export const deviceCatalog = sqliteTable(
     index('device_catalog_user_idx').on(t.ownerUserId),
     index('device_catalog_company_idx').on(t.ownerCompanyId),
   ],
+);
+
+/** Eigene Preise einer Firma für Artikel des vorgefertigten Katalogs (in Cent) */
+export const catalogPrices = sqliteTable(
+  'catalog_prices',
+  {
+    companyId: text('company_id')
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => deviceCatalog.id, { onDelete: 'cascade' }),
+    priceBuyCents: integer('price_buy_cents'),
+    priceListCents: integer('price_list_cents'),
+    updatedAt: integer('updated_at').notNull().default(now),
+  },
+  (t) => [uniqueIndex('catalog_prices_company_item_idx').on(t.companyId, t.itemId)],
+);
+export type CatalogPriceRow = typeof catalogPrices.$inferSelect;
+
+/** Favoriten (Standardsortiment) je Nutzer */
+export const catalogFavorites = sqliteTable(
+  'catalog_favorites',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => deviceCatalog.id, { onDelete: 'cascade' }),
+    createdAt: integer('created_at').notNull().default(now),
+  },
+  (t) => [uniqueIndex('catalog_favorites_user_item_idx').on(t.userId, t.itemId)],
 );
 
 /** Lizenzanfragen von Firmen an den Server-Admin */

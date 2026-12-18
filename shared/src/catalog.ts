@@ -61,6 +61,90 @@ export interface CatalogItemView extends CatalogItemData {
   editable: boolean;
   updatedAt: number;
   profileInfo: ProfileInfo | null;
+  /** Vom Nutzer als Favorit (Standardsortiment) markiert */
+  favorite: boolean;
+  /**
+   * Vorgefertigter Artikel mit eigenen Preisen der Firma: priceBuy/priceList sind dann die
+   * Firmenpreise, basePriceBuy/basePriceList die Preise aus dem vorgefertigten Katalog.
+   */
+  ownPrices: boolean;
+  basePriceBuy: number | null;
+  basePriceList: number | null;
+}
+
+/** Katalog-Quelle in Filtern: alle Einträge oder eine Ablage */
+export const CATALOG_SOURCES = ['all', ...CATALOG_SCOPES] as const;
+export type CatalogSourceValue = (typeof CATALOG_SOURCES)[number];
+
+/** Firmenpreise für einen vorgefertigten Artikel; beide null = eigene Preise entfernen */
+export const catalogPricesSchema = z.object({ priceBuy: price, priceList: price });
+
+/** Artikel in den Firmen- oder persönlichen Katalog kopieren */
+export const catalogCopySchema = z.object({
+  scope: z.enum(['company', 'personal']).default('company'),
+});
+
+/** Quelle, die Mitglieder der Firma im Katalog zuerst sehen (null = alle) */
+export const catalogDefaultSourceSchema = z.object({
+  source: z.enum(CATALOG_SOURCES).nullable(),
+});
+
+/** Vorrang bei doppelten Artikeln: Firma vor vorgefertigt vor persönlich */
+const SCOPE_RANK: Record<CatalogScope, number> = { company: 0, global: 1, personal: 2 };
+
+/**
+ * Blendet Artikel aus, die es (gleicher Hersteller und gleiche Artikelnummer bzw. Bezeichnung)
+ * in mehreren Ablagen gibt. Es bleibt der aus dem Firmenkatalog, sonst der vorgefertigte,
+ * sonst der persönliche. Reihenfolge der übrigen Einträge bleibt erhalten.
+ */
+export function dedupeCatalog<
+  T extends Pick<CatalogItemView, 'manufacturer' | 'article' | 'name' | 'scope'>,
+>(items: T[]): { items: T[]; hidden: number } {
+  const best = new Map<string, T>();
+  for (const i of items) {
+    const k = catalogKey(i);
+    const b = best.get(k);
+    if (!b || SCOPE_RANK[i.scope] < SCOPE_RANK[b.scope]) best.set(k, i);
+  }
+  const keep = new Set(best.values());
+  // gleiche Ablage doppelt (kommt praktisch nicht vor): beide behalten
+  const out = items.filter((i) => keep.has(i) || i.scope === best.get(catalogKey(i))!.scope);
+  return { items: out, hidden: items.length - out.length };
+}
+
+export const CATALOG_SORT_KEYS = [
+  'manufacturer',
+  'name',
+  'type',
+  'channels',
+  'priceBuy',
+  'priceList',
+] as const;
+export type CatalogSortKey = (typeof CATALOG_SORT_KEYS)[number];
+
+const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+
+/** Sortiert Katalogeinträge; leere Zahlen stehen immer am Ende */
+export function sortCatalog<T extends CatalogItemData>(
+  items: T[],
+  key: CatalogSortKey,
+  dir: 'asc' | 'desc' = 'asc',
+): T[] {
+  const sign = dir === 'asc' ? 1 : -1;
+  const byText = (a: T, b: T) =>
+    collator.compare(a.manufacturer, b.manufacturer) || collator.compare(a.name, b.name);
+  return [...items].sort((a, b) => {
+    if (key === 'channels' || key === 'priceBuy' || key === 'priceList') {
+      const x = a[key];
+      const y = b[key];
+      if (x === null || y === null) return x === y ? byText(a, b) : x === null ? 1 : -1;
+      return (x - y) * sign || byText(a, b);
+    }
+    if (key === 'name') return sign * (collator.compare(a.name, b.name) || byText(a, b));
+    if (key === 'type')
+      return sign * (DEVICE_TYPES.indexOf(a.type) - DEVICE_TYPES.indexOf(b.type)) || byText(a, b);
+    return sign * byText(a, b);
+  });
 }
 
 export const profileInfo = (p: DeviceProfile): ProfileInfo => ({
@@ -130,6 +214,8 @@ export interface CatalogOverview {
   canEditCompany: boolean;
   /** Nutzer darf vorgefertigte Kataloge pflegen (Server-Admin) */
   canEditGlobal: boolean;
+  /** Von der Firma vorgegebene Quelle, die zuerst gezeigt wird (null = alle) */
+  defaultSource: CatalogSourceValue | null;
 }
 
 export const CATALOG_IMPORT_MODES = ['skip', 'update'] as const;
