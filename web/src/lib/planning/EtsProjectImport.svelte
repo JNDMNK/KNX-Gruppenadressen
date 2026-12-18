@@ -3,6 +3,7 @@
   import {
     applyEtsImport,
     assignFromEtsLinks,
+    mergeEtsLinks,
     diffEtsProject,
     formatDpt,
     generatePlan,
@@ -188,7 +189,7 @@
         if (!x) continue;
         touched.push(x.id);
         x.profile = d.profile;
-        x.links = devLinks;
+        x.links = mergeEtsLinks(x.links, devLinks);
         x.physicalAddress = d.physicalAddress;
         x.manufacturer ||= d.manufacturer;
         x.article ||= d.orderNumber;

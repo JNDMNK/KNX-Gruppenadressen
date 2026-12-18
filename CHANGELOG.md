@@ -3,6 +3,17 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.3.0] – 2026-12-18
+
+### Hinzugefügt
+
+- **Gruppenadressen für Systemgeräte:** Systemgeräte wie Gira S1 oder X1 zeigen in der Geräteplanung ihre Kommunikationsobjekte je Funktionsblock. Über „+ GA“ wird einem Objekt eine Gruppenadresse des Projekts zugeordnet (Suche nach Adresse oder Name, passender DPT zuerst). Objekte, deren Nummer erst die Parametrierung vergibt, lassen sich unter „Weiteres Objekt zuordnen“ frei eintragen.
+- Die Zuordnungen stehen in der Verknüpfungsliste, im CSV und im JSON-Export für die ETS-App (neue Herkunft `manual`).
+
+### Geändert
+
+- Ein erneuter ETS-Import ersetzt bei einem Gerät nur noch die Verknüpfungen aus der ETS. Von Hand zugeordnete Verknüpfungen bleiben erhalten.
+
 ## [0.2.4] – 2026-12-18
 
 ### Hinzugefügt

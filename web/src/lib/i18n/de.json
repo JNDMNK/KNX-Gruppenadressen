@@ -1474,6 +1474,25 @@
     "csv": "Verknüpfungen als CSV",
     "hintEts": "Aktor, Kanal und Objekt in die Beschreibung schreiben"
   },
+  "sysobj": {
+    "summary": "{objects} Objekte · {links} Gruppenadresse(n) zugeordnet",
+    "noProfile": "Keine KNX-Objektliste hinterlegt. Objekte lassen sich unten mit Nummer frei eintragen, oder die Objektliste aus dem Katalog übernehmen (Bearbeiten).",
+    "blockCount": "{count} Objekte, {linked} zugeordnet",
+    "otherObjects": "Weitere Objekte",
+    "ga": "GA",
+    "addFor": "Gruppenadresse für Objekt {object} zuordnen",
+    "gaPlaceholder": "Adresse oder Name suchen, z. B. 1/1/0",
+    "assign": "Zuordnen",
+    "unknownGa": "Diese Gruppenadresse gibt es im Projekt nicht.",
+    "invalidNumber": "Bitte eine Objektnummer (0–65535) eingeben.",
+    "exists": "Diese Gruppenadresse ist dem Objekt schon zugeordnet.",
+    "missing": "nicht mehr im Projekt",
+    "remove": "Zuordnung {ga} entfernen",
+    "freeTitle": "Weiteres Objekt zuordnen",
+    "number": "Objekt-Nr.",
+    "name": "Objektname",
+    "namePlaceholder": "z. B. Benachrichtigung 2 – Auslöser"
+  },
   "ets": {
     "importButton": "ETS-Projekt importieren",
     "importTitle": "ETS-Projekt importieren",

@@ -124,6 +124,8 @@ export const deviceLinkSchema = z.object({
   /** Objektname und Funktion (für Objekte außerhalb der Kanäle) */
   text: text(200).default(''),
   func: text(200).default(''),
+  /** Im GA-Planer von Hand zugeordnet (bleibt bei einem erneuten ETS-Import erhalten) */
+  manual: z.boolean().default(false),
 });
 export type DeviceLink = z.output<typeof deviceLinkSchema>;
 
@@ -156,8 +158,8 @@ export const deviceSchema = z.object({
   /** Kommunikationsobjekte aus der KNX-Produktdatei (Kopie aus dem Katalog) */
   profile: deviceProfileSchema.nullable().default(null),
   /**
-   * Verknüpfungen aus einem ETS-Projekt: Objektnummer → Gruppenadresse. Ergänzen die
-   * Verknüpfungen, die sich aus der Kanalbelegung ergeben.
+   * Verknüpfungen Objektnummer → Gruppenadresse, aus einem ETS-Projekt oder von Hand
+   * (Systemgeräte). Ergänzen die Verknüpfungen, die sich aus der Kanalbelegung ergeben.
    */
   links: z.array(deviceLinkSchema).max(MAX_DEVICE_LINKS).default([]),
   /** Nur DALI-Gateway: Adressierung der Kanäle */

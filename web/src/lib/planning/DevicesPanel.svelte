@@ -43,6 +43,7 @@
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
   import EtsProjectImport from './EtsProjectImport.svelte';
+  import SystemObjects from './SystemObjects.svelte';
 
   let { editor }: { editor: PlanEditor } = $props();
 
@@ -853,82 +854,88 @@
           {/each}
         </p>
       {/if}
-      <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
-        {#each d.channels as c, i (i)}
-          {@const o = current(d, i)}
-          {@const listKey = `${d.id}:${i}`}
-          {@const ets = c ? '' : etsText(d, i)}
-          <li class:used={!!c || !!ets} class:orphan={!!c && !o.current}>
-            <span class="ch mono">{chLabel(d, i)}</span>
-            {#if ro}
-              <span
-                >{o.current
-                  ? `${o.current.label} (${where(o.current)})`
-                  : c
-                    ? t('devices.orphan')
-                    : ets || t('devices.free')}</span
-              >
-            {:else}
-              <select
-                value={o.curKey}
-                aria-label={t('devices.channelLabel', {
-                  device: d.name,
-                  channel: chLabel(d, i),
-                })}
-                onmousedown={() => openList(listKey)}
-                ontouchstart={() => openList(listKey)}
-                onfocus={() => openList(listKey)}
-                onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
-              >
-                <option value="">{ets || t('devices.free')}</option>
-                {#if o.curKey}
-                  <option value={o.curKey}
-                    >{o.current
-                      ? `${o.current.label} (${where(o.current)})`
-                      : t('devices.orphan')}</option
-                  >
-                {/if}
-                {#if openChannel === listKey}
-                  {@const l = options(d, i)}
-                  {#if l.fitting.length}
-                    <optgroup label={isSensor(d.type) ? t('devices.inRoom') : t('devices.fitting')}>
-                      {#each l.fitting as f (f.key)}<option value={f.key}
-                          >{f.label} ({where(f)})</option
-                        >{/each}
-                    </optgroup>
-                  {/if}
-                  {#if l.others.length}
-                    <optgroup label={t('devices.others')}>
-                      {#each l.others as f (f.key)}<option value={f.key}
-                          >{f.label} ({where(f)})</option
-                        >{/each}
-                    </optgroup>
-                  {/if}
-                {/if}
-              </select>
-            {/if}
-            {#if d.type === 'dali' && d.daliMode === 'group'}
+      {#if isSystem(d.type)}
+        <SystemObjects {editor} device={d} />
+      {:else}
+        <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
+          {#each d.channels as c, i (i)}
+            {@const o = current(d, i)}
+            {@const listKey = `${d.id}:${i}`}
+            {@const ets = c ? '' : etsText(d, i)}
+            <li class:used={!!c || !!ets} class:orphan={!!c && !o.current}>
+              <span class="ch mono">{chLabel(d, i)}</span>
               {#if ro}
-                <span class="muted small ecgval">{d.daliEcg[i] ?? '–'} {t('devices.ecg')}</span>
+                <span
+                  >{o.current
+                    ? `${o.current.label} (${where(o.current)})`
+                    : c
+                      ? t('devices.orphan')
+                      : ets || t('devices.free')}</span
+                >
               {:else}
-                <input
-                  class="ecgval"
-                  type="number"
-                  min="0"
-                  max={DALI_ECG_PER_LINE}
-                  inputmode="numeric"
-                  placeholder={t('devices.ecg')}
-                  title={t('devices.ecgLabel', { channel: chLabel(d, i) })}
-                  aria-label={t('devices.ecgLabel', { channel: chLabel(d, i) })}
-                  value={d.daliEcg[i] ?? ''}
-                  oninput={(e) => setEcg(d, i, e.currentTarget.value)}
-                />
+                <select
+                  value={o.curKey}
+                  aria-label={t('devices.channelLabel', {
+                    device: d.name,
+                    channel: chLabel(d, i),
+                  })}
+                  onmousedown={() => openList(listKey)}
+                  ontouchstart={() => openList(listKey)}
+                  onfocus={() => openList(listKey)}
+                  onchange={(e) => setChannel(d.id, i, e.currentTarget.value)}
+                >
+                  <option value="">{ets || t('devices.free')}</option>
+                  {#if o.curKey}
+                    <option value={o.curKey}
+                      >{o.current
+                        ? `${o.current.label} (${where(o.current)})`
+                        : t('devices.orphan')}</option
+                    >
+                  {/if}
+                  {#if openChannel === listKey}
+                    {@const l = options(d, i)}
+                    {#if l.fitting.length}
+                      <optgroup
+                        label={isSensor(d.type) ? t('devices.inRoom') : t('devices.fitting')}
+                      >
+                        {#each l.fitting as f (f.key)}<option value={f.key}
+                            >{f.label} ({where(f)})</option
+                          >{/each}
+                      </optgroup>
+                    {/if}
+                    {#if l.others.length}
+                      <optgroup label={t('devices.others')}>
+                        {#each l.others as f (f.key)}<option value={f.key}
+                            >{f.label} ({where(f)})</option
+                          >{/each}
+                      </optgroup>
+                    {/if}
+                  {/if}
+                </select>
               {/if}
-            {/if}
-          </li>
-        {/each}
-      </ol>
-      {#if links.get(d.id)?.length}
+              {#if d.type === 'dali' && d.daliMode === 'group'}
+                {#if ro}
+                  <span class="muted small ecgval">{d.daliEcg[i] ?? '–'} {t('devices.ecg')}</span>
+                {:else}
+                  <input
+                    class="ecgval"
+                    type="number"
+                    min="0"
+                    max={DALI_ECG_PER_LINE}
+                    inputmode="numeric"
+                    placeholder={t('devices.ecg')}
+                    title={t('devices.ecgLabel', { channel: chLabel(d, i) })}
+                    aria-label={t('devices.ecgLabel', { channel: chLabel(d, i) })}
+                    value={d.daliEcg[i] ?? ''}
+                    oninput={(e) => setEcg(d, i, e.currentTarget.value)}
+                  />
+                {/if}
+              {/if}
+            </li>
+          {/each}
+        </ol>
+      {/if}
+      {#if !isSystem(d.type) && links.get(d.id)?.length}
         {@const rows = links.get(d.id) ?? []}
         <div class="links">
           <button

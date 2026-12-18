@@ -1,7 +1,7 @@
 import { mainGroupLabel, middleGroupLabel } from './ets-csv.js';
 import { buildLinkList } from './knx-profile.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
-import type { DeviceType, Plan } from './schemas/projects.js';
+import type { Device, DeviceType, Plan } from './schemas/projects.js';
 import { ADDRESS_LIMITS, type AddressScheme } from './schemas/templates.js';
 
 /**
@@ -49,8 +49,11 @@ export interface EtsAppLink {
   objectFunction: string;
   /** Kanal des Geräts, z. B. "A1" oder "Kanal A" */
   channel: string;
-  /** channel = aus der Kanalbelegung im GA-Planer, ets = aus einem importierten ETS-Projekt */
-  source: 'channel' | 'ets';
+  /**
+   * channel = aus der Kanalbelegung im GA-Planer, ets = aus einem importierten ETS-Projekt,
+   * manual = im GA-Planer von Hand einem Objekt zugeordnet (z. B. bei Systemgeräten)
+   */
+  source: 'channel' | 'ets' | 'manual';
 }
 
 export interface EtsAppUnlinked {
@@ -189,6 +192,10 @@ export function buildEtsAppExport(
   const devices: EtsAppDevice[] = [];
   const roomNames = new Map(plan.rooms.map((r) => [r.id, r.name]));
   const addressOfKey = new Map(result.addresses.map((a) => [a.key, addressId(a.address)]));
+  const linkSource = (device: Device, object: number, address: string | undefined) => {
+    const l = device.links.find((x) => x.object === object && addressId(x.address) === address);
+    return !l ? 'channel' : l.manual ? 'manual' : 'ets';
+  };
   for (const { device, rows } of buildLinkList(plan, result)) {
     const dev: EtsAppDevice = {
       id: device.id,
@@ -224,12 +231,7 @@ export function buildEtsAppExport(
         objectText: r.object.text,
         objectFunction: r.object.func,
         channel: r.channelLabel === '–' ? '' : r.channelLabel,
-        source: device.links.some(
-          (l) =>
-            l.object === r.object!.number && addressId(l.address) === addressOfKey.get(r.gaKey),
-        )
-          ? 'ets'
-          : 'channel',
+        source: linkSource(device, r.object.number, addressOfKey.get(r.gaKey)),
       });
     }
     links += dev.links.length;

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { exampleGuideline } from './example-guideline.js';
 import {
+  addObjectLink,
   assignFromEtsLinks,
+  mergeEtsLinks,
+  objectLinkBlocks,
   etsChannelLinks,
   buildLinkCsv,
   buildLinkList,
@@ -275,5 +278,96 @@ describe('Kanalbelegung aus ETS-Verknüpfungen', () => {
     ]);
     // zweiter Lauf ändert nichts, belegte Kanäle bleiben
     expect(assignFromEtsLinks(plan)).toBe(0);
+  });
+});
+
+describe('Objekte von Systemgeräten', () => {
+  const ex = exampleGuideline();
+  const fn = (name: string) => ({ ...ex.functions.find((x) => x.name === name)!, sourceId: null });
+  const sysObj = (number: number, func: string, visible = true): ProfileObject => ({
+    number,
+    text: func,
+    func,
+    dpt: 'DPST-1-1',
+    size: '1 Bit',
+    dir: 'out',
+    visible,
+  });
+  const profile: DeviceProfile = {
+    source: 'knxprod',
+    manufacturer: 'Gira',
+    product: 'S1',
+    orderNumber: '2089 00',
+    application: 'S1',
+    channels: [
+      { label: 'Allgemein', objects: [sysObj(1, 'Fehler'), sysObj(2, 'Fernzugriff aktiv')] },
+      { label: 'Benachrichtigung 1', objects: [sysObj(101, 'Auslöser', false)] },
+    ],
+  };
+  const make = () =>
+    planSchema.parse({
+      addressScheme: 'three_level',
+      mainGroups: ex.mainGroups,
+      floors: [{ id: 'eg', name: 'Erdgeschoss', short: 'EG', middleGroup: 1 }],
+      rooms: [{ id: 'wz', floorId: 'eg', name: 'Wohnen', short: 'WZ', middleGroup: 3 }],
+      positions: [{ id: 'l', template: fn('Licht schalten'), count: 1, roomId: 'wz' }],
+      devices: [{ id: 's1', type: 'system', name: 'S1', channels: [], profile }],
+    });
+
+  it('ordnet Objekten von Hand Gruppenadressen zu und zeigt sie je Funktionsblock', async () => {
+    const { generatePlan } = await import('./planning.js');
+    const plan = make();
+    const d = plan.devices[0]!;
+    const ga = generatePlan(plan).addresses.find((a) => a.text === '1/1/0')!;
+    expect(addObjectLink(d, profile.channels[0]!.objects[0]!, ga.address)).toBe(true);
+    // doppelt nicht
+    expect(addObjectLink(d, profile.channels[0]!.objects[0]!, ga.address)).toBe(false);
+    // Objekt außerhalb des Profils (Nummer erst nach Parametrierung)
+    addObjectLink(d, { number: 102, text: 'Benachrichtigung 2', func: 'Auslöser' }, ga.address);
+    // Adresse, die es im Plan nicht gibt
+    addObjectLink(d, profile.channels[0]!.objects[1]!, { main: 9, middle: 7, sub: 200 });
+
+    const result = generatePlan(plan);
+    const blocks = objectLinkBlocks(d, result);
+    expect(blocks.map((b) => [b.label, b.objects.map((o) => o.object.number)])).toEqual([
+      ['Allgemein', [1, 2]],
+      ['Benachrichtigung 1', [101]],
+      ['', [102]],
+    ]);
+    const fehler = blocks[0]!.objects[0]!.links[0]!;
+    expect([fehler.ga, fehler.manual, fehler.address?.name]).toEqual(['1/1/0', true, ga.name]);
+    expect(blocks[0]!.objects[1]!.links[0]!).toMatchObject({ ga: '9/7/200', address: null });
+    expect(blocks[2]!.objects[0]!.object.text).toBe('Benachrichtigung 2');
+
+    // Verknüpfungsliste: Funktionsblock als Kanal
+    const rows = buildLinkList(plan, result)[0]!.rows;
+    expect(rows.map((r) => [r.channelLabel, r.ga, r.object?.number])).toEqual([
+      ['Allgemein', '1/1/0', 1],
+      ['–', '1/1/0', 102],
+    ]);
+    // JSON-Export für die ETS-App: Herkunft „manual“
+    const { buildEtsAppExport } = await import('./ets-app-export.js');
+    const app = buildEtsAppExport(plan, { projectName: 'P', generator: 'x' }).data;
+    expect(app.devices[0]!.links.map((l) => [l.object, l.source])).toEqual([
+      [1, 'manual'],
+      [102, 'manual'],
+    ]);
+  });
+
+  it('behält von Hand zugeordnete Verknüpfungen bei einem erneuten ETS-Import', () => {
+    const a = { main: 1, middle: 1, sub: 0 };
+    const b = { main: 1, middle: 1, sub: 1 };
+    const merged = mergeEtsLinks(
+      [
+        { object: 1, address: a, text: '', func: '', manual: true },
+        { object: 2, address: b, text: '', func: '', manual: true },
+        { object: 5, address: b, text: '', func: '', manual: false },
+      ],
+      [{ object: 1, address: a, text: 'Fehler', func: '', manual: false }],
+    );
+    expect(merged.map((l) => [l.object, l.manual])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
   });
 });

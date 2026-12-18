@@ -1,6 +1,6 @@
 import { deviceChannelLabel, instanceKey } from './devices.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
-import type { Device, Plan } from './schemas/projects.js';
+import { MAX_DEVICE_LINKS, type Device, type DeviceLink, type Plan } from './schemas/projects.js';
 import type { ProfileChannel, ProfileObject } from './schemas/knx-profile.js';
 
 export * from './schemas/knx-profile.js';
@@ -368,4 +368,118 @@ export function assignFromEtsLinks(
     }
   }
   return n;
+}
+
+// ---------- Objekte von Systemgeräten (manuelle Zuordnung) ----------
+
+/** Zugeordnete Gruppenadresse eines Objekts; address = null, wenn sie nicht mehr im Plan ist */
+export interface ObjectLinkEntry {
+  /** Index in device.links */
+  index: number;
+  ga: string;
+  name: string;
+  dpt: string;
+  address: PlannedAddress | null;
+  manual: boolean;
+}
+
+export interface ObjectLinkRow {
+  object: ProfileObject;
+  links: ObjectLinkEntry[];
+}
+
+export interface ObjectLinkBlock {
+  /** Funktionsblock bzw. Kanal; "" für Objekte, die nicht im Geräteprofil stehen */
+  label: string;
+  objects: ObjectLinkRow[];
+}
+
+const gaText = (a: { main: number; middle: number | null; sub: number }) =>
+  a.middle === null ? `${a.main}/${a.sub}` : `${a.main}/${a.middle}/${a.sub}`;
+
+/**
+ * Objekte eines Geräts je Funktionsblock (aus dem Geräteprofil) mit den zugeordneten
+ * Gruppenadressen aus device.links. Verknüpfungen auf Objekte, die nicht im Profil stehen
+ * (z. B. „Benachrichtigung 2“, deren Nummer erst die Parametrierung vergibt), landen in
+ * einem letzten Block ohne Namen.
+ */
+export function objectLinkBlocks(device: Device, result: PlanResult): ObjectLinkBlock[] {
+  const byAddress = addressIndex(result);
+  const byObject = new Map<number, ObjectLinkEntry[]>();
+  device.links.forEach((l, index) => {
+    const a = byAddress.get(addressId(l.address)) ?? null;
+    const entry: ObjectLinkEntry = {
+      index,
+      ga: a?.text ?? gaText(l.address),
+      name: a?.name ?? '',
+      dpt: a?.dpt ?? '',
+      address: a,
+      manual: l.manual,
+    };
+    const list = byObject.get(l.object);
+    if (list) list.push(entry);
+    else byObject.set(l.object, [entry]);
+  });
+  const known = new Set<number>();
+  const blocks: ObjectLinkBlock[] = (device.profile?.channels ?? []).map((c) => ({
+    label: c.label,
+    objects: c.objects.map((o) => {
+      known.add(o.number);
+      return { object: o, links: byObject.get(o.number) ?? [] };
+    }),
+  }));
+  const extra: ObjectLinkRow[] = [];
+  for (const [number, links] of byObject) {
+    if (known.has(number)) continue;
+    const first = device.links[links[0]!.index]!;
+    extra.push({
+      object: {
+        number,
+        text: first.text,
+        func: first.func,
+        dpt: '',
+        size: '',
+        dir: 'both',
+        visible: true,
+      },
+      links,
+    });
+  }
+  extra.sort((a, b) => a.object.number - b.object.number);
+  if (extra.length) blocks.push({ label: '', objects: extra });
+  return blocks;
+}
+
+/**
+ * Ordnet einem Objekt eine Gruppenadresse von Hand zu. Liefert false, wenn die
+ * Verknüpfung schon besteht oder die Höchstzahl erreicht ist.
+ */
+export function addObjectLink(
+  device: Device,
+  object: Pick<ProfileObject, 'number' | 'text' | 'func'>,
+  address: PlannedAddress['address'],
+): boolean {
+  const id = addressId(address);
+  if (device.links.some((l) => l.object === object.number && addressId(l.address) === id)) {
+    return false;
+  }
+  if (device.links.length >= MAX_DEVICE_LINKS) return false;
+  device.links.push({
+    object: object.number,
+    address: { main: address.main, middle: address.middle, sub: address.sub },
+    text: object.text.slice(0, 200),
+    func: object.func.slice(0, 200),
+    manual: true,
+  });
+  return true;
+}
+
+/**
+ * Verknüpfungen nach einem erneuten ETS-Import: die aus der ETS plus die von Hand
+ * zugeordneten, die die ETS (noch) nicht kennt.
+ */
+export function mergeEtsLinks(previous: DeviceLink[], fromEts: DeviceLink[]): DeviceLink[] {
+  const have = new Set(fromEts.map((l) => `${l.object}|${addressId(l.address)}`));
+  const kept = previous.filter((l) => l.manual && !have.has(`${l.object}|${addressId(l.address)}`));
+  return [...fromEts, ...kept].slice(0, MAX_DEVICE_LINKS);
 }

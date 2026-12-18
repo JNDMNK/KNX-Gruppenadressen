@@ -114,6 +114,7 @@ export function etsDeviceLinks(d: EtsDevice, scheme: AddressScheme): DeviceLink[
       address: etsAddress(l.address, scheme),
       text: l.text.slice(0, 200),
       func: l.func.slice(0, 200),
+      manual: false,
     });
   }
   return out;
