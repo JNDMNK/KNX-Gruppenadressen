@@ -1,6 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { guessType, parseKnxprod } from '../src/services/knxprod.js';
+import { guessType, parseKnxprod, substText } from '../src/services/knxprod.js';
 import {
   createCompanyFixture,
   createTestApp,
@@ -131,6 +131,10 @@ describe('parseKnxprod', () => {
       .replace(
         `<NumericArg RefId="${MD}_A-1" Value="20" />`,
         `<NumericArg RefId="${MD}_A-1" AllocatorRefId="${A}_L-1" />`,
+      )
+      .replace(
+        `<Argument Id="${MD}_A-1" Name="ObjBase" />`,
+        `<Argument Id="${MD}_A-1" Name="ObjBase" Allocates="3" />`,
       );
     const file = zipSync({
       'knx_master.xml': strToU8(master),
@@ -147,8 +151,21 @@ describe('parseKnxprod', () => {
       ['Kanal A', [10, 11, 12]],
       ['Kanal B', [40, 41, 42]],
     ]);
+    // Allocator: weitere Instanzen im Abstand von Allocates (feste Nummern ohne Schrittweite)
+    expect(p.profile.channels[1]!.objects.map((o) => o.step)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(p.profile.channels[2]!.objects.map((o) => o.step)).toEqual([3, 3, 3]);
     // Geräteobjekt "Zentral" ist erst nach Parametrierung sichtbar
     expect(p.profile.channels[0]!.objects[0]).toMatchObject({ text: 'Zentral', visible: false });
+  });
+
+  it('lässt Platzhalter ohne Standardtext weg', () => {
+    expect(substText('[S1.1] {{0:...}} - Eingang', null, new Map())).toBe('[S1.1] - Eingang');
+    expect(substText('Kanal {{0:…}}', null, new Map())).toBe('Kanal');
+    expect(substText('Kanal {{0:Licht}}', null, new Map())).toBe('Kanal Licht');
   });
 
   it('führt ein Produkt aus mehreren Katalog-Rubriken nur einmal', () => {

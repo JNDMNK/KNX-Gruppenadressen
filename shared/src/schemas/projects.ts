@@ -100,7 +100,10 @@ export const DEVICE_TYPES = [
   'other',
 ] as const;
 export type DeviceType = (typeof DEVICE_TYPES)[number];
-export const MAX_CHANNELS = 64;
+/** Höchstzahl Kanäle eines Geräts (DALI-Gateway mit 4 Linien à 64 EVG) */
+export const MAX_CHANNELS = 256;
+/** Höchstzahl DALI-Linien eines Gateways */
+export const MAX_DALI_LINES = 4;
 
 /** DALI: Kanäle sind DALI-Gruppen (16 je Linie) oder einzelne EVG (64 je Linie) */
 export const DALI_MODES = ['group', 'ecg'] as const;
@@ -164,6 +167,14 @@ export const deviceSchema = z.object({
   links: z.array(deviceLinkSchema).max(MAX_DEVICE_LINKS).default([]),
   /** Nur DALI-Gateway: Adressierung der Kanäle */
   daliMode: z.enum(DALI_MODES).default('group'),
+  /**
+   * Nur DALI: Kanäle je DALI-Linie (Gateways mit 1 oder 2 Linien), z. B. [6, 15]. Die Kanäle
+   * stehen Linie für Linie hintereinander. Leer bzw. unpassend = 16 Gruppen bzw. 64 EVG je Linie.
+   */
+  daliLineSizes: z
+    .array(z.number().int().min(0).max(DALI_ECG_PER_LINE))
+    .max(MAX_DALI_LINES)
+    .default([]),
   /** Nur DALI-Gruppen: Anzahl EVG je Gruppe (Index = Kanal, null = nicht angegeben) */
   daliEcg: z
     .array(z.number().int().min(0).max(DALI_ECG_PER_LINE).nullable())

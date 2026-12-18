@@ -181,6 +181,7 @@
             links: devLinks,
             daliMode: 'group',
             daliEcg: [],
+            daliLineSizes: [],
           });
           created++;
           continue;

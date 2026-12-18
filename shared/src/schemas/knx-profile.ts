@@ -5,7 +5,7 @@ import { z } from 'zod';
  * Wird im Katalog gespeichert und beim Anlegen eines Aktors in den Plan kopiert.
  */
 
-/** wie MAX_CHANNELS in projects.ts (hier separat, um einen Import-Zyklus zu vermeiden) */
+/** Kanäle bzw. Funktionsblöcke eines Profils */
 const MAX_PROFILE_CHANNELS = 64;
 
 const text = (max: number) => z.string().trim().max(max, { error: 'too_long' });
@@ -26,6 +26,11 @@ export const profileObjectSchema = z.object({
   dir: z.enum(OBJECT_DIRECTIONS).default('both'),
   /** Mit den Standardparametern sichtbar; sonst erst nach Parametrierung */
   visible: z.boolean().default(true),
+  /**
+   * Objekt eines Moduls, das die Applikation mehrfach anlegt (z. B. je DALI-EVG bzw. -Gruppe):
+   * die n-te weitere Instanz hat die Nummer number + n · step
+   */
+  step: z.number().int().min(1).max(4096).optional(),
 });
 export type ProfileObject = z.output<typeof profileObjectSchema>;
 

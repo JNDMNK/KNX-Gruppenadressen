@@ -1,4 +1,4 @@
-import { deviceChannelLabel, instanceKey } from './devices.js';
+import { daliPosition, deviceChannelLabel, instanceKey } from './devices.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import { MAX_DEVICE_LINKS, type Device, type DeviceLink, type Plan } from './schemas/projects.js';
 import type { ProfileChannel, ProfileObject } from './schemas/knx-profile.js';
@@ -92,6 +92,75 @@ export function matchObjects(
   return result;
 }
 
+// ---------- Objektliste je Gerätekanal ----------
+
+/**
+ * Objektliste eines Gerätekanals. Bei DALI-Gateways mit Modul-Objekten (z. B. Gira) steht in
+ * der Produktdatei nur die erste Gruppe bzw. das erste EVG je DALI-Linie; die weiteren
+ * ergeben sich über die Schrittweite (step) der Objekte: Position n → Nummer + n · step.
+ */
+export function profileChannelFor(device: Device, ci: number): ProfileChannel | undefined {
+  const profile = device.profile;
+  if (!profile || ci < 0 || ci >= device.channels.length) return undefined;
+  if (device.type !== 'dali') return profile.channels[ci];
+  const { line, pos } = daliPosition(device, ci);
+  const base = profile.channels[line - 1];
+  const stepped = !!base?.objects.some((o) => o.step);
+  // Ältere Profile mit einem Kanal je Gruppe: wie bei anderen Aktoren
+  if (!stepped)
+    return profile.channels.length >= device.channels.length
+      ? profile.channels[ci]
+      : pos
+        ? undefined
+        : base;
+  if (pos === 0) return { ...base!, label: deviceChannelLabel(device, ci) };
+  const objects: ProfileObject[] = [];
+  for (const o of base!.objects) {
+    if (!o.step) continue;
+    const number = o.number + o.step * pos;
+    if (number <= 65535) objects.push({ ...o, number });
+  }
+  return { label: deviceChannelLabel(device, ci), objects };
+}
+
+/** Objektnummer → Gerätekanal (erster Treffer) mit Objekt */
+function objectChannels(device: Device): Map<number, { ci: number; object: ProfileObject }> {
+  const out = new Map<number, { ci: number; object: ProfileObject }>();
+  if (!device.profile) return out;
+  for (let ci = 0; ci < device.channels.length; ci++) {
+    for (const o of profileChannelFor(device, ci)?.objects ?? []) {
+      if (!out.has(o.number)) out.set(o.number, { ci, object: o });
+    }
+  }
+  // Kanäle des Profils, die das Gerät (so) nicht hat
+  if (device.type !== 'dali') {
+    device.profile.channels.forEach((c, ci) => {
+      if (ci < device.channels.length) return;
+      for (const o of c.objects) if (!out.has(o.number)) out.set(o.number, { ci, object: o });
+    });
+  }
+  return out;
+}
+
+/**
+ * Objekt einer Gruppenadresse in einem Kanal von Hand festlegen (object = null: wieder
+ * automatisch). Ersetzt eine frühere Festlegung derselben Adresse auf ein Objekt dieses Kanals.
+ */
+export function setChannelObject(
+  device: Device,
+  ci: number,
+  address: PlannedAddress['address'],
+  object: Pick<ProfileObject, 'number' | 'text' | 'func'> | null,
+): void {
+  const id = addressId(address);
+  const numbers = new Set((profileChannelFor(device, ci)?.objects ?? []).map((o) => o.number));
+  if (object) numbers.add(object.number);
+  device.links = device.links.filter(
+    (l) => !(l.manual && addressId(l.address) === id && numbers.has(l.object)),
+  );
+  if (object) addObjectLink(device, object, address);
+}
+
 // ---------- Verknüpfungsliste ----------
 
 export interface LinkRow {
@@ -111,6 +180,10 @@ export interface LinkRow {
   object: ProfileObject | null;
   /** Kein Profil hinterlegt: Objekt muss in der ETS selbst gesucht werden */
   noProfile: boolean;
+  /** Objekt von Hand festgelegt (device.links mit manual) */
+  manual: boolean;
+  /** Zeile aus der Kanalbelegung (sonst eine zusätzliche Verknüpfung aus device.links) */
+  fromChannel: boolean;
 }
 
 export interface LinkDevice {
@@ -151,15 +224,26 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
       ? [profile.product, profile.orderNumber].filter(Boolean).join(' · ')
       : [device.manufacturer, device.article].filter(Boolean).join(' ');
     const byAddress = device.links.length ? addressIndex(result) : new Map();
+    /** Von Hand festgelegte Objekte je Adresse */
+    const manual = new Map<string, number[]>();
+    for (const l of device.links) {
+      if (!l.manual) continue;
+      const k = addressId(l.address);
+      const list = manual.get(k);
+      if (list) list.push(l.object);
+      else manual.set(k, [l.object]);
+    }
     device.channels.forEach((ref, ci) => {
       if (!ref) return;
       const gas = byInstance.get(instanceKey(ref.positionId, ref.instance)) ?? [];
-      const pch = profile?.channels[ci];
+      const pch = profileChannelFor(device, ci);
       const matched = matchObjects(
         gas.map((a) => ({ name: `${a.description} ${a.name}`, dpt: a.dpt })),
         pch,
       );
       gas.forEach((a, i) => {
+        const own = manual.get(addressId(a.address));
+        const fixed = own && pch?.objects.find((o) => own.includes(o.number));
         rows.push({
           deviceId: device.id,
           deviceName: device.name,
@@ -173,30 +257,27 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
           ga: a.text,
           gaName: a.name,
           dpt: a.dpt,
-          object: matched[i] ?? null,
+          object: fixed ?? matched[i] ?? null,
           noProfile: !profile,
+          manual: !!fixed,
+          fromChannel: true,
         });
       });
     });
     // Verknüpfungen aus dem ETS-Projekt (sofern nicht schon aus der Kanalbelegung vorhanden)
     const have = new Set(rows.map((r) => `${r.object?.number ?? ''}|${r.gaKey}`));
+    let channelOf: ReturnType<typeof objectChannels> | undefined;
     for (const l of device.links) {
       const a = byAddress.get(addressId(l.address));
       if (!a) continue;
       const k = `${l.object}|${a.key}`;
       if (have.has(k)) continue;
       have.add(k);
-      let ci = -1;
-      let object: ProfileObject | null = null;
-      profile?.channels.forEach((c, i) => {
-        if (object) return;
-        const o = c.objects.find((x) => x.number === l.object);
-        if (o) {
-          ci = i;
-          object = o;
-        }
-      });
-      const pch = ci >= 0 ? profile?.channels[ci] : undefined;
+      channelOf ??= objectChannels(device);
+      const hit = channelOf.get(l.object);
+      const ci = hit?.ci ?? -1;
+      const object: ProfileObject | null = hit?.object ?? null;
+      const pch = ci >= 0 ? (profileChannelFor(device, ci) ?? profile?.channels[ci]) : undefined;
       rows.push({
         deviceId: device.id,
         deviceName: device.name,
@@ -220,6 +301,8 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
           visible: true,
         },
         noProfile: !profile,
+        manual: l.manual,
+        fromChannel: false,
       });
     }
     return { device, rows };
@@ -305,13 +388,10 @@ export function etsChannelLinks(
 ): Map<number, EtsChannelLink[]> {
   const out = new Map<number, EtsChannelLink[]>();
   if (!device.links.length || !device.profile) return out;
-  const channelOf = new Map<number, number>();
-  device.profile.channels.forEach((c, i) => {
-    for (const o of c.objects) if (!channelOf.has(o.number)) channelOf.set(o.number, i);
-  });
+  const channelOf = objectChannels(device);
   const byAddress = addressIndex(result);
   for (const l of device.links) {
-    const ci = channelOf.get(l.object);
+    const ci = channelOf.get(l.object)?.ci;
     if (ci === undefined || ci >= device.channels.length) continue;
     const a = byAddress.get(addressId(l.address));
     if (!a) continue;
@@ -421,7 +501,17 @@ export function objectLinkBlocks(device: Device, result: PlanResult): ObjectLink
     else byObject.set(l.object, [entry]);
   });
   const known = new Set<number>();
-  const blocks: ObjectLinkBlock[] = (device.profile?.channels ?? []).map((c) => ({
+  // Aktoren und Sensoren: je Gerätekanal (DALI: jede Gruppe bzw. jedes EVG)
+  const channels =
+    device.type === 'system'
+      ? (device.profile?.channels ?? [])
+      : device.profile
+        ? device.channels.flatMap((_, ci) => {
+            const c = profileChannelFor(device, ci);
+            return c ? [{ ...c, label: c.label || deviceChannelLabel(device, ci) }] : [];
+          })
+        : [];
+  const blocks: ObjectLinkBlock[] = channels.map((c) => ({
     label: c.label,
     objects: c.objects.map((o) => {
       known.add(o.number);

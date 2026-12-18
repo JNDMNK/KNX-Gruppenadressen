@@ -3,6 +3,20 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.5.0] – 2026-12-18
+
+### Hinzugefügt
+
+- **DALI-Linien:** DALI-Gateways haben 1 bis 4 Linien mit eigener Anzahl Gruppen bzw. EVG (z. B. Linie 1 mit 6 EVG, Linie 2 mit 15 EVG). Die Aufteilung lässt sich beim Anlegen und später auf der Gerätekarte ändern, Linien lassen sich hinzufügen und entfernen. Bei Gateways aus dem Katalog mit KNX-Produktdatei ergibt sich die Zahl der Linien aus der Datei. Kanäle heißen bei mehreren Linien `1E1`, `2E1` usw.
+- **Objekte je DALI-Gruppe/EVG:** Aus Produktdateien, die nur die erste Gruppe bzw. das erste EVG je Linie beschreiben (z. B. Gira DALI Gateway Colour), berechnet der GA-Planer die Objektnummern aller weiteren Gruppen und EVG. Die Verknüpfungsliste ordnet so auch `E2` … `E64` zu.
+- **Objekt von Hand ändern:** In der Verknüpfungsliste lässt sich je Gruppenadresse ein anderes Objekt des Kanals wählen, wenn die automatische Zuordnung falsch ist oder keine gefunden hat. „automatisch“ hebt die Wahl wieder auf.
+- **Weitere Objekte verknüpfen:** Aktoren und Sensoren haben wie Systemgeräte eine Objektliste je Kanal, in der sich Objekten beliebige Gruppenadressen zuordnen lassen.
+
+### Geändert
+
+- Platzhalter ohne Standardtext in Produktdateien (z. B. „...“) erscheinen nicht mehr in Kanal- und Objektnamen.
+- Höchstzahl Kanäle je Gerät auf 256 erhöht (4 DALI-Linien à 64 EVG).
+
 ## [0.4.1] – 2026-12-18
 
 ### Geändert

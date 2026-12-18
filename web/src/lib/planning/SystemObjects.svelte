@@ -12,8 +12,9 @@
   import type { PlanEditor } from './editor.svelte';
 
   /**
-   * Kommunikationsobjekte eines Systemgeräts (z. B. Gira S1, X1) je Funktionsblock:
-   * Gruppenadressen werden hier von Hand einem Objekt zugeordnet (device.links).
+   * Kommunikationsobjekte eines Geräts je Funktionsblock bzw. Kanal (Systemgeräte wie Gira
+   * S1/X1, bei Aktoren als „Weitere Verknüpfungen“): Gruppenadressen werden hier von Hand
+   * einem Objekt zugeordnet (device.links).
    */
   let { editor, device }: { editor: PlanEditor; device: Device } = $props();
 
@@ -29,6 +30,8 @@
   let freeNumber = $state<number | null>(null);
   let freeName = $state('');
   let addingObject = $state<ProfileObject | null>(null);
+  /** Aufgeklappte Blöcke (Inhalt erst dann rendern: DALI-Gateways haben viele Objekte) */
+  let opened = $state<Record<number, boolean>>({});
 
   const addresses = $derived(
     adding ? editor.result.addresses.filter((a) => !a.deleted && a.kind !== 'reserve') : [],
@@ -136,60 +139,63 @@
   {/if}
   {#each blocks as b, bi (bi)}
     {@const linked = b.objects.filter((o) => o.links.length).length}
-    <details open={linked > 0 || undefined}>
+    <details open={linked > 0 || undefined} ontoggle={(e) => (opened[bi] = e.currentTarget.open)}>
       <summary>
         <strong>{b.label || t('sysobj.otherObjects')}</strong>
         <span class="muted small"
           >· {t('sysobj.blockCount', { count: b.objects.length, linked })}</span
         >
       </summary>
-      <ul>
-        {#each b.objects as row (row.object.number)}
-          {@const key = `${bi}:${row.object.number}`}
-          <li class:hidden={!row.object.visible}>
-            <div class="obj">
-              <span class="num mono">{row.object.number}</span>
-              <span class="otext"
-                >{row.object.text}{#if row.object.func && row.object.func !== row.object.text}
-                  <span class="muted">{' – '}{row.object.func}</span>{/if}</span
-              >
-              {#if row.object.dpt}<span class="muted small mono">{formatDpt(row.object.dpt)}</span
-                >{/if}
-              {#if !row.object.visible}<span class="muted small">{t('links.needsParam')}</span>{/if}
-              {#if !ro && adding !== key}
-                <button
-                  class="btn btn-sm btn-ghost add"
-                  type="button"
-                  aria-label={t('sysobj.addFor', { object: row.object.number })}
-                  onclick={() => start(key, row.object)}>+ {t('sysobj.ga')}</button
+      {#if opened[bi] ?? linked > 0}
+        <ul>
+          {#each b.objects as row (row.object.number)}
+            {@const key = `${bi}:${row.object.number}`}
+            <li class:hidden={!row.object.visible}>
+              <div class="obj">
+                <span class="num mono">{row.object.number}</span>
+                <span class="otext"
+                  >{row.object.text}{#if row.object.func && row.object.func !== row.object.text}
+                    <span class="muted">{' – '}{row.object.func}</span>{/if}</span
                 >
-              {/if}
-            </div>
-            {#if row.links.length}
-              <div class="gas">
-                {#each row.links as l (l.index)}
-                  <span class="chip" class:missing={!l.address}>
-                    <span class="mono">{l.ga}</span>
-                    {l.address ? l.name : t('sysobj.missing')}
-                    {#if !l.manual}<span class="badge">ETS</span>{/if}
-                    {#if !ro}
-                      <button
-                        type="button"
-                        class="x"
-                        aria-label={t('sysobj.remove', { ga: l.ga })}
-                        onclick={() => remove(l.index)}>×</button
-                      >
-                    {/if}
-                  </span>
-                {/each}
+                {#if row.object.dpt}<span class="muted small mono">{formatDpt(row.object.dpt)}</span
+                  >{/if}
+                {#if !row.object.visible}<span class="muted small">{t('links.needsParam')}</span
+                  >{/if}
+                {#if !ro && adding !== key}
+                  <button
+                    class="btn btn-sm btn-ghost add"
+                    type="button"
+                    aria-label={t('sysobj.addFor', { object: row.object.number })}
+                    onclick={() => start(key, row.object)}>+ {t('sysobj.ga')}</button
+                  >
+                {/if}
               </div>
-            {/if}
-            {#if adding === key}
-              {@render picker(t('sysobj.addFor', { object: row.object.number }))}
-            {/if}
-          </li>
-        {/each}
-      </ul>
+              {#if row.links.length}
+                <div class="gas">
+                  {#each row.links as l (l.index)}
+                    <span class="chip" class:missing={!l.address}>
+                      <span class="mono">{l.ga}</span>
+                      {l.address ? l.name : t('sysobj.missing')}
+                      {#if !l.manual}<span class="badge">ETS</span>{/if}
+                      {#if !ro}
+                        <button
+                          type="button"
+                          class="x"
+                          aria-label={t('sysobj.remove', { ga: l.ga })}
+                          onclick={() => remove(l.index)}>×</button
+                        >
+                      {/if}
+                    </span>
+                  {/each}
+                </div>
+              {/if}
+              {#if adding === key}
+                {@render picker(t('sysobj.addFor', { object: row.object.number }))}
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </details>
   {/each}
   {#if !ro}

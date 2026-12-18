@@ -15,8 +15,15 @@
     DALI_ECG_PER_LINE,
     DALI_MODES,
     DALI_PRESET,
+    DALI_GROUPS_PER_LINE,
+    daliLineRemovals,
     daliLines,
+    daliLineSizes,
     deviceChannelLabel,
+    MAX_DALI_LINES,
+    profileChannelFor,
+    setChannelObject,
+    setDaliLineSizes,
     DEVICE_PRESETS,
     DEVICE_TYPES,
     deviceFits,
@@ -97,9 +104,50 @@
   };
   let openLinks = $state<string | null>(null);
   const chLabel = (d: Device, i: number) => {
-    const p = d.profile?.channels[i]?.label;
+    const p = d.type === 'dali' ? '' : d.profile?.channels[i]?.label;
     return p && p.length <= 4 ? p : deviceChannelLabel(d, i);
   };
+  /** Adressen nach Schlüssel (für die Objektauswahl in der Verknüpfungsliste) */
+  const addrByKey = $derived(new Map(editor.result.addresses.map((a) => [a.key, a])));
+  /** Verknüpfungszeile, deren Objektauswahl gerade offen ist (Liste erst dann rendern) */
+  let openObject = $state<string | null>(null);
+  function openObjects(key: string) {
+    if (openObject !== key) flushSync(() => (openObject = key));
+  }
+  /** Geräte mit aufgeklappten „Weiteren Verknüpfungen“ */
+  let extraLinks = $state<string | null>(null);
+  const rowKey = (r: LinkRow) => `${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`;
+  const objectText = (o: { number: number; text: string; func: string }) =>
+    `${o.number} ${[o.text, o.func].filter(Boolean).join(' – ')}`.trim();
+
+  /** Objekt einer Gruppenadresse von Hand festlegen ('' = wieder automatisch) */
+  function setRowObject(d: Device, r: LinkRow, value: string) {
+    const a = addrByKey.get(r.gaKey);
+    if (!a) return;
+    const o = value
+      ? (profileChannelFor(d, r.channel)?.objects.find((x) => String(x.number) === value) ?? null)
+      : null;
+    update(d.id, (x) => setChannelObject(x, r.channel, a.address, o));
+    openObject = null;
+  }
+
+  const daliUnit = (d: Device) => t(`devices.daliUnit_${d.daliMode}`);
+  const daliPer = (mode: DaliMode) => (mode === 'group' ? DALI_GROUPS_PER_LINE : DALI_ECG_PER_LINE);
+
+  /** Kanäle je DALI-Linie ändern (auch Linien hinzufügen/entfernen) */
+  async function setLines(d: Device, sizes: number[]): Promise<boolean> {
+    const lost = daliLineRemovals(d, sizes);
+    if (lost) {
+      const ok = await confirmDialog({
+        title: t('devices.resizeTitle'),
+        message: t('devices.resizeMessage', { count: lost }),
+        confirmLabel: t('common.confirm'),
+      });
+      if (!ok) return false;
+    }
+    update(d.id, (x) => setDaliLineSizes(x, sizes));
+    return true;
+  }
   const linkHint = (r: LinkRow) =>
     r.noProfile
       ? t('links.noProfile')
@@ -246,6 +294,18 @@
   // Neuer Aktor
   let newType = $state<DeviceType>('switch');
   let newDaliMode = $state<DaliMode>('group');
+  /** Kanäle (Gruppen bzw. EVG) je DALI-Linie beim Anlegen */
+  let newDaliLines = $state<number[]>([DALI_GROUPS_PER_LINE]);
+  /** DALI-Linien aus der Kanalzahl des Katalogs (Produktdatei: ein Kanal je DALI-Linie) */
+  function daliLinesFor(channels: number, mode: DaliMode): number[] {
+    const per = daliPer(mode);
+    if (channels >= 1 && channels <= MAX_DALI_LINES)
+      return Array.from({ length: channels }, () => per);
+    const out: number[] = [];
+    for (let rest = Math.max(1, channels); rest > 0 && out.length < MAX_DALI_LINES; rest -= per)
+      out.push(Math.min(per, rest));
+    return out;
+  }
   let newChannels = $state(8);
   let newName = $state('');
   let newCabinet = $state('');
@@ -290,6 +350,7 @@
     }
     newType = c.type;
     newChannels = c.channels;
+    if (c.type === 'dali') newDaliLines = daliLinesFor(c.channels, newDaliMode);
     newManufacturer = c.manufacturer;
     newArticle = c.article;
     newTe = show(c.te);
@@ -309,6 +370,7 @@
     newPriceList = '';
     if (newType === 'dali') {
       newChannels = DALI_PRESET[newDaliMode];
+      newDaliLines = [DALI_PRESET[newDaliMode]];
       return;
     }
     if (newType === 'system') {
@@ -321,15 +383,21 @@
 
   async function setDaliMode(d: Device, mode: DaliMode) {
     if (mode === d.daliMode) return;
+    // Linienaufteilung behalten, nur auf die Höchstzahl der neuen Adressierung begrenzen
+    const sizes = daliLineSizes(d).map((n) => Math.min(n, daliPer(mode)));
+    const lost = daliLineRemovals(d, sizes);
     if (d.channels.some(Boolean)) {
       const ok = await confirmDialog({
         title: t('devices.daliModeChange'),
-        message: t('devices.daliModeChangeMessage'),
+        message: lost
+          ? `${t('devices.daliModeChangeMessage')} ${t('devices.resizeMessage', { count: lost })}`
+          : t('devices.daliModeChangeMessage'),
         confirmLabel: t('common.confirm'),
       });
       if (!ok) return;
     }
     update(d.id, (x) => {
+      setDaliLineSizes(x, sizes);
       x.daliMode = mode;
       x.daliEcg = [];
     });
@@ -353,9 +421,20 @@
   function add(e: SubmitEvent) {
     e.preventDefault();
     if (catalogId) catalogSource.used(catalogId);
+    const daliSizes =
+      newType === 'dali'
+        ? newDaliLines
+            .slice(0, MAX_DALI_LINES)
+            .map((n) => Math.max(0, Math.min(daliPer(newDaliMode), Math.round(n) || 0)))
+        : [];
     const count = isSystem(newType)
       ? 0
-      : Math.max(1, Math.min(MAX_CHANNELS, Math.round(newChannels) || 1));
+      : newType === 'dali'
+        ? Math.max(
+            1,
+            daliSizes.reduce((a, b) => a + b, 0),
+          )
+        : Math.max(1, Math.min(MAX_CHANNELS, Math.round(newChannels) || 1));
     const name = newName.trim() || suggestName(newType);
     const sensor = isSensor(newType);
     editor.change((d) => {
@@ -377,6 +456,7 @@
         profile: catalogId && newProfile ? $state.snapshot(newProfile) : null,
         daliMode: newDaliMode,
         daliEcg: [],
+        daliLineSizes: daliSizes.reduce((a, b) => a + b, 0) ? daliSizes : [],
         links: [],
       });
     });
@@ -432,6 +512,7 @@
           ? x.channels.slice(0, count)
           : [...x.channels, ...Array.from({ length: count - x.channels.length }, () => null)];
       x.daliEcg = x.daliEcg.slice(0, count);
+      x.daliLineSizes = [];
     });
     return true;
   }
@@ -620,14 +701,60 @@
           {t('devices.daliMode')}
           <select
             bind:value={newDaliMode}
-            onchange={() => (newChannels = DALI_PRESET[newDaliMode])}
+            onchange={() => {
+              newChannels = DALI_PRESET[newDaliMode];
+              newDaliLines = newDaliLines.map(() => DALI_PRESET[newDaliMode]);
+            }}
           >
             {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
               >{/each}
           </select>
         </label>
       {/if}
-      {#if !isSystem(newType)}
+      {#if newType === 'dali'}
+        <label>
+          {t('devices.daliLines')}
+          <input
+            type="number"
+            min="1"
+            max={MAX_DALI_LINES}
+            value={newDaliLines.length}
+            onchange={(e) => {
+              const n = Math.max(
+                1,
+                Math.min(MAX_DALI_LINES, Math.round(Number(e.currentTarget.value)) || 1),
+              );
+              newDaliLines = Array.from(
+                { length: n },
+                (_, i) => newDaliLines[i] ?? DALI_PRESET[newDaliMode],
+              );
+              e.currentTarget.value = String(n);
+            }}
+          />
+        </label>
+        {#each newDaliLines as n, li (li)}
+          <label>
+            {t('devices.daliLineCount', {
+              line: li + 1,
+              unit: t(`devices.daliUnit_${newDaliMode}`),
+            })}
+            <input
+              type="number"
+              min="0"
+              max={daliPer(newDaliMode)}
+              value={n}
+              onchange={(e) => {
+                const v = Math.max(
+                  0,
+                  Math.min(daliPer(newDaliMode), Math.round(Number(e.currentTarget.value)) || 0),
+                );
+                newDaliLines[li] = v;
+                e.currentTarget.value = String(v);
+              }}
+            />
+          </label>
+        {/each}
+      {:else if !isSystem(newType)}
         <label>
           {isSensor(newType) ? t('devices.sensorChannels') : t('devices.channels')}
           <input
@@ -775,7 +902,7 @@
               </select>
             </label>
           {/if}
-          {#if !isSystem(d.type)}
+          {#if !isSystem(d.type) && d.type !== 'dali'}
             <label>
               {isSensor(d.type) ? t('devices.sensorChannels') : t('devices.channels')}
               <input
@@ -903,19 +1030,74 @@
       {/if}
 
       {#if d.type === 'dali'}
-        <p class="muted small dali">
-          {d.daliMode === 'group' ? t('devices.daliHint') : t('devices.daliHintEcg')}
-          {#each daliLines(d) as l (l.line)}
-            <span class:warn={l.ecg > DALI_ECG_PER_LINE}
-              >· {t('devices.daliLine', {
-                line: l.line,
-                ecg: l.ecg,
-                max: DALI_ECG_PER_LINE,
-              })}{#if l.unknown}
-                ({t('devices.daliLineUnknown', { count: l.unknown })}){/if}</span
+        {@const sizes = daliLineSizes(d)}
+        {@const usageByLine = new Map(daliLines(d).map((l) => [l.line, l]))}
+        <div class="dali">
+          <p class="muted small">
+            {d.daliMode === 'group' ? t('devices.daliHint') : t('devices.daliHintEcg')}
+          </p>
+          <ul class="dalilines">
+            {#each sizes as n, li (li)}
+              {@const u = usageByLine.get(li + 1)}
+              <li class:warn={(u?.ecg ?? 0) > DALI_ECG_PER_LINE}>
+                <strong>{t('devices.daliLineN', { line: li + 1 })}</strong>
+                {#if ro}
+                  <span>{n} {daliUnit(d)}</span>
+                {:else}
+                  <input
+                    type="number"
+                    min="0"
+                    max={daliPer(d.daliMode)}
+                    inputmode="numeric"
+                    value={n}
+                    aria-label={t('devices.daliLineCount', { line: li + 1, unit: daliUnit(d) })}
+                    onchange={(e) => {
+                      const el = e.currentTarget;
+                      const v = Math.max(
+                        0,
+                        Math.min(daliPer(d.daliMode), Math.round(Number(el.value)) || 0),
+                      );
+                      const next = [...sizes];
+                      next[li] = v;
+                      void setLines(d, next).then(() => {
+                        el.value = String(daliLineSizes(d)[li] ?? v);
+                      });
+                    }}
+                  />
+                  <span>{daliUnit(d)}</span>
+                {/if}
+                {#if !ro && sizes.length > 1}
+                  <button
+                    class="btn btn-sm btn-ghost"
+                    type="button"
+                    aria-label={t('devices.daliRemoveLine', { line: li + 1 })}
+                    title={t('devices.daliRemoveLine', { line: li + 1 })}
+                    onclick={() =>
+                      void setLines(
+                        d,
+                        sizes.filter((_, i) => i !== li),
+                      )}>×</button
+                  >
+                {/if}
+                <span class="muted small"
+                  >· {t('devices.daliLineUsage', {
+                    ecg: u?.ecg ?? 0,
+                    max: DALI_ECG_PER_LINE,
+                  })}{#if u?.unknown}
+                    ({t('devices.daliLineUnknown', { count: u.unknown })}){/if}</span
+                >
+              </li>
+            {/each}
+          </ul>
+          {#if !ro && sizes.length < MAX_DALI_LINES}
+            <button
+              class="btn btn-sm btn-ghost addline"
+              type="button"
+              onclick={() => void setLines(d, [...sizes, DALI_PRESET[d.daliMode]])}
+              >+ {t('devices.daliAddLine')}</button
             >
-          {/each}
-        </p>
+          {/if}
+        </div>
       {/if}
       {#if isSystem(d.type)}
         <SystemObjects {editor} device={d} />
@@ -1023,7 +1205,8 @@
                   </tr>
                 </thead>
                 <tbody>
-                  {#each rows as r (`${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`)}
+                  {#each rows as r (rowKey(r))}
+                    {@const selKey = `${d.id}|${rowKey(r)}`}
                     <tr>
                       <td class="mono">{r.channelLabel}</td>
                       <td>
@@ -1032,9 +1215,35 @@
                         <span class="muted small">{formatDpt(r.dpt)}</span>
                       </td>
                       <td>
-                        {#if r.object}
+                        {#if !ro && r.fromChannel && d.profile}
+                          <select
+                            class="objsel"
+                            value={r.manual && r.object ? String(r.object.number) : ''}
+                            aria-label={t('links.objectFor', { ga: r.ga })}
+                            onmousedown={() => openObjects(selKey)}
+                            ontouchstart={() => openObjects(selKey)}
+                            onfocus={() => openObjects(selKey)}
+                            onchange={(e) => setRowObject(d, r, e.currentTarget.value)}
+                          >
+                            <option value=""
+                              >{r.object && !r.manual
+                                ? `${t('links.auto')}: ${objectText(r.object)}`
+                                : t('links.auto')}</option
+                            >
+                            {#if openObject === selKey}
+                              {#each profileChannelFor(d, r.channel)?.objects ?? [] as o (o.number)}
+                                <option value={String(o.number)}>{objectText(o)}</option>
+                              {/each}
+                            {:else if r.manual && r.object}
+                              <option value={String(r.object.number)}>{objectText(r.object)}</option
+                              >
+                            {/if}
+                          </select>
+                          {#if r.manual}<span class="badge small">{t('links.manual')}</span>{/if}
+                        {:else if r.object}
                           <strong class="mono">{r.object.number}</strong>
                           {r.object.func}
+                          {#if r.manual}<span class="badge small">{t('links.manual')}</span>{/if}
                         {/if}
                         {#if linkHint(r)}<span class="muted small hint" class:warn={!r.noProfile}
                             >{linkHint(r)}</span
@@ -1045,6 +1254,22 @@
                 </tbody>
               </table>
             </div>
+          {/if}
+        </div>
+      {/if}
+      {#if !isSystem(d.type) && (!ro || d.links.length)}
+        <div class="links">
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            aria-expanded={extraLinks === d.id}
+            onclick={() => (extraLinks = extraLinks === d.id ? null : d.id)}
+            >{extraLinks === d.id ? '▾' : '▸'}
+            {t('devices.moreLinks')}{#if d.links.length}
+              &nbsp;· {t('devices.moreLinksCount', { count: d.links.length })}{/if}</button
+          >
+          {#if extraLinks === d.id}
+            <SystemObjects {editor} device={d} />
           {/if}
         </div>
       {/if}
@@ -1257,10 +1482,43 @@
   }
   .dali {
     margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
   }
-  .dali .warn {
+  .dali p {
+    margin: 0;
+  }
+  .dalilines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .dalilines li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.9rem;
+  }
+  .dalilines input {
+    width: 4rem;
+  }
+  .dalilines li.warn .muted {
     color: var(--danger);
     font-weight: 600;
+  }
+  .dali .addline {
+    align-self: flex-start;
+  }
+  .objsel {
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
   }
   .channels select {
     min-height: 2.1rem;
@@ -1290,6 +1548,12 @@
   }
   .links-table td {
     vertical-align: top;
+  }
+  @media (max-width: 760px) {
+    /* Karten-Ansicht: Zellinhalt als Fließtext statt verteilter Spalten */
+    .links-table td {
+      display: block;
+    }
   }
   .hint {
     display: block;

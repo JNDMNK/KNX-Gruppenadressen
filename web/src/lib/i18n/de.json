@@ -1227,10 +1227,19 @@
     "daliHintEcg": "Je Kanal ein einzeln adressiertes EVG (Leuchte).",
     "ecg": "EVG",
     "ecgLabel": "Anzahl EVG in {channel}",
-    "daliLine": "Linie {line}: {ecg} von {max} EVG",
     "daliLineUnknown": "{count} Gruppe(n) ohne EVG-Angabe",
     "daliModeChange": "Adressierung ändern?",
-    "daliModeChangeMessage": "Die Kanalbezeichnungen ändern sich (Gruppen ↔ EVG). Die Belegung bleibt erhalten."
+    "daliModeChangeMessage": "Die Kanalbezeichnungen ändern sich (Gruppen ↔ EVG).",
+    "daliLines": "DALI-Linien",
+    "daliLineN": "Linie {line}",
+    "daliLineCount": "{unit} an Linie {line}",
+    "daliUnit_group": "Gruppen",
+    "daliUnit_ecg": "EVG",
+    "daliLineUsage": "{ecg} von {max} EVG",
+    "daliAddLine": "DALI-Linie",
+    "daliRemoveLine": "Linie {line} entfernen",
+    "moreLinks": "Weitere Objekte verknüpfen",
+    "moreLinksCount": "{count} eigene/ETS-Verknüpfung(en)"
   },
   "ha": {
     "target": "Home Assistant (YAML)",
@@ -1518,7 +1527,10 @@
     "removeProfile": "Objektliste entfernen",
     "print": "Verknüpfungsliste",
     "csv": "Verknüpfungen als CSV",
-    "hintEts": "Aktor, Kanal und Objekt in die Beschreibung schreiben"
+    "hintEts": "Aktor, Kanal und Objekt in die Beschreibung schreiben",
+    "auto": "automatisch",
+    "manual": "von Hand",
+    "objectFor": "Objekt für {ga}"
   },
   "sysobj": {
     "summary": "{objects} Objekte · {links} Gruppenadresse(n) zugeordnet",

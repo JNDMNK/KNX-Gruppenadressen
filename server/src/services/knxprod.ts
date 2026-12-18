@@ -122,7 +122,17 @@ export interface DynNode {
   type: 'root' | 'choose' | 'when' | 'module' | 'ref' | 'channel' | 'assign';
   attrs: Attrs;
   args?: Record<string, string>;
+  /** Argumente, deren Wert ein Allocator fortlaufend vergibt (erste Instanz = Startwert) */
+  allocated?: Set<string>;
   children: DynNode[];
+}
+
+export interface ModuleDefData {
+  name: string;
+  argNames: Map<string, string>;
+  /** Argument-Id → Größe des Blocks, den jede Instanz belegt (Attribut Allocates) */
+  allocates: Map<string, number>;
+  dynamic: DynNode;
 }
 
 export interface AppData {
@@ -133,7 +143,7 @@ export interface AppData {
   paramRefs: Map<string, { ref: string; value: string | undefined }>;
   comObjects: Map<string, Attrs>;
   comObjectRefs: Map<string, Attrs>;
-  moduleDefs: Map<string, { name: string; argNames: Map<string, string>; dynamic: DynNode }>;
+  moduleDefs: Map<string, ModuleDefData>;
   dynamic: DynNode;
   tr: Translations;
 }
@@ -163,7 +173,7 @@ export function readApplication(bytes: Uint8Array): AppData {
   const translations = translationCollector((id) => /_(O|CH)-/.test(id));
   app.tr = translations.tr;
   const allocators = new Map<string, string>();
-  let moduleDef: { name: string; argNames: Map<string, string>; dynamic: DynNode } | null = null;
+  let moduleDef: ModuleDefData | null = null;
   /** Stapel der Dynamic-Knoten; null-Einträge = übersprungene Elemente */
   const dyn: (DynNode | null)[] = [];
   let inDynamic = 0;
@@ -179,6 +189,8 @@ export function readApplication(bytes: Uint8Array): AppData {
           // Allocator (fortlaufende Vergabe, z. B. Gira S1): erste Instanz = Startwert
           currentModule.args![a.RefId ?? ''] =
             a.Value ?? (a.AllocatorRefId ? allocators.get(a.AllocatorRefId) : undefined) ?? '';
+          if (a.Value === undefined && a.AllocatorRefId)
+            currentModule.allocated!.add(a.RefId ?? '');
           dyn.push(null);
           return;
         }
@@ -189,6 +201,7 @@ export function readApplication(bytes: Uint8Array): AppData {
         const node: DynNode = { type, attrs: a, children: [] };
         if (type === 'module') {
           node.args = {};
+          node.allocated = new Set();
           currentModule = node;
         }
         const parent = [...dyn].reverse().find((n) => n) ?? null;
@@ -221,12 +234,17 @@ export function readApplication(bytes: Uint8Array): AppData {
           moduleDef = {
             name: a.Name ?? '',
             argNames: new Map(),
+            allocates: new Map(),
             dynamic: { type: 'root', attrs: {}, children: [] },
           };
           app.moduleDefs.set(a.Id ?? '', moduleDef);
           break;
         case 'Argument':
-          if (moduleDef && a.Id) moduleDef.argNames.set(a.Id, a.Name ?? '');
+          if (moduleDef && a.Id) {
+            moduleDef.argNames.set(a.Id, a.Name ?? '');
+            const n = Number(a.Allocates);
+            if (Number.isInteger(n) && n > 0) moduleDef.allocates.set(a.Id, n);
+          }
           break;
         case 'Dynamic':
           inDynamic = 1;
@@ -301,12 +319,16 @@ export function substText(
       out = out.split(`{{${argNames.get(id) ?? '\0'}}}`).join(v);
     }
   }
-  return out
-    .replace(/\s*\(\{\{\d+:[^}]*\}\}\)/g, '')
-    .replace(/\{\{\d+:([^}]*)\}\}/g, '$1')
-    .replace(/\{\{[^}]*\}\}/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return (
+    out
+      .replace(/\s*\(\{\{\d+:[^}]*\}\}\)/g, '')
+      // Platzhalter ohne echten Standardtext (z. B. "{{0:...}}") entfallen
+      .replace(/\{\{\d+:\s*(?:\.{2,}|…)\s*\}\}/g, '')
+      .replace(/\{\{\d+:([^}]*)\}\}/g, '$1')
+      .replace(/\{\{[^}]*\}\}/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 /**
@@ -319,6 +341,8 @@ export function comObject(
   args: Record<string, string> | null,
   argNames: Map<string, string>,
   visible: boolean,
+  /** Argument-Id → Schrittweite weiterer Modulinstanzen (Allocator) */
+  steps?: Map<string, number>,
 ): ProfileObject | null {
   const ref = app.comObjectRefs.get(refId);
   const co = ref ? app.comObjects.get(ref.RefId ?? '') : undefined;
@@ -326,16 +350,22 @@ export function comObject(
   let number = Number(co.Number);
   if (co.BaseNumber && args) number += Number(args[co.BaseNumber] ?? 0);
   if (!Number.isInteger(number) || number < 0 || number > 65535) return null;
+  const step = co.BaseNumber ? steps?.get(co.BaseNumber) : undefined;
   const t = app.tr.get(refId) ?? {};
   const t2 = app.tr.get(co.Id ?? '') ?? {};
   const attr = (k: string) => ref[k] ?? co[k];
   const write = flagOn(attr('WriteFlag'));
   const transmit = flagOn(attr('TransmitFlag'));
+  let text = substText(t.Text || ref.Text || t2.Text || co.Text, args, argNames).replace(
+    /[\s:]+$/,
+    '',
+  );
+  // Weitere Instanzen tragen eine andere Nummer im Präfix (z. B. "[S1.1]"): Präfix weglassen
+  if (step) text = text.replace(/^\[[^\]]*\]\s*(?:[-–:]\s*)?/, '') || text;
   return {
     number,
-    text: substText(t.Text || ref.Text || t2.Text || co.Text, args, argNames)
-      .replace(/[\s:]+$/, '')
-      .slice(0, 200),
+    ...(step ? { step } : {}),
+    text: text.slice(0, 200),
     func: substText(
       t.FunctionText || ref.FunctionText || t2.FunctionText || co.FunctionText,
       args,
@@ -443,8 +473,24 @@ function profileChannels(app: AppData): AppProfile {
   };
   walk(app.dynamic, { module: null, argNames: new Map(), group: null, label: '' });
 
+  const stepCache = new Map<DynNode, Map<string, number>>();
+  /** Schrittweiten der per Allocator vergebenen Argumente eines Moduls */
+  const moduleSteps = (m: DynNode | null) => {
+    if (!m?.allocated?.size) return undefined;
+    let out = stepCache.get(m);
+    if (!out) {
+      out = new Map();
+      const def = app.moduleDefs.get(m.attrs.RefId ?? '');
+      for (const id of m.allocated) {
+        const n = def?.allocates.get(id);
+        if (n) out.set(id, n);
+      }
+      stepCache.set(m, out);
+    }
+    return out;
+  };
   const toObject = (refId: string, ctx: Ctx, visible: boolean) =>
-    comObject(app, refId, ctx.module?.args ?? null, ctx.argNames, visible);
+    comObject(app, refId, ctx.module?.args ?? null, ctx.argNames, visible, moduleSteps(ctx.module));
   /** Modul ohne feste Argumentwerte (Nummern per Allocator erst bei der Konfiguration) */
   const isTemplate = (ctx: Ctx) =>
     !!ctx.module && [...ctx.argNames.keys()].some((id) => !(ctx.module!.args ?? {})[id]);

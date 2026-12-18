@@ -2,6 +2,7 @@ import { orderedPositions, positionLabels } from './planning.js';
 import {
   DALI_ECG_PER_LINE,
   DALI_GROUPS_PER_LINE,
+  MAX_DALI_LINES,
   type ChannelRef,
   type DaliMode,
   type Device,
@@ -57,23 +58,83 @@ export const DALI_PRESET: Record<DaliMode, number> = {
   ecg: DALI_ECG_PER_LINE,
 };
 
-/** DALI-Linie (1-basiert) eines Kanals */
-export function daliLine(mode: DaliMode, index: number): number {
-  return Math.floor(index / (mode === 'group' ? DALI_GROUPS_PER_LINE : DALI_ECG_PER_LINE)) + 1;
+/** Kanäle je DALI-Linie: eingetragene Aufteilung oder 16 Gruppen bzw. 64 EVG je Linie */
+export function daliLineSizes(
+  d: Pick<Device, 'daliMode' | 'channels'> & { daliLineSizes?: number[] },
+): number[] {
+  const sizes = d.daliLineSizes ?? [];
+  const total = d.channels.length;
+  if (sizes.length && sizes.reduce((a, b) => a + b, 0) === total) return sizes;
+  const per = d.daliMode === 'group' ? DALI_GROUPS_PER_LINE : DALI_ECG_PER_LINE;
+  const out: number[] = [];
+  for (let rest = total; rest > 0; rest -= per) out.push(Math.min(per, rest));
+  return out.length ? out : [0];
+}
+
+/** DALI-Linie (1-basiert) und Position in der Linie (0-basiert) eines Kanals */
+export function daliPosition(
+  d: Pick<Device, 'daliMode' | 'channels'> & { daliLineSizes?: number[] },
+  index: number,
+): { line: number; pos: number } {
+  const sizes = daliLineSizes(d);
+  let start = 0;
+  for (let l = 0; l < sizes.length; l++) {
+    if (index < start + sizes[l]!) return { line: l + 1, pos: index - start };
+    start += sizes[l]!;
+  }
+  return { line: sizes.length, pos: index - (start - (sizes.at(-1) ?? 0)) };
 }
 
 /**
- * Kanalbezeichnung eines Aktors. DALI: Gruppen „G1“ … „G16“ (bei mehreren
- * Linien „1G1“, „2G1“ …), einzelne EVG „E1“ … „E64“.
+ * Kanalbezeichnung eines Aktors. DALI: Gruppen „G1“ … „G16“, einzelne EVG „E1“ … „E64“;
+ * bei mehreren Linien mit Linie davor („1G1“, „2E3“).
  */
 export function deviceChannelLabel(
-  d: Pick<Device, 'type' | 'daliMode' | 'channels'>,
+  d: Pick<Device, 'type' | 'daliMode' | 'channels'> & { daliLineSizes?: number[] },
   index: number,
 ): string {
   if (d.type !== 'dali') return channelLabel(index, d.channels.length);
-  if (d.daliMode === 'ecg') return `E${(index % DALI_ECG_PER_LINE) + 1}`;
-  const g = `G${(index % DALI_GROUPS_PER_LINE) + 1}`;
-  return d.channels.length > DALI_GROUPS_PER_LINE ? `${daliLine('group', index)}${g}` : g;
+  const { line, pos } = daliPosition(d, index);
+  const label = `${d.daliMode === 'ecg' ? 'E' : 'G'}${pos + 1}`;
+  return daliLineSizes(d).length > 1 ? `${line}${label}` : label;
+}
+
+/**
+ * Setzt die Kanalzahl je DALI-Linie (auch Linien hinzufügen/entfernen). Kanäle und
+ * EVG-Angaben werden linienweise eingefügt bzw. am Ende der Linie entfernt.
+ */
+export function setDaliLineSizes(d: Device, sizes: number[]): void {
+  const per = d.daliMode === 'group' ? DALI_GROUPS_PER_LINE : DALI_ECG_PER_LINE;
+  const next = sizes.slice(0, MAX_DALI_LINES).map((n) => Math.max(0, Math.min(per, Math.round(n))));
+  if (!next.length) next.push(0);
+  const old = daliLineSizes(d);
+  const channels: Device['channels'] = [];
+  const ecg: Device['daliEcg'] = [];
+  let start = 0;
+  next.forEach((n, l) => {
+    const had = old[l] ?? 0;
+    for (let i = 0; i < n; i++) {
+      channels.push(i < had ? (d.channels[start + i] ?? null) : null);
+      ecg.push(i < had ? (d.daliEcg[start + i] ?? null) : null);
+    }
+    start += had;
+  });
+  d.channels = channels;
+  d.daliEcg = d.daliEcg.length ? ecg : [];
+  d.daliLineSizes = next;
+}
+
+/** Belegte Kanäle, die bei einer neuen Aufteilung wegfallen würden */
+export function daliLineRemovals(d: Device, sizes: number[]): number {
+  const old = daliLineSizes(d);
+  let start = 0;
+  let removed = 0;
+  old.forEach((had, l) => {
+    const keep = sizes[l] ?? 0;
+    for (let i = keep; i < had; i++) if (d.channels[start + i]) removed++;
+    start += had;
+  });
+  return removed;
 }
 
 export interface DaliLineUsage {
@@ -92,7 +153,7 @@ export function daliLines(d: Device): DaliLineUsage[] {
   if (d.type !== 'dali') return [];
   const lines = new Map<number, DaliLineUsage>();
   d.channels.forEach((c, i) => {
-    const line = daliLine(d.daliMode, i);
+    const { line } = daliPosition(d, i);
     const u = lines.get(line) ?? { line, used: 0, channels: 0, ecg: 0, unknown: 0 };
     u.channels++;
     if (c) u.used++;
