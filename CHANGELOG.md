@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.4.1] – 2026-12-18
+
+### Geändert
+
+- **Katalog am PC kompakter:** Die Aktionen eines Artikels (Firmenpreise, Übernehmen, Bearbeiten, Löschen) stehen jetzt im Menü „⋯“ statt untereinander in der Zeile. Bisher waren Zeilen vorgefertigter Artikel sehr hoch und die Aktionsspalte wurde rechts abgeschnitten. Die Beschreibung ist in der Tabelle nur noch einzeilig angerissen, und die Infozeile zeigt „Vorgefertigt“ statt „Vorgefertigter Katalog“.
+
 ## [0.4.0] – 2026-12-18
 
 ### Hinzugefügt

@@ -47,6 +47,30 @@
   let onlyFav = $state(false);
   let sortKey = $state<CatalogSortKey>('manufacturer');
   let sortDir = $state<'asc' | 'desc'>('asc');
+  /** Aktionsmenü in der Tabelle: offen für Artikel-ID, Position am Knopf */
+  let menuFor = $state<string | null>(null);
+  /** Scrollposition beim Öffnen: kleines Nachscrollen (z. B. Knopf ins Bild) schließt nicht */
+  let menuScroll = 0;
+  let menuPos = $state<{ top: number | null; bottom: number | null; right: number }>({
+    top: 0,
+    bottom: null,
+    right: 0,
+  });
+  function toggleMenu(e: MouseEvent, id: string) {
+    if (menuFor === id) {
+      menuFor = null;
+      return;
+    }
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const right = Math.max(8, window.innerWidth - r.right);
+    // unten am Bildschirm nach oben aufklappen
+    menuPos =
+      r.bottom + 220 > window.innerHeight
+        ? { top: null, bottom: window.innerHeight - r.top + 4, right }
+        : { top: r.bottom + 4, bottom: null, right };
+    menuScroll = window.scrollY;
+    menuFor = id;
+  }
   /** Artikel, für den gerade Firmenpreise bearbeitet werden */
   let priceEdit = $state<string | null>(null);
   let priceForm = $state({ buy: '', list: '' });
@@ -350,6 +374,19 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 </script>
+
+<svelte:window
+  onclick={(e) => {
+    if (menuFor && !(e.target as Element).closest('.actmenu, .morebtn')) menuFor = null;
+  }}
+  onkeydown={(e) => {
+    if (e.key === 'Escape') menuFor = null;
+  }}
+  onscroll={() => {
+    if (menuFor && Math.abs(window.scrollY - menuScroll) > 40) menuFor = null;
+  }}
+  onresize={() => (menuFor = null)}
+/>
 
 <div class="stack page">
   <div class="page-head">
@@ -726,7 +763,7 @@
                   <div class="muted small">
                     {t(`devices.type_${i.type}`)}{i.busMa !== null
                       ? ` · ${show(i.busMa)} mA`
-                      : ''}{i.scope !== 'personal' ? ` · ${t(`catalog.scope_${i.scope}`)}` : ''}
+                      : ''}{i.scope !== 'personal' ? ` · ${t(`catalog.source_${i.scope}`)}` : ''}
                   </div>
                   {#if i.description.trim()}
                     <button
@@ -744,21 +781,45 @@
                 <td>{i.te === null ? '–' : show(i.te)}</td>
                 <td class="num">{@render priceCell(i, 'buy')}</td>
                 <td class="num">{@render priceCell(i, 'list')}</td>
-                <td class="acts"
-                  ><div class="actbox">
-                    {@render extraActs(i)}
-                    {#if i.editable}
-                      <button class="btn btn-sm btn-ghost" type="button" onclick={() => openEdit(i)}
-                        >{t('common.edit')}</button
+                <td class="acts">
+                  {#if i.editable || i.scope === 'global'}
+                    <button
+                      class="btn btn-sm btn-ghost morebtn"
+                      type="button"
+                      aria-haspopup="menu"
+                      aria-expanded={menuFor === i.id}
+                      aria-label={t('catalog.actions', { name: i.name })}
+                      title={t('catalog.actionsShort')}
+                      onclick={(e) => toggleMenu(e, i.id)}>⋯</button
+                    >
+                    {#if menuFor === i.id}
+                      <!-- svelte-ignore a11y_click_events_have_key_events -->
+                      <div
+                        class="actmenu"
+                        role="menu"
+                        tabindex="-1"
+                        style:top={menuPos.top === null ? null : `${menuPos.top}px`}
+                        style:bottom={menuPos.bottom === null ? null : `${menuPos.bottom}px`}
+                        style:right={`${menuPos.right}px`}
+                        onclick={() => (menuFor = null)}
                       >
-                      <button
-                        class="btn btn-sm btn-ghost danger"
-                        type="button"
-                        onclick={() => remove(i)}>{t('common.delete')}</button
-                      >
+                        {@render extraActs(i)}
+                        {#if i.editable}
+                          <button
+                            class="btn btn-sm btn-ghost"
+                            type="button"
+                            onclick={() => openEdit(i)}>{t('common.edit')}</button
+                          >
+                          <button
+                            class="btn btn-sm btn-ghost danger"
+                            type="button"
+                            onclick={() => remove(i)}>{t('common.delete')}</button
+                          >
+                        {/if}
+                      </div>
                     {/if}
-                  </div></td
-                >
+                  {/if}
+                </td>
               </tr>
               {#if priceEdit === i.id}
                 <tr class="descrow">
@@ -784,7 +845,7 @@
               {@render star(i)}
               <span
                 >{i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope !== 'personal'
-                  ? ` · ${t(`catalog.scope_${i.scope}`)}`
+                  ? ` · ${t(`catalog.source_${i.scope}`)}`
                   : ''}</span
               >
               {#if i.profileInfo}<span
@@ -854,6 +915,13 @@
     margin-top: 0.2rem;
     max-width: 28rem;
     cursor: pointer;
+  }
+  /* Tabelle: Beschreibung nur einzeilig anreißen, aufgeklappt steht sie in eigener Zeile */
+  .tablewrap .desctoggle {
+    max-width: 14rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .desctoggle:focus-visible {
     outline: 2px solid var(--primary);
@@ -1030,12 +1098,29 @@
   .acts .btn {
     white-space: nowrap;
   }
-  /* Tabelle: Aktionen untereinander, damit die Zeile nicht zu breit wird */
-  .actbox {
+  .morebtn {
+    font-size: 1.2rem;
+    line-height: 1;
+    min-width: 2.4rem;
+  }
+  /* Aktionen der Tabelle als Menü (fest positioniert, damit die scrollbare Tabelle es nicht abschneidet) */
+  .actmenu {
+    position: fixed;
+    z-index: 50;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-    gap: 0.1rem;
+    align-items: stretch;
+    min-width: 13rem;
+    padding: 0.3rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm, 8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    text-align: left;
+  }
+  .actmenu :global(.btn) {
+    justify-content: flex-start;
+    width: 100%;
   }
   .danger {
     color: var(--danger);

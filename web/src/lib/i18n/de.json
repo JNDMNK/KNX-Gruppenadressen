@@ -1445,6 +1445,8 @@
     "sort_priceBuy": "EK",
     "sort_priceList": "LP",
     "copy": "Übernehmen",
+    "actions": "Aktionen für „{name}“",
+    "actionsShort": "Aktionen",
     "copyCompany": "In Firmenkatalog übernehmen",
     "copyPersonal": "In eigenen Katalog übernehmen",
     "copied_company": "„{name}“ in den Firmenkatalog übernommen. Dort lässt er sich anpassen.",
