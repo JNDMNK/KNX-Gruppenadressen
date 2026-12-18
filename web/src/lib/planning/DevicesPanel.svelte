@@ -44,6 +44,13 @@
   import type { PlanEditor } from './editor.svelte';
   import EtsProjectImport from './EtsProjectImport.svelte';
   import SystemObjects from './SystemObjects.svelte';
+  import {
+    catalogSource,
+    effectiveSource,
+    inSource,
+    sourceCounts,
+    type CatalogSource,
+  } from '$lib/catalog-source.svelte';
 
   let { editor }: { editor: PlanEditor } = $props();
 
@@ -123,11 +130,24 @@
       catalogLoaded = true;
     }
   });
+  const catalogSources = $derived(sourceCounts(catalog));
+  const pickSource = $derived(effectiveSource(catalog, catalogSource.value));
   const catalogGroups = $derived.by(() => {
     const m = new Map<string, CatalogItemView[]>();
-    for (const c of catalog) m.set(c.manufacturer, [...(m.get(c.manufacturer) ?? []), c]);
+    for (const c of catalog) {
+      if (!inSource(c, pickSource)) continue;
+      m.set(c.manufacturer, [...(m.get(c.manufacturer) ?? []), c]);
+    }
     return [...m.entries()];
   });
+  function setPickSource(v: CatalogSource) {
+    catalogSource.value = v;
+    const c = catalog.find((x) => x.id === catalogId);
+    if (c && !inSource(c, v)) {
+      catalogId = '';
+      newProfile = null;
+    }
+  }
   const actuatorCount = $derived(devices.filter((d) => isActuator(d.type)).length);
   const sensorCount = $derived(devices.filter((d) => isSensor(d.type)).length);
   const systemCount = $derived(devices.filter((d) => isSystem(d.type)).length);
@@ -513,6 +533,20 @@
     <form class="addform" onsubmit={add}>
       <div class="full pick">
         {#if catalog.length}
+          {#if catalogSources.length > 1}
+            <label class="srcpick">
+              {t('catalog.pickSource')}
+              <select
+                value={pickSource}
+                onchange={(e) => setPickSource(e.currentTarget.value as CatalogSource)}
+              >
+                <option value="all">{t('catalog.allSources')} ({catalog.length})</option>
+                {#each catalogSources as [src, n] (src)}
+                  <option value={src}>{t(`catalog.source_${src}`)} ({n})</option>
+                {/each}
+              </select>
+            </label>
+          {/if}
           <label>
             {t('catalog.pick')}
             <select bind:value={catalogId} onchange={onCatalogPick}>
@@ -521,9 +555,10 @@
                 <optgroup label={m}>
                   {#each list as c (c.id)}
                     <option value={c.id}
-                      >{c.name}{c.article ? ` · ${c.article}` : ''}{c.priceList !== null
-                        ? ` · ${formatMoney(c.priceList)}`
-                        : ''}</option
+                      >{c.name}{c.article ? ` · ${c.article}` : ''}{pickSource === 'all' &&
+                      catalogSources.length > 1
+                        ? ` · ${t(`catalog.source_${c.scope}`)}`
+                        : ''}{c.priceList !== null ? ` · ${formatMoney(c.priceList)}` : ''}</option
                     >
                   {/each}
                 </optgroup>
@@ -1123,6 +1158,9 @@
     flex-wrap: wrap;
     align-items: end;
     gap: 0.4rem 0.75rem;
+  }
+  .srcpick select {
+    width: auto;
   }
   .pickdesc {
     flex: 1 1 100%;

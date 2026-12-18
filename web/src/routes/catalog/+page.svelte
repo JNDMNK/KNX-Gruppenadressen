@@ -19,6 +19,13 @@
   import Markdown from '$lib/components/Markdown.svelte';
   import MarkdownEditor from '$lib/components/MarkdownEditor.svelte';
   import KnxprodImport from '$lib/components/KnxprodImport.svelte';
+  import {
+    catalogSource,
+    effectiveSource,
+    inSource,
+    sourceCounts,
+    type CatalogSource,
+  } from '$lib/catalog-source.svelte';
 
   let openDesc = $state<string | null>(null);
   const snippet = (src: string) => {
@@ -31,6 +38,8 @@
   let message = $state('');
   let query = $state('');
   let maker = $state('');
+  let typeFilter = $state<DeviceType | ''>('');
+  let onlyProfile = $state(false);
 
   type Form = {
     manufacturer: string;
@@ -73,16 +82,33 @@
   let preview = $state<CatalogImportResult | null>(null);
 
   const items = $derived(data?.items ?? []);
-  const makers = $derived([...new Set(items.map((i) => i.manufacturer))].sort());
+  const sources = $derived(sourceCounts(items));
+  const source = $derived(effectiveSource(items, catalogSource.value));
+  /** Einträge der gewählten Quelle; Hersteller- und Typliste richten sich danach */
+  const inScope = $derived(items.filter((i) => inSource(i, source)));
+  const makers = $derived([...new Set(inScope.map((i) => i.manufacturer))].sort());
+  const types = $derived(DEVICE_TYPES.filter((ty) => inScope.some((i) => i.type === ty)));
   const filtered = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    return items.filter(
+    return inScope.filter(
       (i) =>
         (!maker || i.manufacturer === maker) &&
+        (!typeFilter || i.type === typeFilter) &&
+        (!onlyProfile || i.profileInfo) &&
         (!q ||
           `${i.manufacturer} ${i.name} ${i.article} ${i.description}`.toLowerCase().includes(q)),
     );
   });
+  const hasProfiles = $derived(inScope.some((i) => i.profileInfo));
+
+  /** Quelle wechseln; Filter, die es dort nicht gibt, werden zurückgesetzt */
+  function setSource(s: CatalogSource) {
+    catalogSource.value = s;
+    const next = items.filter((i) => inSource(i, s));
+    if (maker && !next.some((i) => i.manufacturer === maker)) maker = '';
+    if (typeFilter && !next.some((i) => i.type === typeFilter)) typeFilter = '';
+    if (onlyProfile && !next.some((i) => i.profileInfo)) onlyProfile = false;
+  }
 
   async function load() {
     try {
@@ -409,6 +435,22 @@
   {/if}
 
   <section class="card stack list">
+    {#if sources.length > 1}
+      <div class="sources" role="group" aria-label={t('catalog.source')}>
+        <button
+          type="button"
+          class="seg"
+          aria-pressed={source === 'all'}
+          onclick={() => setSource('all')}
+          >{t('catalog.sourceAll')} <span class="n">{items.length}</span></button
+        >
+        {#each sources as [s, n] (s)}
+          <button type="button" class="seg" aria-pressed={source === s} onclick={() => setSource(s)}
+            >{t(`catalog.source_${s}`)} <span class="n">{n}</span></button
+          >
+        {/each}
+      </div>
+    {/if}
     <div class="row wrap filters">
       <input
         class="search"
@@ -421,6 +463,17 @@
         <option value="">{t('catalog.allMakers')}</option>
         {#each makers as m (m)}<option value={m}>{m}</option>{/each}
       </select>
+      {#if types.length > 1 || typeFilter}
+        <select bind:value={typeFilter} aria-label={t('devices.type')}>
+          <option value="">{t('catalog.allTypes')}</option>
+          {#each types as ty (ty)}<option value={ty}>{t(`devices.type_${ty}`)}</option>{/each}
+        </select>
+      {/if}
+      {#if hasProfiles || onlyProfile}
+        <label class="check small"
+          ><input type="checkbox" bind:checked={onlyProfile} /> {t('catalog.withProfile')}</label
+        >
+      {/if}
       <span class="muted small">{t('catalog.count', { count: filtered.length })}</span>
     </div>
     {#if data && items.length === 0}
@@ -626,6 +679,43 @@
   }
   .filters select {
     width: auto;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+  }
+  .check input {
+    width: auto;
+    min-height: 0;
+  }
+  .sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .seg {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: inherit;
+    border-radius: 999px;
+    padding: 0.3rem 0.8rem;
+    min-height: 2.2rem;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .seg[aria-pressed='true'] {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
+    font-weight: 600;
+  }
+  .seg .n {
+    opacity: 0.75;
+    font-size: 0.8rem;
+    margin-left: 0.15rem;
   }
   .tablewrap {
     overflow-x: auto;

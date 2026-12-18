@@ -1414,7 +1414,16 @@
     "manage": "Katalog verwalten",
     "showDescription": "Beschreibung anzeigen",
     "busMa": "Busstrom (mA)",
-    "scope_global": "Vorgefertigter Katalog"
+    "scope_global": "Vorgefertigter Katalog",
+    "source": "Quelle",
+    "sourceAll": "Alle",
+    "source_global": "Vorgefertigt",
+    "source_company": "Firma",
+    "source_personal": "Persönlich",
+    "allSources": "Alle Kataloge",
+    "allTypes": "Alle Gerätetypen",
+    "withProfile": "Nur mit KNX-Objektliste",
+    "pickSource": "Katalog"
   },
   "md": {
     "write": "Schreiben",

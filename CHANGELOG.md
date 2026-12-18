@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.3.1] – 2026-12-18
+
+### Geändert
+
+- **Katalog filtern:** Auf der Katalogseite lässt sich die Quelle wählen: alle, vorgefertigt, Firma oder persönlich, jeweils mit Anzahl. Dazu kommen Filter nach Gerätetyp und „Nur mit KNX-Objektliste“. Filter, die es in der neuen Quelle nicht gibt, werden beim Wechsel zurückgesetzt.
+- **Geräte aus dem Katalog übernehmen:** Im Reiter „Geräte“ steht vor „Aus Katalog“ ein Feld „Katalog“ mit derselben Quelle. Bei „Alle Kataloge“ steht die Quelle hinter jedem Eintrag. Die zuletzt gewählte Quelle merkt sich der Browser.
+
 ## [0.3.0] – 2026-12-18
 
 ### Hinzugefügt
