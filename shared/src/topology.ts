@@ -220,3 +220,46 @@ export function numberLine(plan: Plan, area: number, line: number, renumber = fa
   }
   return n;
 }
+
+/** Nächste freie physikalische Adresse einer Linie, z. B. "1.1.7" (null: Linie voll) */
+export function nextFreeAddress(plan: Plan, area: number, line: number): string | null {
+  const n = freeNumbers(plan, area, line, new Set())();
+  return n === null ? null : `${area}.${line}.${n}`;
+}
+
+/**
+ * Prüft eine physikalische Adresse für ein neues bzw. geändertes Gerät: '' = in Ordnung
+ * (auch leer), sonst 'invalid' oder 'duplicate'.
+ */
+export function checkPhysicalAddress(
+  plan: Plan,
+  text: string,
+  exceptId?: string,
+): '' | 'invalid' | 'duplicate' {
+  if (!text.trim()) return '';
+  const pa = parsePhysicalAddress(text);
+  if (!pa) return 'invalid';
+  if (pa.device === null) return '';
+  const dup = plan.devices.some((d) => {
+    if (d.id === exceptId) return false;
+    const o = parsePhysicalAddress(d.physicalAddress);
+    return !!o && o.area === pa.area && o.line === pa.line && o.device === pa.device;
+  });
+  return dup ? 'duplicate' : '';
+}
+
+/** Verteiler des Plans: angelegte und an Geräten eingetragene, in dieser Reihenfolge */
+export function planCabinets(plan: Pick<Plan, 'cabinets' | 'devices'>): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const add = (c: string) => {
+    const v = c.trim();
+    if (v && !seen.has(v.toLowerCase())) {
+      seen.add(v.toLowerCase());
+      out.push(v);
+    }
+  };
+  for (const c of plan.cabinets ?? []) add(c);
+  for (const d of plan.devices) if (d.type !== 'sensor') add(d.cabinet);
+  return out;
+}

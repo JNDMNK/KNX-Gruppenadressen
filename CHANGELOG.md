@@ -3,6 +3,14 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.6.0] – 2026-12-18
+
+### Hinzugefügt
+
+- **Gerät hinzufügen neu:** Gut sichtbarer Button „+ Gerät hinzufügen“ oben im Reiter „Geräte“. Aus dem Katalog wählst du per Suche (Hersteller, Bezeichnung, Artikelnummer, Typ, Beschreibung) aus einer Trefferliste, Favoriten und zuletzt verwendete zuerst. Danach sind nur noch Bezeichnung, physikalische Adresse und Verteiler (bzw. Raum, bei DALI zusätzlich die Linien) nötig. Die übrigen Angaben kommen aus dem Katalog. „Ohne Katalog“ zeigt wie bisher alle Felder.
+- **Physikalische Adresse beim Anlegen:** mit Prüfung auf Format und doppelte Vergabe und Vorschlag der nächsten freien Adresse je Linie.
+- **Verteiler anlegen und auswählen:** Verteiler werden aus einer Liste gewählt oder über „+ Neuer Verteiler …“ angelegt, auch bevor Geräte darin sind. Leere Verteiler lassen sich entfernen.
+
 ## [0.5.0] – 2026-12-18
 
 ### Hinzugefügt

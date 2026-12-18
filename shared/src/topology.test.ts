@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { checkPlan } from './checks.js';
 import { planSchema, type Plan } from './schemas/projects.js';
 import {
+  checkPhysicalAddress,
   detectSupplyMa,
   moveToLine,
+  nextFreeAddress,
   numberLine,
   parsePhysicalAddress,
+  planCabinets,
   topology,
 } from './topology.js';
 
@@ -98,5 +101,54 @@ describe('Topologie', () => {
       '1.1.4',
       '1.1.5',
     ]);
+  });
+});
+
+describe('Gerät hinzufügen: Adresse und Verteiler', () => {
+  const plan = planSchema.parse({
+    cabinets: ['UV OG', 'UV EG'],
+    devices: [
+      {
+        id: 'a',
+        type: 'switch',
+        name: 'SA1',
+        cabinet: 'UV EG',
+        physicalAddress: '1.1.1',
+        channels: [null],
+      },
+      {
+        id: 'b',
+        type: 'switch',
+        name: 'SA2',
+        cabinet: 'UV Keller',
+        physicalAddress: '1.1.3',
+        channels: [null],
+      },
+      {
+        id: 'c',
+        type: 'sensor',
+        name: 'TS1',
+        cabinet: 'egal',
+        physicalAddress: '1.2.',
+        channels: [null],
+      },
+    ],
+  });
+
+  it('schlägt die nächste freie Adresse je Linie vor', () => {
+    expect(nextFreeAddress(plan, 1, 1)).toBe('1.1.2');
+    expect(nextFreeAddress(plan, 1, 2)).toBe('1.2.1');
+  });
+
+  it('prüft Format und doppelte Adressen', () => {
+    expect(checkPhysicalAddress(plan, '')).toBe('');
+    expect(checkPhysicalAddress(plan, '1.1.2')).toBe('');
+    expect(checkPhysicalAddress(plan, '1-1-2')).toBe('invalid');
+    expect(checkPhysicalAddress(plan, '1.1.3')).toBe('duplicate');
+    expect(checkPhysicalAddress(plan, '1.1.3', 'b')).toBe('');
+  });
+
+  it('listet angelegte Verteiler vor denen der Geräte, ohne Sensoren', () => {
+    expect(planCabinets(plan)).toEqual(['UV OG', 'UV EG', 'UV Keller']);
   });
 });

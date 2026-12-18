@@ -229,6 +229,8 @@ export const planSchema = z.object({
   tasks: z.array(planTaskSchema).max(MAX_TASKS).default([]),
   /** Topologie: Bereiche/Linien (Geräte gehören über ihre physikalische Adresse dazu) */
   lines: z.array(busLineSchema).max(256).default([]),
+  /** Angelegte Verteiler (zur Auswahl beim Anlegen von Geräten, auch ohne Geräte) */
+  cabinets: z.array(z.string().trim().min(1).max(60)).max(100).default([]),
 });
 export type Plan = z.output<typeof planSchema>;
 export type PlanInput = z.input<typeof planSchema>;

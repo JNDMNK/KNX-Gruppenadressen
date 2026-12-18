@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flushSync, onMount } from 'svelte';
+  import { flushSync, onMount, tick } from 'svelte';
   import {
     assignFromEtsLinks,
     assignWithSiblings,
@@ -10,6 +10,11 @@
     formatDpt,
     bomTotals,
     cabinetWidth,
+    checkPhysicalAddress,
+    nextFreeAddress,
+    parsePhysicalAddress,
+    planCabinets,
+    topology,
     channelAssignments,
     clearOrphanChannels,
     DALI_ECG_PER_LINE,
@@ -51,6 +56,7 @@
   import type { PlanEditor } from './editor.svelte';
   import EtsProjectImport from './EtsProjectImport.svelte';
   import SystemObjects from './SystemObjects.svelte';
+  import CabinetPicker from './CabinetPicker.svelte';
   import {
     catalogSource,
     effectiveSource,
@@ -176,8 +182,10 @@
       const o = await apiGet<CatalogOverview>('/api/catalog');
       catalog = o.items;
       catalogDefault = o.defaultSource;
+      if (!catalog.length) addMode = 'free';
     } catch {
       catalog = [];
+      addMode = 'free';
     } finally {
       catalogLoaded = true;
     }
@@ -245,8 +253,12 @@
       .filter(Boolean)
       .join(' · '),
   );
+  /** Verteiler zur Auswahl (angelegte und an Geräten eingetragene) */
+  const cabinetNames = $derived(planCabinets(editor.readPlan));
   const cabinets = $derived.by(() => {
     const groups = new Map<string, Device[]>();
+    // Angelegte Verteiler auch ohne Geräte zeigen
+    for (const c of editor.readPlan.cabinets) groups.set(c.trim(), []);
     for (const d of devices) {
       if (isSensor(d.type)) continue;
       const k = d.cabinet.trim();
@@ -320,6 +332,113 @@
   let editing = $state<string | null>(null);
   let message = $state('');
   let etsImport = $state(false);
+
+  // Gerät hinzufügen: aus dem Katalog (Suche) oder frei
+  let addOpen = $state(false);
+  // Leeres Projekt: Hinzufügen gleich offen
+  onMount(() => {
+    if (!editor.plan.devices.length) addOpen = true;
+  });
+  let addMode = $state<'catalog' | 'free'>('catalog');
+  let query = $state('');
+  /** Katalogsuche offen, obwohl schon ein Artikel gewählt ist */
+  let searching = $state(false);
+  let searchInput = $state<HTMLInputElement | null>(null);
+  let newPa = $state('');
+  let addedText = $state('');
+  const paError = $derived.by(() => {
+    const r = checkPhysicalAddress(editor.readPlan, newPa);
+    return r ? t(`devices.pa_${r}`) : '';
+  });
+  /** Nächste freie physikalische Adresse je bekannter Linie */
+  const paSuggestions = $derived(
+    topology(editor.readPlan)
+      .lines.map((l) => nextFreeAddress(editor.readPlan, l.area, l.line))
+      .filter((a): a is string => !!a),
+  );
+  /** Suchtext je Katalogeintrag (Hersteller, Bezeichnung, Artikelnummer, Typ, Beschreibung) */
+  const haystack = $derived(
+    new Map(
+      catalog.map((c) => [
+        c.id,
+        [c.manufacturer, c.name, c.article, typeLabel(c.type), c.description]
+          .join(' ')
+          .toLowerCase(),
+      ]),
+    ),
+  );
+  /** Treffer in der Reihenfolge der Auswahl (Favoriten, zuletzt verwendet, Hersteller) */
+  const hits = $derived.by(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const flat = catalogGroups.flatMap(([, list]) => list);
+    const found = words.length
+      ? flat.filter((c) => {
+          const h = haystack.get(c.id) ?? '';
+          return words.every((w) => h.includes(w));
+        })
+      : flat;
+    return { total: found.length, items: found.slice(0, 40) };
+  });
+
+  const hitInfo = $derived(
+    [
+      query.trim()
+        ? t('devices.catalogHits', { count: hits.total })
+        : t('devices.catalogHitsAll', { count: hits.total }),
+      hits.total > hits.items.length
+        ? t('devices.catalogHitsMore', { count: hits.items.length })
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
+
+  async function openAdd() {
+    addOpen = true;
+    if (!catalog.length && catalogLoaded) addMode = 'free';
+    await tick();
+    document.querySelector('.addcard')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (addMode === 'catalog' && (!catalogId || searching)) searchInput?.focus();
+  }
+
+  function setAddMode(m: 'catalog' | 'free') {
+    if (m === addMode) return;
+    addMode = m;
+    addedText = '';
+    if (m === 'free') {
+      // freie Eingabe: Katalogwerte nicht übernehmen
+      onTypeChange();
+    } else {
+      searching = false;
+      void tick().then(() => searchInput?.focus());
+    }
+  }
+
+  async function startSearch() {
+    searching = true;
+    addedText = '';
+    await tick();
+    searchInput?.focus();
+  }
+
+  async function pickCatalog(id: string) {
+    catalogId = id;
+    searching = false;
+    addedText = '';
+    await onCatalogPick();
+  }
+
+  function addCabinet(name: string) {
+    editor.change((p) => {
+      if (!p.cabinets.some((c) => c.toLowerCase() === name.toLowerCase())) p.cabinets.push(name);
+    });
+  }
+
+  function removeCabinet(name: string) {
+    editor.change((p) => {
+      p.cabinets = p.cabinets.filter((c) => c.trim() !== name);
+    });
+  }
 
   const prefix = (type: DeviceType) => t(`devices.prefix_${type}`);
   function suggestName(type: DeviceType): string {
@@ -420,7 +539,10 @@
 
   function add(e: SubmitEvent) {
     e.preventDefault();
+    if (addMode === 'catalog' && !catalogId) return;
+    if (paError) return;
     if (catalogId) catalogSource.used(catalogId);
+    const pa = newPa.trim();
     const daliSizes =
       newType === 'dali'
         ? newDaliLines
@@ -445,7 +567,7 @@
         cabinet: sensor ? '' : newCabinet.trim(),
         roomId: sensor && newRoomId ? newRoomId : null,
         article: newArticle.trim(),
-        physicalAddress: '',
+        physicalAddress: pa,
         busMa: catalogId ? newBusMa : null,
         channels: Array.from({ length: count }, () => null),
         manufacturer: newManufacturer.trim(),
@@ -462,6 +584,13 @@
     });
     newName = '';
     message = '';
+    addedText = t('devices.added', { name });
+    // Nächstes Gerät in derselben Linie: nächste freie Adresse vorschlagen
+    const parsed = parsePhysicalAddress(pa);
+    newPa =
+      parsed && parsed.device !== null
+        ? (nextFreeAddress(editor.readPlan, parsed.area, parsed.line) ?? '')
+        : '';
   }
 
   function update(id: string, fn: (d: Device) => void, coalesce?: string) {
@@ -603,11 +732,323 @@
     <h2>{t('devices.title')}</h2>
     <p class="muted small">{t('devices.hint')}</p>
     {#if !ro}
-      <button class="btn btn-sm" type="button" onclick={() => (etsImport = true)}
-        >{t('ets.importButton')}</button
-      >
+      <div class="row wrap headbtns">
+        <button
+          class="btn btn-primary"
+          type="button"
+          aria-expanded={addOpen}
+          onclick={() => void openAdd()}>+ {t('devices.add')}</button
+        >
+        <button class="btn btn-sm" type="button" onclick={() => (etsImport = true)}
+          >{t('ets.importButton')}</button
+        >
+      </div>
     {/if}
   </div>
+  {#if !ro && addOpen}
+    <section class="addcard" aria-labelledby="add-title">
+      <div class="row addhead">
+        <h3 id="add-title">{t('devices.add')}</h3>
+        {#if catalog.length}
+          <div class="seg" role="group" aria-label={t('devices.addMode')}>
+            <button
+              type="button"
+              class="btn btn-sm"
+              class:btn-primary={addMode === 'catalog'}
+              aria-pressed={addMode === 'catalog'}
+              onclick={() => setAddMode('catalog')}>{t('devices.addFromCatalog')}</button
+            >
+            <button
+              type="button"
+              class="btn btn-sm"
+              class:btn-primary={addMode === 'free'}
+              aria-pressed={addMode === 'free'}
+              onclick={() => setAddMode('free')}>{t('devices.addFree')}</button
+            >
+          </div>
+        {/if}
+        <span class="spacer"></span>
+        <a class="small" href="/catalog">{t('catalog.manage')}</a>
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (addOpen = false)}
+          >{t('common.close')}</button
+        >
+      </div>
+      <form class="addform" onsubmit={add}>
+        {#if addMode === 'catalog'}
+          {@const picked = catalog.find((x) => x.id === catalogId)}
+          <div class="full pick">
+            {#if picked && !searching}
+              <div class="picked">
+                <div class="pickedtext">
+                  <strong>{picked.name}</strong>
+                  <span class="muted small"
+                    >{[
+                      picked.manufacturer,
+                      picked.article,
+                      typeLabel(picked.type),
+                      picked.channels && picked.type !== 'dali'
+                        ? t('devices.channelsCount', { count: picked.channels })
+                        : '',
+                      picked.priceList !== null ? formatMoney(picked.priceList) : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}{#if newProfile}
+                      · {t('links.withProfile')}{/if}</span
+                  >
+                </div>
+                <button class="btn btn-sm" type="button" onclick={startSearch}
+                  >{t('devices.pickOther')}</button
+                >
+              </div>
+              {#if picked.description.trim()}
+                <details class="pickdesc">
+                  <summary class="small">{t('catalog.showDescription')}</summary>
+                  <Markdown source={picked.description} />
+                </details>
+              {/if}
+            {:else}
+              <div class="searchrow">
+                <label class="grow">
+                  {t('devices.catalogSearch')}
+                  <input
+                    bind:this={searchInput}
+                    type="search"
+                    bind:value={query}
+                    placeholder={t('devices.catalogSearchPlaceholder')}
+                    autocomplete="off"
+                    onkeydown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const first = hits.items[0];
+                        if (first) void pickCatalog(first.id);
+                      }
+                    }}
+                  />
+                </label>
+                {#if catalogSources.length > 1}
+                  <label class="srcpick">
+                    {t('catalog.pickSource')}
+                    <select
+                      value={pickSource}
+                      onchange={(e) => setPickSource(e.currentTarget.value as CatalogSource)}
+                    >
+                      <option value="all">{t('catalog.allSources')} ({catalog.length})</option>
+                      {#each catalogSources as [src, n] (src)}
+                        <option value={src}>{t(`catalog.source_${src}`)} ({n})</option>
+                      {/each}
+                    </select>
+                  </label>
+                {/if}
+                {#if picked}
+                  <button
+                    class="btn btn-sm btn-ghost"
+                    type="button"
+                    onclick={() => (searching = false)}>{t('common.cancel')}</button
+                  >
+                {/if}
+              </div>
+              <p class="muted small hitinfo">
+                {hitInfo}
+              </p>
+              {#if hits.items.length}
+                <ul class="hits">
+                  {#each hits.items as c (c.id)}
+                    <li>
+                      <button
+                        type="button"
+                        class="hit"
+                        class:active={c.id === catalogId}
+                        onclick={() => void pickCatalog(c.id)}
+                      >
+                        <span class="hitname"
+                          >{#if c.favorite}<span class="star" aria-hidden="true">★</span
+                            >{/if}{c.name}</span
+                        >
+                        <span class="muted small"
+                          >{[
+                            c.manufacturer,
+                            c.article,
+                            typeLabel(c.type),
+                            c.channels && c.type !== 'dali'
+                              ? t('devices.channelsCount', { count: c.channels })
+                              : '',
+                            pickSource === 'all' && catalogSources.length > 1
+                              ? t(`catalog.source_${c.scope}`)
+                              : '',
+                            c.priceList !== null ? formatMoney(c.priceList) : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}</span
+                        >
+                      </button>
+                    </li>
+                  {/each}
+                </ul>
+              {/if}
+            {/if}
+          </div>
+        {:else}
+          {#if catalogLoaded && !catalog.length}
+            <p class="full muted small">
+              {t('catalog.empty')} <a href="/catalog">{t('catalog.manage')}</a>
+            </p>
+          {/if}
+          <label>
+            {t('devices.type')}
+            <select bind:value={newType} onchange={onTypeChange}>
+              {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{typeLabel(ty)}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if addMode === 'free' || catalogId}
+          {#if newType === 'dali'}
+            <label>
+              {t('devices.daliMode')}
+              <select
+                bind:value={newDaliMode}
+                onchange={() => {
+                  newChannels = DALI_PRESET[newDaliMode];
+                  newDaliLines = newDaliLines.map(() => DALI_PRESET[newDaliMode]);
+                }}
+              >
+                {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
+                  >{/each}
+              </select>
+            </label>
+          {/if}
+          {#if newType === 'dali'}
+            <label>
+              {t('devices.daliLines')}
+              <input
+                type="number"
+                min="1"
+                max={MAX_DALI_LINES}
+                value={newDaliLines.length}
+                onchange={(e) => {
+                  const n = Math.max(
+                    1,
+                    Math.min(MAX_DALI_LINES, Math.round(Number(e.currentTarget.value)) || 1),
+                  );
+                  newDaliLines = Array.from(
+                    { length: n },
+                    (_, i) => newDaliLines[i] ?? DALI_PRESET[newDaliMode],
+                  );
+                  e.currentTarget.value = String(n);
+                }}
+              />
+            </label>
+            {#each newDaliLines as n, li (li)}
+              <label>
+                {t('devices.daliLineCount', {
+                  line: li + 1,
+                  unit: t(`devices.daliUnit_${newDaliMode}`),
+                })}
+                <input
+                  type="number"
+                  min="0"
+                  max={daliPer(newDaliMode)}
+                  value={n}
+                  onchange={(e) => {
+                    const v = Math.max(
+                      0,
+                      Math.min(
+                        daliPer(newDaliMode),
+                        Math.round(Number(e.currentTarget.value)) || 0,
+                      ),
+                    );
+                    newDaliLines[li] = v;
+                    e.currentTarget.value = String(v);
+                  }}
+                />
+              </label>
+            {/each}
+          {:else if !isSystem(newType) && addMode === 'free'}
+            <label>
+              {isSensor(newType) ? t('devices.sensorChannels') : t('devices.channels')}
+              <input
+                type="number"
+                min="1"
+                max={MAX_CHANNELS}
+                bind:value={newChannels}
+                list="ch-presets"
+              />
+              <datalist id="ch-presets">
+                {#each DEVICE_PRESETS[newType] as n (n)}<option value={n}></option>{/each}
+              </datalist>
+            </label>
+          {/if}
+          <label>
+            {t('devices.name')}
+            <input bind:value={newName} maxlength="80" placeholder={suggestName(newType)} />
+          </label>
+          <label>
+            {t('devices.physicalAddress')}
+            <input
+              class="mono"
+              bind:value={newPa}
+              maxlength="20"
+              placeholder={paSuggestions[0] ?? '1.1.1'}
+              list="pa-suggest"
+              aria-invalid={paError ? true : undefined}
+            />
+            <datalist id="pa-suggest">
+              {#each paSuggestions as a (a)}<option value={a}></option>{/each}
+            </datalist>
+            {#if paError}<span class="err small" role="alert">{paError}</span>{/if}
+          </label>
+          {#if isSensor(newType)}
+            <label>
+              {t('devices.room')}
+              <select bind:value={newRoomId}>
+                <option value="">{t('devices.noRoom')}</option>
+                {#each roomOptions as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+              </select>
+            </label>
+          {:else}
+            <label>
+              {t('devices.cabinet')}
+              <CabinetPicker
+                value={newCabinet}
+                options={cabinetNames}
+                label={t('devices.cabinet')}
+                onpick={(v, created) => {
+                  newCabinet = v;
+                  if (created) addCabinet(v);
+                }}
+              />
+            </label>
+          {/if}
+          {#if addMode === 'free'}
+            <label>
+              {t('devices.manufacturer')}
+              <input bind:value={newManufacturer} maxlength="60" placeholder="z. B. MDT" />
+            </label>
+            <label>
+              {t('catalog.article')}
+              <input bind:value={newArticle} maxlength="120" />
+            </label>
+            <label>
+              {t('catalog.te')}
+              <input bind:value={newTe} inputmode="decimal" placeholder="4" />
+            </label>
+            <label>
+              {t('catalog.priceBuy')}
+              <input bind:value={newPriceBuy} inputmode="decimal" placeholder="0,00" />
+            </label>
+            <label>
+              {t('catalog.priceList')}
+              <input bind:value={newPriceList} inputmode="decimal" placeholder="0,00" />
+            </label>
+          {/if}
+          <div class="full row">
+            <button class="btn btn-primary" type="submit">{t('devices.add')}</button>
+            {#if addedText}<span class="ok small" role="status">{addedText}</span>{/if}
+          </div>
+        {/if}
+      </form>
+    </section>
+  {/if}
+
   {#if etsImport}
     <EtsProjectImport {editor} onclose={() => (etsImport = false)} ondone={(m) => (message = m)} />
   {/if}
@@ -634,191 +1075,6 @@
           >{t('devices.cleanup')}</button
         >{/if}
     </div>
-  {/if}
-
-  {#if !ro}
-    <form class="addform" onsubmit={add}>
-      <div class="full pick">
-        {#if catalog.length}
-          {#if catalogSources.length > 1}
-            <label class="srcpick">
-              {t('catalog.pickSource')}
-              <select
-                value={pickSource}
-                onchange={(e) => setPickSource(e.currentTarget.value as CatalogSource)}
-              >
-                <option value="all">{t('catalog.allSources')} ({catalog.length})</option>
-                {#each catalogSources as [src, n] (src)}
-                  <option value={src}>{t(`catalog.source_${src}`)} ({n})</option>
-                {/each}
-              </select>
-            </label>
-          {/if}
-          <label>
-            {t('catalog.pick')}
-            <select bind:value={catalogId} onchange={onCatalogPick}>
-              <option value="">{t('catalog.pickNone')}</option>
-              {#each catalogGroups as [m, list] (m)}
-                <optgroup label={m}>
-                  {#each list as c (c.id)}
-                    <option value={c.id}
-                      >{m.startsWith('★') || m === t('catalog.pickRecent')
-                        ? `${c.manufacturer} · `
-                        : ''}{c.name}{c.article ? ` · ${c.article}` : ''}{pickSource === 'all' &&
-                      catalogSources.length > 1
-                        ? ` · ${t(`catalog.source_${c.scope}`)}`
-                        : ''}{c.priceList !== null ? ` · ${formatMoney(c.priceList)}` : ''}</option
-                    >
-                  {/each}
-                </optgroup>
-              {/each}
-            </select>
-          </label>
-          <span class="muted small"
-            >{t('catalog.pickHint')}{#if newProfile}
-              {t('links.withProfile')}{/if}</span
-          >
-          {@const picked = catalog.find((x) => x.id === catalogId)}
-          {#if picked?.description.trim()}
-            <details class="pickdesc">
-              <summary class="small">{t('catalog.showDescription')}</summary>
-              <Markdown source={picked.description} />
-            </details>
-          {/if}
-        {:else if catalogLoaded}
-          <span class="muted small">{t('catalog.empty')}</span>
-        {/if}
-        <a class="small" href="/catalog">{t('catalog.manage')}</a>
-      </div>
-      <label>
-        {t('devices.type')}
-        <select bind:value={newType} onchange={onTypeChange}>
-          {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{typeLabel(ty)}</option>{/each}
-        </select>
-      </label>
-      {#if newType === 'dali'}
-        <label>
-          {t('devices.daliMode')}
-          <select
-            bind:value={newDaliMode}
-            onchange={() => {
-              newChannels = DALI_PRESET[newDaliMode];
-              newDaliLines = newDaliLines.map(() => DALI_PRESET[newDaliMode]);
-            }}
-          >
-            {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
-              >{/each}
-          </select>
-        </label>
-      {/if}
-      {#if newType === 'dali'}
-        <label>
-          {t('devices.daliLines')}
-          <input
-            type="number"
-            min="1"
-            max={MAX_DALI_LINES}
-            value={newDaliLines.length}
-            onchange={(e) => {
-              const n = Math.max(
-                1,
-                Math.min(MAX_DALI_LINES, Math.round(Number(e.currentTarget.value)) || 1),
-              );
-              newDaliLines = Array.from(
-                { length: n },
-                (_, i) => newDaliLines[i] ?? DALI_PRESET[newDaliMode],
-              );
-              e.currentTarget.value = String(n);
-            }}
-          />
-        </label>
-        {#each newDaliLines as n, li (li)}
-          <label>
-            {t('devices.daliLineCount', {
-              line: li + 1,
-              unit: t(`devices.daliUnit_${newDaliMode}`),
-            })}
-            <input
-              type="number"
-              min="0"
-              max={daliPer(newDaliMode)}
-              value={n}
-              onchange={(e) => {
-                const v = Math.max(
-                  0,
-                  Math.min(daliPer(newDaliMode), Math.round(Number(e.currentTarget.value)) || 0),
-                );
-                newDaliLines[li] = v;
-                e.currentTarget.value = String(v);
-              }}
-            />
-          </label>
-        {/each}
-      {:else if !isSystem(newType)}
-        <label>
-          {isSensor(newType) ? t('devices.sensorChannels') : t('devices.channels')}
-          <input
-            type="number"
-            min="1"
-            max={MAX_CHANNELS}
-            bind:value={newChannels}
-            list="ch-presets"
-          />
-          <datalist id="ch-presets">
-            {#each DEVICE_PRESETS[newType] as n (n)}<option value={n}></option>{/each}
-          </datalist>
-        </label>
-      {/if}
-      <label>
-        {t('devices.name')}
-        <input bind:value={newName} maxlength="80" placeholder={suggestName(newType)} />
-      </label>
-      {#if isSensor(newType)}
-        <label>
-          {t('devices.room')}
-          <select bind:value={newRoomId}>
-            <option value="">{t('devices.noRoom')}</option>
-            {#each roomOptions as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
-          </select>
-        </label>
-      {:else}
-        <label>
-          {t('devices.cabinet')}
-          <input
-            bind:value={newCabinet}
-            maxlength="60"
-            placeholder={t('devices.cabinetPlaceholder')}
-            list="cabinets"
-          />
-        </label>
-      {/if}
-      <label>
-        {t('devices.manufacturer')}
-        <input bind:value={newManufacturer} maxlength="60" placeholder="z. B. MDT" />
-      </label>
-      <label>
-        {t('catalog.article')}
-        <input bind:value={newArticle} maxlength="120" />
-      </label>
-      <label>
-        {t('catalog.te')}
-        <input bind:value={newTe} inputmode="decimal" placeholder="4" />
-      </label>
-      <label>
-        {t('catalog.priceBuy')}
-        <input bind:value={newPriceBuy} inputmode="decimal" placeholder="0,00" />
-      </label>
-      <label>
-        {t('catalog.priceList')}
-        <input bind:value={newPriceList} inputmode="decimal" placeholder="0,00" />
-      </label>
-      <datalist id="cabinets">
-        {#each cabinets as [c] (c)}{#if c}<option value={c}></option>{/if}{/each}
-      </datalist>
-      <div class="full">
-        <button class="btn btn-primary" type="submit">{t('devices.add')}</button>
-      </div>
-    </form>
   {/if}
 
   {#if devices.length === 0}
@@ -928,12 +1184,17 @@
           {:else}
             <label>
               {t('devices.cabinet')}
-              <input
+              <CabinetPicker
                 value={d.cabinet}
-                maxlength="60"
-                list="cabinets"
-                oninput={(e) =>
-                  update(d.id, (x) => (x.cabinet = e.currentTarget.value), `dc-${d.id}`)}
+                options={cabinetNames}
+                label={t('devices.cabinet')}
+                onpick={(v, created) => {
+                  editor.change((p) => {
+                    const x = p.devices.find((y) => y.id === d.id);
+                    if (x) x.cabinet = v;
+                    if (created && !p.cabinets.includes(v)) p.cabinets.push(v);
+                  });
+                }}
               />
             </label>
           {/if}
@@ -1283,7 +1544,17 @@
         {#if cabinetWidth(list)}<span class="muted small"
             >· {t('devices.teTotal', { te: show(cabinetWidth(list)) })}</span
           >{/if}
+        {#if !list.length && !ro}
+          <button
+            class="btn btn-sm btn-ghost"
+            type="button"
+            aria-label={t('devices.cabinetRemove', { name: cabinet })}
+            title={t('devices.cabinetRemove', { name: cabinet })}
+            onclick={() => removeCabinet(cabinet)}>×</button
+          >
+        {/if}
       </h3>
+      {#if !list.length}<p class="muted small">{t('devices.cabinetEmpty')}</p>{/if}
       {#each list as d (d.id)}
         {@render deviceCard(d)}
       {/each}
@@ -1405,6 +1676,119 @@
   }
   .addform .full {
     grid-column: 1 / -1;
+  }
+  .addform {
+    grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+    align-items: start;
+  }
+  .addform > label {
+    min-width: 0;
+  }
+  .addform .err {
+    display: block;
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .headbtns {
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .addcard {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .addhead {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .addhead h3 {
+    margin: 0;
+  }
+  .seg {
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+  .searchrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.4rem 0.75rem;
+    width: 100%;
+  }
+  .searchrow .grow {
+    flex: 1 1 16rem;
+  }
+  .hitinfo {
+    margin: 0;
+    width: 100%;
+  }
+  .hits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-height: 18rem;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  .hits li + li {
+    border-top: 1px solid var(--border);
+  }
+  .hit {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.1rem;
+    width: 100%;
+    padding: 0.45rem 0.65rem;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .hit:hover,
+  .hit:focus-visible {
+    background: var(--surface-2);
+  }
+  .hit.active {
+    background: var(--surface-2);
+    box-shadow: inset 3px 0 0 var(--primary);
+  }
+  .hitname {
+    font-weight: 600;
+  }
+  .star {
+    color: var(--warning-text);
+    margin-right: 0.25rem;
+  }
+  .picked {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    width: 100%;
+  }
+  .pickedtext {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ok {
+    color: var(--success-text);
   }
   .pick {
     display: flex;
