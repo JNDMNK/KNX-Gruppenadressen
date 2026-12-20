@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.6.2] – 2026-12-20
+
+### Geändert
+
+- **Reiter „Projekt“ aufgeräumt:** Die Angaben stehen in klaren Abschnitten (Projektdaten, Richtlinie und Freigabe, Adressierung, Hauptgruppen, Namen der Mittelgruppen, Verwalten). Felder nebeneinander sind oben bündig, Hinweise unter einem Feld verschieben das Nachbarfeld nicht mehr. Auf großen Bildschirmen ist der Bereich auf eine lesbare Breite begrenzt.
+- **Auswahllisten einheitlich:** Auswahllisten haben überall dieselbe Höhe wie Eingabefelder und einen eigenen Pfeil. In Safari waren sie bisher flacher.
+
 ## [0.6.1] – 2026-12-20
 
 ### Behoben

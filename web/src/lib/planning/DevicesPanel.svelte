@@ -1906,7 +1906,8 @@
   }
   .channels select {
     min-height: 2.1rem;
-    padding: 0.2rem 0.4rem;
+    padding: 0.2rem 1.8rem 0.2rem 0.4rem;
+    background-position: right 0.55rem center;
     font-size: 0.88rem;
   }
   .ch {

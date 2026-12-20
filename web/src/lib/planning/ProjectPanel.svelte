@@ -129,14 +129,14 @@
   }
 </script>
 
-<div class="stack">
+<div class="stack panel">
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
   {#if msg}<div class="alert alert-success" role="status">{msg}</div>{/if}
 
-  <form class="stack" onsubmit={saveMeta}>
+  <form class="sec" onsubmit={saveMeta}>
     <h3>{t('plan.general')}</h3>
     <fieldset class="stack" disabled={ro}>
-      <div class="form-row">
+      <div class="grid2">
         <label>
           {t('projects.name')}
           <input bind:value={name} required maxlength="120" />
@@ -154,50 +154,56 @@
     </fieldset>
   </form>
 
-  {#if owner}
-    <div class="form-row">
-      <label>
-        {t('projects.guideline')}
-        <select
-          value={p.guidelineId ?? ''}
-          onchange={(e) => changeGuideline(e.currentTarget.value)}
-        >
-          <option value="">{t('projects.noGuideline')}</option>
-          {#each guidelines as g (g.id)}
-            <option value={g.id}
-              >{g.name}{g.scope === 'personal' ? ` (${t('templates.badgePersonal')})` : ''}</option
-            >
-          {/each}
-          {#if p.guidelineId && !guidelines.some((g) => g.id === p.guidelineId)}
-            <option value={p.guidelineId}>{p.guidelineName}</option>
-          {/if}
-        </select>
-      </label>
-      {#if p.canShare}
+  <section class="sec">
+    <h3>{t('plan.access')}</h3>
+    {#if owner}
+      <div class="grid2">
         <label>
-          {t('projects.sharing')}
+          {t('projects.guideline')}
           <select
-            value={p.sharing}
-            onchange={(e) => changeSharing(e.currentTarget.value as ProjectSharing)}
+            value={p.guidelineId ?? ''}
+            onchange={(e) => changeGuideline(e.currentTarget.value)}
           >
-            <option value="private">{t('projects.sharing_private')}</option>
-            <option value="company_read">{t('projects.sharing_company_read')}</option>
-            <option value="company_write">{t('projects.sharing_company_write')}</option>
+            <option value="">{t('projects.noGuideline')}</option>
+            {#each guidelines as g (g.id)}
+              <option value={g.id}
+                >{g.name}{g.scope === 'personal'
+                  ? ` (${t('templates.badgePersonal')})`
+                  : ''}</option
+              >
+            {/each}
+            {#if p.guidelineId && !guidelines.some((g) => g.id === p.guidelineId)}
+              <option value={p.guidelineId}>{p.guidelineName}</option>
+            {/if}
           </select>
-          <span class="hint">{t('projects.sharingHint')}</span>
         </label>
-      {/if}
-    </div>
-  {:else}
-    <p class="muted">
-      {t('projects.guideline')}: {p.guidelineName ?? '–'} · {t('projects.owner', {
-        name: p.ownerName,
-      })}
-    </p>
-  {/if}
+        {#if p.canShare}
+          <label>
+            {t('projects.sharing')}
+            <select
+              value={p.sharing}
+              onchange={(e) => changeSharing(e.currentTarget.value as ProjectSharing)}
+            >
+              <option value="private">{t('projects.sharing_private')}</option>
+              <option value="company_read">{t('projects.sharing_company_read')}</option>
+              <option value="company_write">{t('projects.sharing_company_write')}</option>
+            </select>
+            <span class="hint">{t('projects.sharingHint')}</span>
+          </label>
+        {/if}
+      </div>
+    {:else}
+      <p class="muted">
+        {t('projects.guideline')}: {p.guidelineName ?? '–'} · {t('projects.owner', {
+          name: p.ownerName,
+        })}
+      </p>
+    {/if}
+  </section>
 
-  <fieldset class="stack" disabled={ro}>
-    <div class="form-row">
+  <fieldset class="sec" disabled={ro}>
+    <h3>{t('plan.addressing')}</h3>
+    <div class="grid2">
       <label>
         {t('plan.scheme')}
         <select
@@ -229,7 +235,9 @@
         <span class="hint">{t('plan.firstSubHint')}</span>
       </label>
     </div>
+  </fieldset>
 
+  <fieldset class="sec" disabled={ro}>
     <h3>{t('plan.mainGroups')}</h3>
     <div class="mglist">
       {#each plan.mainGroups as mg, i (mg.number)}
@@ -261,10 +269,12 @@
         >+ {t('templates.addMainGroup')}</button
       >
     </div>
+  </fieldset>
 
-    {#if plan.addressScheme === 'three_level' && middles.length}
+  {#if plan.addressScheme === 'three_level' && middles.length}
+    <fieldset class="sec" disabled={ro}>
       <h3>{t('plan.groupNames')}</h3>
-      <span class="hint">{t('plan.groupNamesHint')}</span>
+      <p class="hint">{t('plan.groupNamesHint')}</p>
       <div class="mglist">
         {#each middles as m (m.key)}
           <div class="mgrow">
@@ -284,21 +294,24 @@
           </div>
         {/each}
       </div>
-    {/if}
-  </fieldset>
+    </fieldset>
+  {/if}
 
-  <h3>{t('plan.dangerZone')}</h3>
-  <div class="row wrap">
-    <button class="btn" type="button" onclick={() => (copying = true)}
-      >{t('projects.copyTitle')} …</button
-    >
-    {#if owner}
-      <button class="btn" type="button" onclick={archive}
-        >{p.archived ? t('projects.restore') : t('projects.archive')}</button
+  <section class="sec">
+    <h3>{t('plan.dangerZone')}</h3>
+    <div class="row wrap">
+      <button class="btn" type="button" onclick={() => (copying = true)}
+        >{t('projects.copyTitle')} …</button
       >
-      <button class="btn btn-danger" type="button" onclick={remove}>{t('projects.delete')}</button>
-    {/if}
-  </div>
+      {#if owner}
+        <button class="btn" type="button" onclick={archive}
+          >{p.archived ? t('projects.restore') : t('projects.archive')}</button
+        >
+        <button class="btn btn-danger" type="button" onclick={remove}>{t('projects.delete')}</button
+        >
+      {/if}
+    </div>
+  </section>
 </div>
 
 {#if copying}
@@ -316,11 +329,54 @@
     margin: 0;
     min-width: 0;
   }
+  /* Nicht über die ganze Breite großer Bildschirme ziehen */
+  .panel {
+    max-width: 60rem;
+  }
+  /* Abschnitt als Karte: Überschrift, dann die Felder */
+  .sec {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    min-width: 0;
+  }
+  .sec h3 {
+    margin: 0;
+  }
+  .sec p {
+    margin: 0;
+  }
+  /* Zwei Spalten, oben ausgerichtet: Hinweise unter einem Feld verschieben das Nachbarfeld nicht */
+  .grid2 {
+    display: grid;
+    gap: 0.75rem 1rem;
+    align-items: start;
+  }
+  @media (min-width: 700px) {
+    .grid2 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .grid2 > label {
+    min-width: 0;
+  }
+  @media (max-width: 600px) {
+    .sec {
+      padding: 0.75rem;
+    }
+    .mgrow {
+      grid-template-columns: 2.5rem 1fr auto;
+    }
+  }
   .mglist {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-    max-width: 520px;
+    max-width: 32rem;
   }
   .mgrow {
     display: grid;

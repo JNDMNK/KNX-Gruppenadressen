@@ -796,7 +796,9 @@
     "check_bus_load_high": "Linie {line}: Buslast {ma} mA bei {supply} mA ({pct} %) – wenig Reserve.",
     "check_no_supply": "Linie {line}: {ma} mA Buslast, aber keine Spannungsversorgung eingetragen.",
     "check_pa_duplicate": "Physikalische Adresse doppelt vergeben: {addresses}.",
-    "check_pa_invalid": "{count} Gerät(e) mit ungültiger physikalischer Adresse: {devices}."
+    "check_pa_invalid": "{count} Gerät(e) mit ungültiger physikalischer Adresse: {devices}.",
+    "access": "Richtlinie und Freigabe",
+    "addressing": "Adressierung"
   },
   "csv": {
     "exportShort": "Export",
