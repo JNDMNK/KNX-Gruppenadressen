@@ -1,6 +1,12 @@
 import { sql } from 'drizzle-orm';
 import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { DeviceProfile, PlanInput, RoomTemplate, TemplateObject } from '@ga-planer/shared';
+import type {
+  AddressRange,
+  DeviceProfile,
+  PlanInput,
+  RoomTemplate,
+  TemplateObject,
+} from '@ga-planer/shared';
 
 /**
  * Hinweis zur Portierbarkeit (PostgreSQL): IDs sind Text-UUIDs, Zeitstempel sind
@@ -199,6 +205,11 @@ export const guidelines = sqliteTable(
     /** Raumvorlagen; Funktionen über ihren Namen referenziert */
     roomTemplates: text('room_templates', { mode: 'json' })
       .$type<RoomTemplate[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    /** Gerätenummern-Bereiche nach Gerätetyp */
+    addressRanges: text('address_ranges', { mode: 'json' })
+      .$type<AddressRange[]>()
       .notNull()
       .default(sql`'[]'`),
     createdByUserId: text('created_by_user_id'),

@@ -59,6 +59,32 @@ function samplePlan(base: Plan): Plan {
 }
 
 describe('Projekte', () => {
+  it('übernimmt Gerätenummern-Bereiche aus der Richtlinie', async () => {
+    const g = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
+    const ranges = [
+      { label: 'Aktoren', types: ['switch', 'dimmer'], from: 10, to: 100 },
+      { label: 'Sensoren', types: ['sensor'], from: 120, to: 200 },
+    ];
+    const res = await a.member.request('PATCH', `/api/templates/guidelines/${g.id}`, {
+      addressRanges: ranges,
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    // Teil-Update lässt die übrigen Felder stehen
+    expect(res.json()).toMatchObject({ name: 'Beispielrichtlinie', addressRanges: ranges });
+    expect(res.json().mainGroups).toHaveLength(4);
+    const bad = await a.member.request('PATCH', `/api/templates/guidelines/${g.id}`, {
+      addressRanges: [{ types: ['sensor'], from: 50, to: 10 }],
+    });
+    expect(bad.statusCode).toBe(400);
+
+    const p = await createProject(a.member, { guidelineId: g.id });
+    expect(p.plan.addressRanges).toEqual(ranges);
+    const fns = (await a.member.get(`/api/projects/${p.id}/functions`)).json();
+    expect(fns.guideline.addressRanges).toEqual(ranges);
+    const exp = await a.member.get(`/api/templates/guidelines/${g.id}/export`);
+    expect(exp.json().guideline.addressRanges).toEqual(ranges);
+  });
+
   it('anlegen mit Richtlinie, Plan speichern, Revision und Konflikt', async () => {
     const g = (await a.member.post('/api/templates/example', { scope: 'personal' })).json();
     const p = await createProject(a.member, { guidelineId: g.id });

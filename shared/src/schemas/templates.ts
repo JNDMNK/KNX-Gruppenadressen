@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DPT_PATTERN, normalizeDpt } from '../dpt.js';
 import { DEFAULT_NAME_PATTERN, unknownPlaceholders } from '../naming.js';
+import { addressRangeSchema, addressRangesSchema, MAX_ADDRESS_RANGES } from './address-ranges.js';
 
 export const ADDRESS_SCHEMES = ['three_level', 'two_level'] as const;
 export type AddressScheme = (typeof ADDRESS_SCHEMES)[number];
@@ -86,14 +87,14 @@ export const mainGroupSchema = z.object({
 });
 export type MainGroup = z.output<typeof mainGroupSchema>;
 
-const mainGroupsSchema = z
+const mainGroupsList = z
   .array(mainGroupSchema)
   .max(32)
-  .default([])
   .refine((list) => new Set(list.map((g) => g.number)).size === list.length, {
     error: 'duplicate_main_group',
   })
   .transform((list) => [...list].sort((a, b) => a.number - b.number));
+const mainGroupsSchema = mainGroupsList.default([]);
 
 /** Inhalt einer Funktionsvorlage (ohne IDs) – identisch für API und Export. */
 export const functionTemplateDataSchema = z
@@ -197,6 +198,8 @@ export const guidelineBaseSchema = z.object({
   description: text(2000).default(''),
   addressScheme: z.enum(ADDRESS_SCHEMES).default('three_level'),
   mainGroups: mainGroupsSchema,
+  /** Gerätenummern-Bereiche nach Gerätetyp, werden in neue Projekte übernommen */
+  addressRanges: addressRangesSchema,
 });
 
 export const createGuidelineSchema = guidelineBaseSchema.extend({
@@ -204,7 +207,14 @@ export const createGuidelineSchema = guidelineBaseSchema.extend({
 });
 export type CreateGuidelineInput = z.input<typeof createGuidelineSchema>;
 
-export const updateGuidelineSchema = guidelineBaseSchema.partial();
+/** Teil-Update: fehlende Felder bleiben unverändert (keine Standardwerte) */
+export const updateGuidelineSchema = z.object({
+  name: guidelineBaseSchema.shape.name.optional(),
+  description: z.string().trim().max(2000, { error: 'too_long' }).optional(),
+  addressScheme: z.enum(ADDRESS_SCHEMES).optional(),
+  mainGroups: mainGroupsList.optional(),
+  addressRanges: z.array(addressRangeSchema).max(MAX_ADDRESS_RANGES).optional(),
+});
 export type UpdateGuidelineInput = z.input<typeof updateGuidelineSchema>;
 
 export const copyGuidelineSchema = z.object({

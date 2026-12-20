@@ -3,6 +3,21 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.7.0] – 2026-12-20
+
+### Neu
+
+- **Gerätenummern nach Gerätetyp:** Physikalische Adressen werden nicht mehr nur fortlaufend ab 1 vergeben. Im Reiter „Topologie“ legst du Bereiche je Gerätetyp fest, z. B. Aktoren 10–100 und Sensoren 120–200, oder feiner Schaltaktoren 50–69 und Heizungsaktoren 70–89. Bereiche dürfen ineinander liegen, es gilt die genaueste Regel. Ist ein Bereich voll, geht es mit Nummern außerhalb aller Bereiche weiter.
+- **Vorlagen für die Bereiche:** „Einfach“ (System 1–9, Aktoren 10–100, Sensoren 120–200) und „Detailliert“ (je Aktortyp ein eigener Bereich). Eine Vorschau zeigt, welche Nummern jeder Gerätetyp bekommt.
+- **Bereiche in der Richtlinie:** Eine Richtlinie kann Bereiche enthalten. Neue Projekte übernehmen sie, ebenso Export und Import der Richtlinie.
+- Die Bereiche gelten beim Zuordnen zu einer Linie, bei „Fehlende Adressen vergeben“, bei „Neu nummerieren“ und für den Adressvorschlag beim Hinzufügen eines Geräts. Der Vorschlag folgt dem gewählten Gerätetyp.
+- Geräte außerhalb ihres Bereichs werden in der Topologie markiert. „Neu nummerieren“ sortiert sie ein.
+
+### Behoben
+
+- Ein Teil-Update einer Richtlinie über die API setzte nicht mitgeschickte Felder (Beschreibung, Schema, Hauptgruppen) auf ihre Standardwerte zurück.
+- Topologie: Die Auswahl „Alle in Linie …“ ist nicht mehr über die ganze Breite gezogen.
+
 ## [0.6.2] – 2026-12-20
 
 ### Geändert

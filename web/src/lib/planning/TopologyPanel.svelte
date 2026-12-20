@@ -5,19 +5,35 @@
     LINE_SEGMENT_DEVICES,
     lineKey,
     moveToLine,
+    numberInRange,
     newId,
     numberLine,
     parsePhysicalAddress,
     SUPPLY_SIZES,
     topology,
+    type AddressRange,
     type Device,
     type LineInfo,
   } from '@ga-planer/shared';
+  import AddressRangesEditor from './AddressRangesEditor.svelte';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { t } from '$lib/i18n';
   import type { PlanEditor } from './editor.svelte';
 
-  let { editor }: { editor: PlanEditor } = $props();
+  let {
+    editor,
+    guideline = null,
+  }: {
+    editor: PlanEditor;
+    /** Projekt-Richtlinie mit ihren Gerätenummern-Bereichen */
+    guideline?: { name: string; ranges: AddressRange[] } | null;
+  } = $props();
+
+  const ranges = $derived(editor.readPlan.addressRanges ?? []);
+  function setRanges(next: AddressRange[]) {
+    editor.change((p) => void (p.addressRanges = next));
+    message = '';
+  }
 
   const ro = $derived(editor.readOnly);
   const topo = $derived(topology(editor.readPlan));
@@ -166,6 +182,8 @@
     <p class="muted small">{t('topology.hint')}</p>
   </div>
 
+  <AddressRangesEditor {ranges} readonly={ro} onchange={setRanges} fromGuideline={guideline} />
+
   {#if !ro}
     <form class="addform" onsubmit={addLine}>
       <label
@@ -313,6 +331,10 @@
         </p>
       {/if}
 
+      {#if l.outOfRange}
+        <p class="small warn">{t('topology.outOfRange', { count: l.outOfRange })}</p>
+      {/if}
+
       {#if l.devices.length}
         <div class="tablewrap">
           <table class="tbl">
@@ -378,7 +400,10 @@
 {#snippet deviceRow(d: Device)}
   {@const pa = parsePhysicalAddress(d.physicalAddress)}
   <tr>
-    <td class="mono" class:warn={!!d.physicalAddress && !pa}
+    <td
+      class="mono"
+      class:warn={(!!d.physicalAddress && !pa) ||
+        (!!pa && pa.device !== null && !numberInRange(ranges, d.type, pa.device))}
       >{d.physicalAddress || '–'}{#if pa && pa.device === null}<span class="muted"
           >{isPowerSupply(d) ? ` ${t('topology.supplyNoNumber')}` : '?'}</span
         >{/if}</td
@@ -457,6 +482,10 @@
   }
   .lname {
     max-width: 16rem;
+  }
+  .lhead select {
+    width: auto;
+    max-width: 100%;
   }
   .meters {
     display: grid;

@@ -144,11 +144,15 @@ export default async function projectRoutes(app: FastifyInstance) {
       const current = planSchema.parse(p.plan);
       if (current.positions.length === 0) {
         plan = { ...current, addressScheme: g.addressScheme, mainGroups: g.mainGroups };
+        if (!current.addressRanges.length) plan.addressRanges = g.addressRanges ?? [];
       } else {
         // Hauptgruppen-Namen ergänzen, bestehende bleiben
         const known = new Set(current.mainGroups.map((m) => m.number));
         plan = {
           ...current,
+          addressRanges: current.addressRanges.length
+            ? current.addressRanges
+            : (g.addressRanges ?? []),
           mainGroups: [
             ...current.mainGroups,
             ...g.mainGroups.filter((m) => !known.has(m.number)),
@@ -362,6 +366,7 @@ export default async function projectRoutes(app: FastifyInstance) {
         name: g.name,
         addressScheme: g.addressScheme,
         scope: g.ownerCompanyId ? 'company' : 'personal',
+        addressRanges: g.addressRanges ?? [],
       },
       functions: fns,
       roomTemplates: cleanRoomTemplates(

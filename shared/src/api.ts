@@ -1,3 +1,4 @@
+import type { AddressRange } from './schemas/address-ranges.js';
 import type { LicenseData, LicenseInfo } from './license.js';
 import type {
   AddressScheme,
@@ -196,6 +197,7 @@ export interface FunctionTemplateView extends FunctionTemplateData {
 
 export interface GuidelineDetail extends GuidelineSummary {
   mainGroups: MainGroup[];
+  addressRanges: AddressRange[];
   functions: FunctionTemplateView[];
   roomTemplates: RoomTemplate[];
 }
@@ -268,6 +270,7 @@ export interface ProjectFunctions {
     name: string;
     addressScheme: AddressScheme;
     scope: TemplateScope;
+    addressRanges: AddressRange[];
   } | null;
   functions: FunctionTemplateView[];
   /** Raumvorlagen der Richtlinie (nur mit vorhandenen Funktionen) */

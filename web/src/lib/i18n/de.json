@@ -1656,7 +1656,8 @@
     "busMaOf": "Stromaufnahme von {device} in mA",
     "supplyShort": "Versorgung",
     "supplyOf": "Spannungsversorgung der Linie {line} in mA",
-    "supplyNoNumber": "(Versorgung, ohne Nummer)"
+    "supplyNoNumber": "(Versorgung, ohne Nummer)",
+    "outOfRange": "{count} Gerät(e) außerhalb des Nummernbereichs ihres Gerätetyps (markiert). „Neu nummerieren“ sortiert sie ein."
   },
   "license": {
     "title": "Lizenz",
@@ -1823,5 +1824,32 @@
     "unsupported": "Dieser Browser unterstützt keine Push-Benachrichtigungen.",
     "denied": "Benachrichtigungen sind für diese Seite blockiert. Erlaube sie in den Browser-Einstellungen und lade die Seite neu.",
     "iosInstall": "Auf iPhone und iPad funktionieren Push-Benachrichtigungen nur, wenn der GA-Planer zum Home-Bildschirm hinzugefügt wurde (Teilen → „Zum Home-Bildschirm“). Öffne ihn danach von dort."
+  },
+  "ranges": {
+    "title": "Gerätenummern nach Gerätetyp",
+    "none": "fortlaufend ab 1",
+    "hint": "Legt fest, welche Gerätenummern (letzte Stelle der physikalischen Adresse) ein Gerätetyp bekommt, z. B. Aktoren 10–100 und Sensoren 120–200. Bereiche dürfen ineinander liegen: Es gilt die genaueste Regel (z. B. Schaltaktoren 50–69 innerhalb von Aktoren 10–100). Gilt beim automatischen Nummerieren, beim Zuordnen zu einer Linie und für den Adressvorschlag beim Anlegen von Geräten.",
+    "preset": "Vorlage übernehmen",
+    "presetChoose": "Vorlage wählen …",
+    "preset_none": "Keine Bereiche (fortlaufend ab 1)",
+    "preset_simple": "Einfach: System 1–9, Aktoren 10–100, Sensoren 120–200",
+    "preset_detailed": "Detailliert: je Aktortyp ein eigener Bereich",
+    "preset_guideline": "Aus der Richtlinie „{name}“",
+    "replaceTitle": "Bereiche ersetzen?",
+    "replaceMessage": "Die bisherigen Bereiche werden durch die Vorlage ersetzt. Bereits vergebene Adressen bleiben, bis du eine Linie neu nummerierst.",
+    "replace": "Ersetzen",
+    "label": "Bezeichnung, z. B. Schaltaktoren",
+    "from": "von",
+    "to": "bis",
+    "remove": "Bereich entfernen",
+    "types": "Gerätetypen",
+    "add": "+ Bereich",
+    "preview": "So werden Nummern vergeben",
+    "outside": "ohne Regel",
+    "fallback": "Ist ein Bereich voll, geht es mit Nummern außerhalb aller Bereiche weiter. Gerätenummern außerhalb ihres Bereichs werden in der Topologie markiert.",
+    "guidelineTitle": "Gerätenummern nach Gerätetyp",
+    "guidelineHint": "Neue Projekte mit dieser Richtlinie übernehmen die Bereiche. Im Projekt lassen sie sich im Reiter Topologie anpassen.",
+    "addType": "+ Gerätetyp",
+    "removeType": "{type} entfernen"
   }
 }

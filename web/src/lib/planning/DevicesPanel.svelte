@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { flushSync, onMount, tick } from 'svelte';
+  import { flushSync, onMount, tick, untrack } from 'svelte';
   import {
     assignFromEtsLinks,
     assignWithSiblings,
@@ -345,6 +345,17 @@
   let searching = $state(false);
   let searchInput = $state<HTMLInputElement | null>(null);
   let newPa = $state('');
+  /** Adresse wurde vorgeschlagen (nicht getippt): folgt dem Gerätetyp */
+  let paAuto = $state(false);
+  $effect(() => {
+    const ty = newType;
+    untrack(() => {
+      if (!paAuto) return;
+      const p = parsePhysicalAddress(newPa);
+      if (p && p.device !== null)
+        newPa = nextFreeAddress(editor.readPlan, p.area, p.line, ty) ?? newPa;
+    });
+  });
   let addedText = $state('');
   const paError = $derived.by(() => {
     const r = checkPhysicalAddress(editor.readPlan, newPa);
@@ -353,7 +364,7 @@
   /** Nächste freie physikalische Adresse je bekannter Linie */
   const paSuggestions = $derived(
     topology(editor.readPlan)
-      .lines.map((l) => nextFreeAddress(editor.readPlan, l.area, l.line))
+      .lines.map((l) => nextFreeAddress(editor.readPlan, l.area, l.line, newType))
       .filter((a): a is string => !!a),
   );
   /** Suchtext je Katalogeintrag (Hersteller, Bezeichnung, Artikelnummer, Typ, Beschreibung) */
@@ -589,8 +600,9 @@
     const parsed = parsePhysicalAddress(pa);
     newPa =
       parsed && parsed.device !== null
-        ? (nextFreeAddress(editor.readPlan, parsed.area, parsed.line) ?? '')
+        ? (nextFreeAddress(editor.readPlan, parsed.area, parsed.line, newType) ?? '')
         : '';
+    paAuto = !!newPa;
   }
 
   function update(id: string, fn: (d: Device) => void, coalesce?: string) {
@@ -986,6 +998,7 @@
             <input
               class="mono"
               bind:value={newPa}
+              oninput={() => (paAuto = false)}
               maxlength="20"
               placeholder={paSuggestions[0] ?? '1.1.1'}
               list="pa-suggest"

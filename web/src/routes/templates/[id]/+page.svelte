@@ -3,12 +3,14 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type {
+    AddressRange,
     FunctionTemplateView,
     GuidelineDetail,
     MainGroup,
     TemplatesOverview,
   } from '@ga-planer/shared';
   import RoomTemplatesEditor from '$lib/components/RoomTemplatesEditor.svelte';
+  import AddressRangesEditor from '$lib/planning/AddressRangesEditor.svelte';
   import TemplateIcon from '$lib/components/TemplateIcon.svelte';
   import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
@@ -26,6 +28,11 @@
   let scheme = $state<'three_level' | 'two_level'>('three_level');
   let mainGroups = $state<MainGroup[]>([]);
 
+  // Gerätenummern-Bereiche
+  let ranges = $state<AddressRange[]>([]);
+  let rangesDirty = $state(false);
+  let rangesMsg = $state('');
+
   // Kopieren
   let showCopy = $state(false);
   let copyScope = $state<'personal' | 'company'>('personal');
@@ -40,6 +47,22 @@
     description = d.description;
     scheme = d.addressScheme;
     mainGroups = d.mainGroups.map((m) => ({ ...m }));
+    ranges = (d.addressRanges ?? []).map((r) => ({ ...r, types: [...r.types] }));
+    rangesDirty = false;
+  }
+
+  async function saveRanges() {
+    error = rangesMsg = '';
+    try {
+      apply(
+        await apiPatch<GuidelineDetail>(`/api/templates/guidelines/${id}`, {
+          addressRanges: ranges,
+        }),
+      );
+      rangesMsg = t('common.saved');
+    } catch (err) {
+      error = errorMessage(err);
+    }
   }
 
   async function load() {
@@ -392,6 +415,29 @@
         <div><button class="btn btn-primary" type="submit">{t('common.save')}</button></div>
       </fieldset>
     </form>
+
+    <section class="card stack">
+      <h2>{t('ranges.guidelineTitle')}</h2>
+      <span class="hint">{t('ranges.guidelineHint')}</span>
+      <AddressRangesEditor
+        {ranges}
+        readonly={!g.editable}
+        open
+        onchange={(next) => {
+          ranges = next;
+          rangesDirty = true;
+          rangesMsg = '';
+        }}
+      />
+      {#if g.editable}
+        <div class="row">
+          <button class="btn btn-primary" type="button" disabled={!rangesDirty} onclick={saveRanges}
+            >{t('common.save')}</button
+          >
+          {#if rangesMsg}<span class="muted" role="status">{rangesMsg}</span>{/if}
+        </div>
+      {/if}
+    </section>
   {/if}
 </div>
 

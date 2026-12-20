@@ -168,6 +168,7 @@ export function toDetail(db: Db, user: SessionUser, g: Guideline): GuidelineDeta
   return {
     ...toSummary(db, user, g, companyOnlyTemplates(db, user), fns.length),
     mainGroups: g.mainGroups,
+    addressRanges: g.addressRanges ?? [],
     functions: fns.map(rowToFunctionView),
     roomTemplates: cleanRoomTemplates(
       g.roomTemplates,
@@ -211,6 +212,7 @@ export function exportData(db: Db, g: Guideline): GuidelineExportData {
     description: g.description,
     addressScheme: g.addressScheme,
     mainGroups: g.mainGroups,
+    addressRanges: g.addressRanges ?? [],
     functions: functionsOf(db, g.id).map(rowToFunctionData),
   };
   // Nur Raumvorlagen mit vorhandenen Funktionen exportieren
@@ -314,6 +316,7 @@ export function insertGuideline(
       addressScheme: data.addressScheme,
       mainGroups: ensureMainGroups(data.mainGroups, data.functions),
       roomTemplates: data.roomTemplates ?? [],
+      addressRanges: data.addressRanges ?? [],
       createdByUserId: createdBy,
       createdAt: nowMs,
       updatedAt: nowMs,
@@ -336,6 +339,7 @@ export function replaceGuidelineContent(tx: Tx, g: Guideline, data: GuidelineExp
       addressScheme: data.addressScheme,
       mainGroups: ensureMainGroups(data.mainGroups, data.functions),
       roomTemplates: data.roomTemplates ?? [],
+      addressRanges: data.addressRanges ?? [],
       updatedAt: Date.now(),
     })
     .where(eq(guidelines.id, g.id))

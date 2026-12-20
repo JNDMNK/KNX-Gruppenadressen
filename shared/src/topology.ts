@@ -1,4 +1,5 @@
-import type { BusLine, Device, Plan } from './schemas/projects.js';
+import { numberInRange, numberOrder } from './address-ranges.js';
+import type { BusLine, Device, DeviceType, Plan } from './schemas/projects.js';
 
 /**
  * KNX-Topologie: Bereiche und Linien, physikalische Adressen und Buslast.
@@ -83,6 +84,8 @@ export interface LineInfo {
   duplicates: number[];
   /** Geräte ohne Gerätenummer */
   unnumbered: number;
+  /** Geräte, deren Nummer außerhalb des Bereichs ihres Gerätetyps liegt */
+  outOfRange: number;
 }
 
 export interface Topology {
@@ -114,6 +117,7 @@ export function topology(plan: Plan): Topology {
         load: null,
         duplicates: [],
         unnumbered: 0,
+        outOfRange: 0,
       };
       map.set(key, l);
     } else if (def && !l.def) {
@@ -137,6 +141,7 @@ export function topology(plan: Plan): Topology {
     }
     get(pa.area, pa.line, null).devices.push(d);
   }
+  const ranges = plan.addressRanges ?? [];
   for (const l of map.values()) {
     const seen = new Set<number>();
     const dup = new Set<number>();
@@ -147,8 +152,11 @@ export function topology(plan: Plan): Topology {
       else l.busMa += d.busMa;
       const n = parsePhysicalAddress(d.physicalAddress)!.device;
       if (n === null) l.unnumbered++;
-      else if (seen.has(n)) dup.add(n);
-      else seen.add(n);
+      else {
+        if (seen.has(n)) dup.add(n);
+        else seen.add(n);
+        if (!numberInRange(ranges, d.type, n)) l.outOfRange++;
+      }
     }
     l.busMa = Math.round(l.busMa * 10) / 10;
     l.duplicates = [...dup].sort((a, b) => a - b);
@@ -161,7 +169,10 @@ export function topology(plan: Plan): Topology {
   return { lines, unassigned, invalid };
 }
 
-/** Nächste freie Gerätenummern einer Linie (ab 1) */
+/**
+ * Vergibt freie Gerätenummern einer Linie: nach den Bereichen des Gerätetyps
+ * (`plan.addressRanges`), ohne Bereiche fortlaufend ab 1; Lücken werden genutzt.
+ */
 function freeNumbers(plan: Plan, area: number, line: number, except: Set<string>) {
   const used = new Set<number>();
   for (const d of plan.devices) {
@@ -169,11 +180,15 @@ function freeNumbers(plan: Plan, area: number, line: number, except: Set<string>
     const pa = parsePhysicalAddress(d.physicalAddress);
     if (pa && pa.area === area && pa.line === line && pa.device !== null) used.add(pa.device);
   }
-  let n = 0;
-  return () => {
-    do n++;
-    while (used.has(n));
-    return n <= MAX_DEVICE_NUMBER ? n : null;
+  const ranges = plan.addressRanges ?? [];
+  const orders = new Map<DeviceType, number[]>();
+  return (type: DeviceType): number | null => {
+    let order = orders.get(type);
+    if (!order) orders.set(type, (order = numberOrder(ranges, type)));
+    const n = order.find((x) => !used.has(x));
+    if (n === undefined) return null;
+    used.add(n);
+    return n;
   };
 }
 
@@ -191,7 +206,7 @@ export function moveToLine(plan: Plan, deviceIds: string[], area: number, line: 
   });
   const next = freeNumbers(plan, area, line, new Set(todo.map((d) => d.id)));
   for (const d of todo) {
-    const num = isPowerSupply(d) ? null : next();
+    const num = isPowerSupply(d) ? null : next(d.type);
     d.physicalAddress = num === null ? `${area}.${line}.` : `${area}.${line}.${num}`;
   }
   return todo.length;
@@ -213,7 +228,7 @@ export function numberLine(plan: Plan, area: number, line: number, renumber = fa
   const next = freeNumbers(plan, area, line, new Set(todo.map((d) => d.id)));
   let n = 0;
   for (const d of todo) {
-    const num = next();
+    const num = next(d.type);
     const pa = num === null ? `${area}.${line}.` : `${area}.${line}.${num}`;
     if (pa !== d.physicalAddress) n++;
     d.physicalAddress = pa;
@@ -221,9 +236,17 @@ export function numberLine(plan: Plan, area: number, line: number, renumber = fa
   return n;
 }
 
-/** Nächste freie physikalische Adresse einer Linie, z. B. "1.1.7" (null: Linie voll) */
-export function nextFreeAddress(plan: Plan, area: number, line: number): string | null {
-  const n = freeNumbers(plan, area, line, new Set())();
+/**
+ * Nächste freie physikalische Adresse einer Linie für einen Gerätetyp, z. B. "1.1.7"
+ * (null: Linie voll)
+ */
+export function nextFreeAddress(
+  plan: Plan,
+  area: number,
+  line: number,
+  type: DeviceType = 'other',
+): string | null {
+  const n = freeNumbers(plan, area, line, new Set())(type);
   return n === null ? null : `${area}.${line}.${n}`;
 }
 

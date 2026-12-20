@@ -8,6 +8,8 @@ import {
   mainGroupSchema,
 } from './templates.js';
 import { deviceProfileSchema } from './knx-profile.js';
+import { addressRangesSchema } from './address-ranges.js';
+import { DEVICE_TYPES } from './device-types.js';
 
 export const PROJECT_SHARING = ['private', 'company_read', 'company_write'] as const;
 export type ProjectSharing = (typeof PROJECT_SHARING)[number];
@@ -87,19 +89,7 @@ export const freeAddressSchema = z.object({
 });
 export type FreeAddress = z.output<typeof freeAddressSchema>;
 
-/** Aktortypen für die Kanalplanung */
-export const DEVICE_TYPES = [
-  'switch',
-  'dimmer',
-  'dali',
-  'blind',
-  'heating',
-  'input',
-  'sensor',
-  'system',
-  'other',
-] as const;
-export type DeviceType = (typeof DEVICE_TYPES)[number];
+export { DEVICE_TYPES, type DeviceType } from './device-types.js';
 /** Höchstzahl Kanäle eines Geräts (DALI-Gateway mit 4 Linien à 64 EVG) */
 export const MAX_CHANNELS = 256;
 /** Höchstzahl DALI-Linien eines Gateways */
@@ -231,6 +221,8 @@ export const planSchema = z.object({
   lines: z.array(busLineSchema).max(256).default([]),
   /** Angelegte Verteiler (zur Auswahl beim Anlegen von Geräten, auch ohne Geräte) */
   cabinets: z.array(z.string().trim().min(1).max(60)).max(100).default([]),
+  /** Gerätenummern-Bereiche nach Gerätetyp (leer = fortlaufend ab 1) */
+  addressRanges: addressRangesSchema,
 });
 export type Plan = z.output<typeof planSchema>;
 export type PlanInput = z.input<typeof planSchema>;

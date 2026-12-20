@@ -1,0 +1,1 @@
+ALTER TABLE `guidelines` ADD `address_ranges` text DEFAULT '[]' NOT NULL;

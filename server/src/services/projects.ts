@@ -236,6 +236,7 @@ export function emptyPlan(g: Guideline | null): Plan {
   return planSchema.parse({
     addressScheme: g?.addressScheme ?? 'three_level',
     mainGroups: g?.mainGroups ?? [],
+    addressRanges: g?.addressRanges ?? [],
   });
 }
 

@@ -429,7 +429,14 @@
         {:else if leftTab === 'devices'}
           <section class="card"><DevicesPanel {editor} /></section>
         {:else if leftTab === 'topology'}
-          <section class="card"><TopologyPanel {editor} /></section>
+          <section class="card">
+            <TopologyPanel
+              {editor}
+              guideline={fns.guideline
+                ? { name: fns.guideline.name, ranges: fns.guideline.addressRanges ?? [] }
+                : null}
+            />
+          </section>
         {:else if leftTab === 'versions'}
           <section class="card"><VersionsPanel {editor} /></section>
           <section class="card"><SharesPanel {editor} /></section>

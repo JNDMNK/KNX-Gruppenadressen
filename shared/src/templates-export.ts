@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AddressRange } from './schemas/address-ranges.js';
 import {
   functionTemplateDataSchema,
   guidelineBaseSchema,
@@ -68,6 +69,8 @@ export interface GuidelineExportData {
   functions: FunctionTemplateData[];
   /** Raumvorlagen (ältere Exporte haben keine) */
   roomTemplates?: RoomTemplate[];
+  /** Gerätenummern-Bereiche (ältere Exporte haben keine) */
+  addressRanges?: AddressRange[];
 }
 
 export function buildGuidelineExport(g: GuidelineExportData, appVersion: string): GuidelineExport {
@@ -76,7 +79,7 @@ export function buildGuidelineExport(g: GuidelineExportData, appVersion: string)
     schemaVersion: TEMPLATE_EXPORT_SCHEMA_VERSION,
     appVersion,
     exportedAt: new Date().toISOString(),
-    guideline: { ...g, roomTemplates: g.roomTemplates ?? [] },
+    guideline: { ...g, roomTemplates: g.roomTemplates ?? [], addressRanges: g.addressRanges ?? [] },
   };
 }
 
