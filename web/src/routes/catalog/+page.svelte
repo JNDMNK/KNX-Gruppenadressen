@@ -47,7 +47,7 @@
   let onlyFav = $state(false);
   let sortKey = $state<CatalogSortKey>('manufacturer');
   let sortDir = $state<'asc' | 'desc'>('asc');
-  /** Aktionsmenü in der Tabelle: offen für Artikel-ID, Position am Knopf */
+  /** Offenes Aktionsmenü ("t:<id>" Tabelle, "c:<id>" Karte auf dem Handy), Position am Knopf */
   let menuFor = $state<string | null>(null);
   /** Scrollposition beim Öffnen: kleines Nachscrollen (z. B. Knopf ins Bild) schließt nicht */
   let menuScroll = 0;
@@ -614,6 +614,44 @@
     {/if}
   {/snippet}
 
+  <!-- Aktionen im Menü „⋯“ (Tabelle: alle; Karte: alle außer Bearbeiten) -->
+  {#snippet actMenu(i: CatalogItemView, withEdit: boolean)}
+    {@const key = `${withEdit ? 't' : 'c'}:${i.id}`}
+    <button
+      class="btn btn-sm btn-ghost morebtn"
+      type="button"
+      aria-haspopup="menu"
+      aria-expanded={menuFor === key}
+      aria-label={t('catalog.actions', { name: i.name })}
+      title={t('catalog.actionsShort')}
+      onclick={(e) => toggleMenu(e, key)}>⋯</button
+    >
+    {#if menuFor === key}
+      <!-- svelte-ignore a11y_click_events_have_key_events -->
+      <div
+        class="actmenu"
+        role="menu"
+        tabindex="-1"
+        style:top={menuPos.top === null ? null : `${menuPos.top}px`}
+        style:bottom={menuPos.bottom === null ? null : `${menuPos.bottom}px`}
+        style:right={`${menuPos.right}px`}
+        onclick={() => (menuFor = null)}
+      >
+        {@render extraActs(i)}
+        {#if i.editable}
+          {#if withEdit}
+            <button class="btn btn-sm btn-ghost" type="button" onclick={() => openEdit(i)}
+              >{t('common.edit')}</button
+            >
+          {/if}
+          <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}
+            >{t('common.delete')}</button
+          >
+        {/if}
+      </div>
+    {/if}
+  {/snippet}
+
   {#snippet priceEditor(i: CatalogItemView)}
     <form
       class="priceedit"
@@ -783,41 +821,7 @@
                 <td class="num">{@render priceCell(i, 'list')}</td>
                 <td class="acts">
                   {#if i.editable || i.scope === 'global'}
-                    <button
-                      class="btn btn-sm btn-ghost morebtn"
-                      type="button"
-                      aria-haspopup="menu"
-                      aria-expanded={menuFor === i.id}
-                      aria-label={t('catalog.actions', { name: i.name })}
-                      title={t('catalog.actionsShort')}
-                      onclick={(e) => toggleMenu(e, i.id)}>⋯</button
-                    >
-                    {#if menuFor === i.id}
-                      <!-- svelte-ignore a11y_click_events_have_key_events -->
-                      <div
-                        class="actmenu"
-                        role="menu"
-                        tabindex="-1"
-                        style:top={menuPos.top === null ? null : `${menuPos.top}px`}
-                        style:bottom={menuPos.bottom === null ? null : `${menuPos.bottom}px`}
-                        style:right={`${menuPos.right}px`}
-                        onclick={() => (menuFor = null)}
-                      >
-                        {@render extraActs(i)}
-                        {#if i.editable}
-                          <button
-                            class="btn btn-sm btn-ghost"
-                            type="button"
-                            onclick={() => openEdit(i)}>{t('common.edit')}</button
-                          >
-                          <button
-                            class="btn btn-sm btn-ghost danger"
-                            type="button"
-                            onclick={() => remove(i)}>{t('common.delete')}</button
-                          >
-                        {/if}
-                      </div>
-                    {/if}
+                    {@render actMenu(i, true)}
                   {/if}
                 </td>
               </tr>
@@ -886,17 +890,12 @@
             {#if priceEdit === i.id}{@render priceEditor(i)}{/if}
             {#if i.editable || i.scope === 'global'}
               <div class="iacts">
-                {@render extraActs(i)}
                 {#if i.editable}
                   <button class="btn btn-sm" type="button" onclick={() => openEdit(i)}
                     >{t('common.edit')}</button
                   >
-                  <button
-                    class="btn btn-sm btn-ghost danger"
-                    type="button"
-                    onclick={() => remove(i)}>{t('common.delete')}</button
-                  >
                 {/if}
+                {@render actMenu(i, false)}
               </div>
             {/if}
           </li>
@@ -1149,8 +1148,10 @@
     align-items: center;
     gap: 0.5rem;
   }
-  .meta > span:first-child {
+  .meta > span {
+    flex: 1 1 auto;
     min-width: 0;
+    text-align: left;
     overflow-wrap: anywhere;
   }
   .meta .badge {
@@ -1183,9 +1184,12 @@
   }
   .iacts {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
+    align-items: center;
     gap: 0.4rem;
     margin-top: 0.2rem;
+    min-width: 0;
   }
   @media (max-width: 760px) {
     .tablewrap {

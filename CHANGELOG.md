@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.6.1] – 2026-12-20
+
+### Behoben
+
+- **Katalog auf dem Handy:** Bei vorgefertigten Artikeln lief die Aktionszeile (Firmenpreise, Übernehmen, Bearbeiten, Löschen) links aus der Karte heraus. Jetzt steht „Bearbeiten“ als Button in der Karte, die übrigen Aktionen im Menü „⋯“ wie am PC. Die Infozeile (Hersteller · Typ · Quelle) steht linksbündig neben dem Stern statt mittig.
+
 ## [0.6.0] – 2026-12-18
 
 ### Hinzugefügt
