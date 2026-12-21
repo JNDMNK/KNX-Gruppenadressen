@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exampleGuideline } from './example-guideline.js';
+import { isOpenObject } from './function-objects.js';
 import {
-  matchObjects,
+  profileChannelFor,
   addObjectLink,
   assignFromEtsLinks,
   mergeEtsLinks,
@@ -401,5 +402,42 @@ describe('Objekte von Systemgeräten', () => {
       { name: 'Deckenlicht Wohnen_RM_S', dpt: 'DPST-1-1' },
     ];
     expect(matchObjects(gas, ch, true).map((o) => o?.number)).toEqual([33, 34]);
+  });
+
+  it('Taster: Funktionen ohne feste Nummer (Dimmen, Wert) werden zugeordnet, aber nicht exportiert', () => {
+    const real = (number: number, text: string, func: string, dir: 'in' | 'out') => ({
+      number,
+      text,
+      func,
+      dpt: 'DPST-1-1',
+      size: '',
+      dir,
+      visible: true,
+    });
+    const ch = {
+      label: 'Rocker 1',
+      objects: [
+        real(33, 'Rocker 1 - Ausgang', 'Schalten', 'out'),
+        real(34, 'Rocker 1 - Eingang', 'Schalten Rückmeldung', 'in'),
+      ],
+    };
+    const device = { type: 'sensor', channels: [{}], profile: { channels: [ch] } } as never;
+    const objs = profileChannelFor(device, 0)!.objects;
+    expect(objs.slice(0, 2).map((o) => o.number)).toEqual([33, 34]);
+    expect(objs.some((o) => isOpenObject(o.number) && o.func === 'Dimmen relativ')).toBe(true);
+    const m = matchObjects(
+      [
+        { name: 'Licht_S', dpt: 'DPST-1-1' },
+        { name: 'Licht_D', dpt: 'DPST-3-7' },
+        { name: 'Licht_W', dpt: 'DPST-5-1' },
+        { name: 'Licht_RM_W', dpt: 'DPST-5-1' },
+      ],
+      profileChannelFor(device, 0),
+      true,
+    );
+    expect(m[0]?.number).toBe(33);
+    expect(m[1]?.func).toBe('Dimmen relativ');
+    expect(m[2]?.func).toBe('Helligkeitswert');
+    expect(m[3]?.func).toBe('Helligkeitswert Rückmeldung');
   });
 });

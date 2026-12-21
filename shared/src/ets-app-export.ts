@@ -1,3 +1,4 @@
+import { isOpenObject } from './function-objects.js';
 import { mainGroupLabel, middleGroupLabel } from './ets-csv.js';
 import { buildLinkList } from './knx-profile.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
@@ -59,8 +60,9 @@ export interface EtsAppLink {
 export interface EtsAppUnlinked {
   groupAddress: string;
   channel: string;
-  /** no_profile = keine Objektdaten hinterlegt, no_object = kein passendes Objekt gefunden */
-  reason: 'no_profile' | 'no_object';
+  /** no_profile = keine Objektdaten hinterlegt, no_object = kein passendes Objekt gefunden,
+   * open_number = Funktion gewählt, Objektnummer erst nach Parametrierung in der ETS bekannt */
+  reason: 'no_profile' | 'no_object' | 'open_number';
 }
 
 export interface EtsAppDevice {
@@ -220,6 +222,10 @@ export function buildEtsAppExport(
           channel: r.channelLabel,
           reason: r.noProfile ? 'no_profile' : 'no_object',
         });
+        continue;
+      }
+      if (isOpenObject(r.object.number)) {
+        dev.unlinked.push({ groupAddress: r.ga, channel: r.channelLabel, reason: 'open_number' });
         continue;
       }
       const k = `${r.object.number}|${r.ga}`;

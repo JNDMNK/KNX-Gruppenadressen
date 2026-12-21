@@ -1,3 +1,4 @@
+import { isOpenObject, openObjects } from './function-objects.js';
 import { daliPosition, deviceChannelLabel, instanceKey } from './devices.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import { MAX_DEVICE_LINKS, type Device, type DeviceLink, type Plan } from './schemas/projects.js';
@@ -110,6 +111,13 @@ export function matchObjects(
  * Fehlt die Schrittweite, wird der Objektblock des ersten Kanals fortlaufend vervielfacht.
  */
 export function profileChannelFor(device: Device, ci: number): ProfileChannel | undefined {
+  const ch = profileChannelBase(device, ci);
+  // Taster: dazu allgemeine Funktionsobjekte, deren Nummer die ETS erst beim Parametrieren vergibt
+  if (!ch || device.type !== 'sensor') return ch;
+  return { ...ch, objects: [...ch.objects, ...openObjects(ch.label)] };
+}
+
+function profileChannelBase(device: Device, ci: number): ProfileChannel | undefined {
   const profile = device.profile;
   if (!profile || ci < 0 || ci >= device.channels.length) return undefined;
   if (device.type !== 'dali') return profile.channels[ci];
@@ -339,7 +347,7 @@ export function linkHints(links: LinkDevice[]): Map<string, string> {
   for (const { rows } of links) {
     for (const r of rows) {
       const dev = r.physicalAddress ? `${r.deviceName} (${r.physicalAddress})` : r.deviceName;
-      const obj = r.object ? ` · Obj. ${r.object.number}` : '';
+      const obj = r.object && !isOpenObject(r.object.number) ? ` · Obj. ${r.object.number}` : '';
       map.set(r.gaKey, `${dev} ${r.channelLabel}${obj}`);
     }
   }
@@ -373,7 +381,7 @@ export function buildLinkCsv(links: LinkDevice[]): string {
       r.cabinet,
       r.channelLabel,
       r.functionLabel,
-      r.object ? String(r.object.number) : '',
+      r.object && !isOpenObject(r.object.number) ? String(r.object.number) : '',
       r.object?.text ?? '',
       r.object?.func ?? '',
       r.noProfile
@@ -382,7 +390,9 @@ export function buildLinkCsv(links: LinkDevice[]): string {
           ? 'kein passendes Objekt'
           : r.object.visible
             ? ''
-            : 'Parameter aktivieren',
+            : isOpenObject(r.object.number)
+              ? 'Nummer nach Parametrierung in der ETS'
+              : 'Parameter aktivieren',
       r.ga,
       r.gaName,
       formatDpt(r.dpt),
@@ -537,10 +547,12 @@ export function objectLinkBlocks(device: Device, result: PlanResult): ObjectLink
         : [];
   const blocks: ObjectLinkBlock[] = channels.map((c) => ({
     label: c.label,
-    objects: c.objects.map((o) => {
-      known.add(o.number);
-      return { object: o, links: byObject.get(o.number) ?? [] };
-    }),
+    objects: c.objects
+      .filter((o) => !isOpenObject(o.number))
+      .map((o) => {
+        known.add(o.number);
+        return { object: o, links: byObject.get(o.number) ?? [] };
+      }),
   }));
   const extra: ObjectLinkRow[] = [];
   for (const [number, links] of byObject) {

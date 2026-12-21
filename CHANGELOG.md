@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.9.0] – 2026-12-21
+
+### Neu
+
+- **Taster: Funktionen ohne feste Objektnummer:** Bei Tastern mit Funktionsbausteinen (z. B. Gira Tastsensor 4) kennt die Produktdatei nur die Voreinstellung „Schalten“; Dimmen, Wert, Jalousie usw. legt die ETS erst beim Parametrieren an. Die Objektauswahl der Verknüpfungsliste bietet deshalb zusätzlich allgemeine Funktionen an (Schalten, Rückmeldung, Dimmen relativ, Helligkeitswert, Jalousie, Szene …). Sie werden automatisch nach Datentyp zugeordnet (z. B. 3.007 → „Dimmen relativ“) und mit „Objektnummer vergibt die ETS“ gekennzeichnet. In CSV und Druck bleibt die Nummer leer; der ETS-App-Export führt sie als „ohne Objektnummer“ auf.
+
 ## [0.8.1] – 2026-12-21
 
 ### Behoben
