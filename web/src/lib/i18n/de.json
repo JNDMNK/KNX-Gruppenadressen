@@ -1577,6 +1577,8 @@
     "noProfile": "keine Objektliste – Objekt in der ETS suchen",
     "noMatch": "kein passendes Objekt gefunden",
     "needsParam": "erst nach Parametrierung sichtbar",
+    "openNumber": "Funktion:",
+    "openHint": "Objektnummer vergibt die ETS beim Parametrieren der Funktion",
     "withProfile": " Inklusive KNX-Objektliste für die Verknüpfungen.",
     "addProfile": "KNX-Objektliste aus Katalog übernehmen",
     "refreshProfile": "KNX-Objektliste aktualisieren",

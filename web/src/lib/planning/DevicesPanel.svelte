@@ -26,6 +26,7 @@
     daliLineSizes,
     deviceChannelLabel,
     MAX_DALI_LINES,
+    isOpenObject,
     profileChannelFor,
     setChannelObject,
     setDaliLineSizes,
@@ -124,7 +125,9 @@
   let extraLinks = $state<string | null>(null);
   const rowKey = (r: LinkRow) => `${r.gaKey}|${r.object?.number ?? ''}|${r.channel}`;
   const objectText = (o: { number: number; text: string; func: string }) =>
-    `${o.number} ${[o.text, o.func].filter(Boolean).join(' – ')}`.trim();
+    isOpenObject(o.number)
+      ? `${t('links.openNumber')} ${o.func}`
+      : `${o.number} ${[o.text, o.func].filter(Boolean).join(' – ')}`.trim();
 
   /** Objekt einer Gruppenadresse von Hand festlegen ('' = wieder automatisch) */
   function setRowObject(d: Device, r: LinkRow, value: string) {
@@ -159,9 +162,11 @@
       ? t('links.noProfile')
       : !r.object
         ? t('links.noMatch')
-        : r.object.visible
-          ? ''
-          : t('links.needsParam');
+        : isOpenObject(r.object.number)
+          ? t('links.openHint')
+          : r.object.visible
+            ? ''
+            : t('links.needsParam');
 
   // Katalog
   let catalog = $state<CatalogItemView[]>([]);
@@ -1515,7 +1520,9 @@
                           </select>
                           {#if r.manual}<span class="badge small">{t('links.manual')}</span>{/if}
                         {:else if r.object}
-                          <strong class="mono">{r.object.number}</strong>
+                          <strong class="mono"
+                            >{isOpenObject(r.object.number) ? '–' : r.object.number}</strong
+                          >
                           {r.object.func}
                           {#if r.manual}<span class="badge small">{t('links.manual')}</span>{/if}
                         {/if}

@@ -1,3 +1,4 @@
+import { isOpenObject, openObjects } from './function-objects.js';
 import { daliPosition, deviceChannelLabel, instanceKey } from './devices.js';
 import { addressId, generatePlan, type PlannedAddress, type PlanResult } from './planning.js';
 import { MAX_DEVICE_LINKS, type Device, type DeviceLink, type Plan } from './schemas/projects.js';
@@ -22,7 +23,8 @@ export function formatDpt(dpt: string): string {
 }
 
 const CHANNEL_NAME = /^\s*(?:kanal|channel|ausgang|output)\s*(?=[a-z0-9])[a-z]?\d{0,3}[a-z]?\b/i;
-const STATUS_WORDS = /(rückmeld|status|zustand|istwert|\brm\b|feedback|meldung)/i;
+const STATUS_WORDS =
+  /(rückmeld|status|zustand|istwert|(?<![a-zäöü])rm(?![a-zäöü])|feedback|meldung)/i;
 const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'eingang', 'ausgang', 'objekt', 'kanal']);
 const tokens = (s: string) =>
   s
@@ -31,7 +33,12 @@ const tokens = (s: string) =>
     .filter((w) => w.length >= 4 && !STOP.has(w));
 
 /** Wie gut passt ein Objekt zu einer Gruppenadresse (Name/Beschreibung + DPT)? */
-export function objectScore(ga: { name: string; dpt: string }, o: ProfileObject): number {
+export function objectScore(
+  ga: { name: string; dpt: string },
+  o: ProfileObject,
+  /** Sensor/Taster: „Ausgang“ sendet den Befehl, „Eingang“ empfängt die Rückmeldung */
+  sensor = false,
+): number {
   let score = 0;
   const gm = dptMain(ga.dpt);
   const om = dptMain(o.dpt);
@@ -47,7 +54,9 @@ export function objectScore(ga: { name: string; dpt: string }, o: ProfileObject)
   // "Ausgang"/"Output" im Objektnamen kennzeichnet Rückmeldungen (Gira: "A1 - Ausgang"),
   // nicht aber als Kanalname am Anfang (ABB: "Ausgang A - Direkt")
   const text = o.text.replace(CHANNEL_NAME, '');
-  const isStatus = o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(text);
+  const isStatus = sensor
+    ? o.dir === 'in' || STATUS_WORDS.test(o.func) || /eingang|input/i.test(text)
+    : o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(text);
   score += wantsStatus === isStatus ? 3 : -3;
   const words = new Set(tokens(o.func));
   let named = 0;
@@ -71,13 +80,14 @@ const MIN_SCORE = 4;
 export function matchObjects(
   gas: { name: string; dpt: string }[],
   channel: ProfileChannel | undefined,
+  sensor = false,
 ): (ProfileObject | null)[] {
   const result: (ProfileObject | null)[] = gas.map(() => null);
   if (!channel) return result;
   const pairs: { gi: number; o: ProfileObject; s: number }[] = [];
   gas.forEach((ga, gi) => {
     for (const o of channel.objects) {
-      const s = objectScore(ga, o);
+      const s = objectScore(ga, o, sensor);
       if (s >= MIN_SCORE) pairs.push({ gi, o, s });
     }
   });
@@ -98,8 +108,16 @@ export function matchObjects(
  * Objektliste eines Gerätekanals. Bei DALI-Gateways mit Modul-Objekten (z. B. Gira) steht in
  * der Produktdatei nur die erste Gruppe bzw. das erste EVG je DALI-Linie; die weiteren
  * ergeben sich über die Schrittweite (step) der Objekte: Position n → Nummer + n · step.
+ * Fehlt die Schrittweite, wird der Objektblock des ersten Kanals fortlaufend vervielfacht.
  */
 export function profileChannelFor(device: Device, ci: number): ProfileChannel | undefined {
+  const ch = profileChannelBase(device, ci);
+  // Taster: dazu allgemeine Funktionsobjekte, deren Nummer die ETS erst beim Parametrieren vergibt
+  if (!ch || device.type !== 'sensor') return ch;
+  return { ...ch, objects: [...ch.objects, ...openObjects(ch.label)] };
+}
+
+function profileChannelBase(device: Device, ci: number): ProfileChannel | undefined {
   const profile = device.profile;
   if (!profile || ci < 0 || ci >= device.channels.length) return undefined;
   if (device.type !== 'dali') return profile.channels[ci];
@@ -107,12 +125,25 @@ export function profileChannelFor(device: Device, ci: number): ProfileChannel | 
   const base = profile.channels[line - 1];
   const stepped = !!base?.objects.some((o) => o.step);
   // Ältere Profile mit einem Kanal je Gruppe: wie bei anderen Aktoren
-  if (!stepped)
-    return profile.channels.length >= device.channels.length
-      ? profile.channels[ci]
-      : pos
-        ? undefined
-        : base;
+  if (!stepped) {
+    if (profile.channels.length >= device.channels.length) return profile.channels[ci];
+    if (!base) return undefined;
+    if (!pos) return { ...base, label: deviceChannelLabel(device, ci) };
+    // Keine Schrittweite in der Produktdatei: Objektblock der ersten Gruppe bzw. des ersten
+    // EVG je Linie vervielfachen. Schrittweite = Spanne der Objektnummern (aufeinanderfolgende
+    // Blöcke), mindestens die Anzahl der Objekte.
+    const nums = base.objects.map((o) => o.number);
+    if (!nums.length) return undefined;
+    const step = Math.max(Math.max(...nums) - Math.min(...nums) + 1, nums.length);
+    // Weit gestreute Objekte (z. B. Betriebsstunden weit hinten): keine sinnvolle Annahme möglich
+    if (step > 64) return undefined;
+    const objects: ProfileObject[] = [];
+    for (const o of base.objects) {
+      const number = o.number + step * pos;
+      if (number <= 65535) objects.push({ ...o, number });
+    }
+    return { label: deviceChannelLabel(device, ci), objects };
+  }
   if (pos === 0) return { ...base!, label: deviceChannelLabel(device, ci) };
   const objects: ProfileObject[] = [];
   for (const o of base!.objects) {
@@ -240,6 +271,7 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
       const matched = matchObjects(
         gas.map((a) => ({ name: `${a.description} ${a.name}`, dpt: a.dpt })),
         pch,
+        device.type === 'sensor',
       );
       gas.forEach((a, i) => {
         const own = manual.get(addressId(a.address));
@@ -315,7 +347,7 @@ export function linkHints(links: LinkDevice[]): Map<string, string> {
   for (const { rows } of links) {
     for (const r of rows) {
       const dev = r.physicalAddress ? `${r.deviceName} (${r.physicalAddress})` : r.deviceName;
-      const obj = r.object ? ` · Obj. ${r.object.number}` : '';
+      const obj = r.object && !isOpenObject(r.object.number) ? ` · Obj. ${r.object.number}` : '';
       map.set(r.gaKey, `${dev} ${r.channelLabel}${obj}`);
     }
   }
@@ -349,7 +381,7 @@ export function buildLinkCsv(links: LinkDevice[]): string {
       r.cabinet,
       r.channelLabel,
       r.functionLabel,
-      r.object ? String(r.object.number) : '',
+      r.object && !isOpenObject(r.object.number) ? String(r.object.number) : '',
       r.object?.text ?? '',
       r.object?.func ?? '',
       r.noProfile
@@ -358,7 +390,9 @@ export function buildLinkCsv(links: LinkDevice[]): string {
           ? 'kein passendes Objekt'
           : r.object.visible
             ? ''
-            : 'Parameter aktivieren',
+            : isOpenObject(r.object.number)
+              ? 'Nummer nach Parametrierung in der ETS'
+              : 'Parameter aktivieren',
       r.ga,
       r.gaName,
       formatDpt(r.dpt),
@@ -513,10 +547,12 @@ export function objectLinkBlocks(device: Device, result: PlanResult): ObjectLink
         : [];
   const blocks: ObjectLinkBlock[] = channels.map((c) => ({
     label: c.label,
-    objects: c.objects.map((o) => {
-      known.add(o.number);
-      return { object: o, links: byObject.get(o.number) ?? [] };
-    }),
+    objects: c.objects
+      .filter((o) => !isOpenObject(o.number))
+      .map((o) => {
+        known.add(o.number);
+        return { object: o, links: byObject.get(o.number) ?? [] };
+      }),
   }));
   const extra: ObjectLinkRow[] = [];
   for (const [number, links] of byObject) {

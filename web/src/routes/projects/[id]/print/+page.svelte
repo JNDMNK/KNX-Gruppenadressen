@@ -17,6 +17,7 @@
     type Device,
     type PlannedAddress,
     type PlanResult,
+    isOpenObject,
     type ProjectDetail,
   } from '@ga-planer/shared';
   import { apiGet, errorMessage } from '$lib/api';
@@ -590,7 +591,9 @@
                 <tr>
                   <td class="c-ok"><span class="box"></span></td>
                   <td class="c-ch mono">{r.channelLabel}</td>
-                  <td class="c-obj mono">{r.object?.number ?? '–'}</td>
+                  <td class="c-obj mono"
+                    >{r.object && !isOpenObject(r.object.number) ? r.object.number : '–'}</td
+                  >
                   <td>
                     {#if r.object}{r.object.text} · {r.object.func}{/if}
                     {#if r.noProfile}<em class="muted">{t('links.noProfile')}</em

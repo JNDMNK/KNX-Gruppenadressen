@@ -3,6 +3,19 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.9.0] – 2026-12-21
+
+### Neu
+
+- **Taster: Funktionen ohne feste Objektnummer:** Bei Tastern mit Funktionsbausteinen (z. B. Gira Tastsensor 4) kennt die Produktdatei nur die Voreinstellung „Schalten“; Dimmen, Wert, Jalousie usw. legt die ETS erst beim Parametrieren an. Die Objektauswahl der Verknüpfungsliste bietet deshalb zusätzlich allgemeine Funktionen an (Schalten, Rückmeldung, Dimmen relativ, Helligkeitswert, Jalousie, Szene …). Sie werden automatisch nach Datentyp zugeordnet (z. B. 3.007 → „Dimmen relativ“) und mit „Objektnummer vergibt die ETS“ gekennzeichnet. In CSV und Druck bleibt die Nummer leer; der ETS-App-Export führt sie als „ohne Objektnummer“ auf.
+
+## [0.8.1] – 2026-12-21
+
+### Behoben
+
+- **Taster: Befehl und Rückmeldung richtig erkannt:** Bei Sensoren/Tastern ist „Ausgang“ der gesendete Befehl und „Eingang“ die Rückmeldung (bisher umgekehrt, deshalb wurde z. B. „Rocker 1 – Ausgang – Schalten“ nicht automatisch zugeordnet). Außerdem gilt „RM“ in Namen wie „Licht_RM_S“ jetzt als Rückmeldung.
+- **DALI-Gateways ohne Schrittweite in der Produktdatei:** Enthält die Datei nur die Objekte der ersten Gruppe bzw. des ersten EVG, wird dieser Objektblock jetzt für alle weiteren Kanäle der Linie fortlaufend vervielfacht (Schrittweite = Spanne der Objektnummern des ersten Kanals, nur bei dicht liegenden Objekten bis 64). Produktdateien mit Schrittweiten (z. B. Gira DALI-Gateway Colour) brauchen das nicht; ein früher importierter Artikel ohne Schrittweiten muss dafür neu importiert werden. Bisher gab es für die weiteren Kanäle keine Verknüpfungen. Abweichende Nummern lassen sich weiterhin von Hand wählen.
+
 ## [0.8.0] – 2026-12-21
 
 ### Geändert
