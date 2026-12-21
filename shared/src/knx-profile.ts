@@ -22,7 +22,7 @@ export function formatDpt(dpt: string): string {
 }
 
 const CHANNEL_NAME = /^\s*(?:kanal|channel|ausgang|output)\s*(?=[a-z0-9])[a-z]?\d{0,3}[a-z]?\b/i;
-const STATUS_WORDS = /(rückmeld|status|zustand|istwert|\brm\b|feedback|meldung)/i;
+const STATUS_WORDS = /(rückmeld|status|zustand|istwert|(?<![a-zäöü])rm(?![a-zäöü])|feedback|meldung)/i;
 const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'eingang', 'ausgang', 'objekt', 'kanal']);
 const tokens = (s: string) =>
   s
@@ -31,7 +31,12 @@ const tokens = (s: string) =>
     .filter((w) => w.length >= 4 && !STOP.has(w));
 
 /** Wie gut passt ein Objekt zu einer Gruppenadresse (Name/Beschreibung + DPT)? */
-export function objectScore(ga: { name: string; dpt: string }, o: ProfileObject): number {
+export function objectScore(
+  ga: { name: string; dpt: string },
+  o: ProfileObject,
+  /** Sensor/Taster: „Ausgang“ sendet den Befehl, „Eingang“ empfängt die Rückmeldung */
+  sensor = false,
+): number {
   let score = 0;
   const gm = dptMain(ga.dpt);
   const om = dptMain(o.dpt);
@@ -47,7 +52,9 @@ export function objectScore(ga: { name: string; dpt: string }, o: ProfileObject)
   // "Ausgang"/"Output" im Objektnamen kennzeichnet Rückmeldungen (Gira: "A1 - Ausgang"),
   // nicht aber als Kanalname am Anfang (ABB: "Ausgang A - Direkt")
   const text = o.text.replace(CHANNEL_NAME, '');
-  const isStatus = o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(text);
+  const isStatus = sensor
+    ? o.dir === 'in' || STATUS_WORDS.test(o.func) || /eingang|input/i.test(text)
+    : o.dir === 'out' || STATUS_WORDS.test(o.func) || /ausgang|output/i.test(text);
   score += wantsStatus === isStatus ? 3 : -3;
   const words = new Set(tokens(o.func));
   let named = 0;
@@ -71,13 +78,14 @@ const MIN_SCORE = 4;
 export function matchObjects(
   gas: { name: string; dpt: string }[],
   channel: ProfileChannel | undefined,
+  sensor = false,
 ): (ProfileObject | null)[] {
   const result: (ProfileObject | null)[] = gas.map(() => null);
   if (!channel) return result;
   const pairs: { gi: number; o: ProfileObject; s: number }[] = [];
   gas.forEach((ga, gi) => {
     for (const o of channel.objects) {
-      const s = objectScore(ga, o);
+      const s = objectScore(ga, o, sensor);
       if (s >= MIN_SCORE) pairs.push({ gi, o, s });
     }
   });
@@ -254,6 +262,7 @@ export function buildLinkList(plan: Plan, result: PlanResult = generatePlan(plan
       const matched = matchObjects(
         gas.map((a) => ({ name: `${a.description} ${a.name}`, dpt: a.dpt })),
         pch,
+        device.type === 'sensor',
       );
       gas.forEach((a, i) => {
         const own = manual.get(addressId(a.address));

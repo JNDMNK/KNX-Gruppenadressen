@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exampleGuideline } from './example-guideline.js';
 import {
+  matchObjects,
   addObjectLink,
   assignFromEtsLinks,
   mergeEtsLinks,
@@ -369,5 +370,36 @@ describe('Objekte von Systemgeräten', () => {
       [1, false],
       [2, true],
     ]);
+  });
+
+  it('Taster: „Ausgang“ ist der Befehl, „Eingang“ die Rückmeldung', () => {
+    const ch = {
+      label: 'Rocker 1',
+      objects: [
+        {
+          number: 33,
+          text: 'Rocker 1 - Ausgang',
+          func: 'Schalten',
+          dpt: 'DPST-1-1',
+          size: '',
+          dir: 'out',
+          visible: true,
+        },
+        {
+          number: 34,
+          text: 'Rocker 1 - Eingang',
+          func: 'Schalten Rückmeldung',
+          dpt: 'DPST-1-1',
+          size: '',
+          dir: 'in',
+          visible: true,
+        },
+      ],
+    } as never;
+    const gas = [
+      { name: 'Deckenlicht Wohnen_S', dpt: 'DPST-1-1' },
+      { name: 'Deckenlicht Wohnen_RM_S', dpt: 'DPST-1-1' },
+    ];
+    expect(matchObjects(gas, ch, true).map((o) => o?.number)).toEqual([33, 34]);
   });
 });
