@@ -121,7 +121,7 @@
     "duplicate_main_group": "Jede Hauptgruppe darf nur einmal vorkommen.",
     "invalid_color": "Ungültige Farbe.",
     "objects_required": "Mindestens ein Objekt ist erforderlich.",
-    "too_many_objects": "Zu viele Objekte.",
+    "too_many_objects": "Zu viele Objekte (höchstens 255 je Funktion).",
     "middle_group_required": "Bitte eine Mittelgruppe angeben.",
     "project_read_only": "Du hast nur Lesezugriff auf dieses Projekt.",
     "project_owner_only": "Das kann nur der Eigentümer des Projekts.",

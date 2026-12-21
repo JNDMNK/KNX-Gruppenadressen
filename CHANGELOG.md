@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.7.1] – 2026-12-21
+
+### Geändert
+
+- **Mehr Objekte je Funktionsvorlage:** Eine Funktionsvorlage darf jetzt bis zu 255 Objektzeilen (Reserven mitgezählt) haben statt 64. Mehr passt bei 3-stufiger Adressierung nicht in eine Mittelgruppe. Passen nicht alle Instanzen einer Funktion in einen Block, meldet die Planung wie bisher einen Überlauf.
+
 ## [0.7.0] – 2026-12-20
 
 ### Neu

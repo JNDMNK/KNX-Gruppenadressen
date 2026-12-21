@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import {
     DEFAULT_NAME_PATTERN,
+    MAX_OBJECTS_PER_FUNCTION,
     MIDDLE_GROUP_MODES,
     NAME_PLACEHOLDERS,
     TEMPLATE_ICONS,
@@ -422,13 +423,13 @@
             <button
               class="btn btn-sm"
               type="button"
-              disabled={objects.length >= 64}
+              disabled={objects.length >= MAX_OBJECTS_PER_FUNCTION}
               onclick={() => (objects = [...objects, newObject()])}>+ {t('fn.addObject')}</button
             >
             <button
               class="btn btn-sm"
               type="button"
-              disabled={objects.length >= 64}
+              disabled={objects.length >= MAX_OBJECTS_PER_FUNCTION}
               onclick={() => (objects = [...objects, newObject('reserve')])}
               >+ {t('fn.addReserve')}</button
             >

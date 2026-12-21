@@ -37,7 +37,8 @@ export const ADDRESS_LIMITS = {
 } as const;
 
 export const MAX_FUNCTIONS_PER_GUIDELINE = 200;
-export const MAX_OBJECTS_PER_FUNCTION = 64;
+/** Höchstzahl Objektzeilen (inkl. Reserven) je Funktion: eine Mittelgruppe hat 256 Untergruppen */
+export const MAX_OBJECTS_PER_FUNCTION = 255;
 
 const text = (max: number) => z.string().trim().max(max, { error: 'too_long' });
 

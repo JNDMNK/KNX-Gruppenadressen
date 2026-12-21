@@ -61,6 +61,17 @@ describe('Vorlagen-Schemas', () => {
     expect(f.reservePerInstance).toBe(0);
   });
 
+  it('erlaubt bis zu 255 Objekte je Funktion', () => {
+    const objs = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ description: `Objekt ${i}`, dpt: '1.001' }));
+    expect(functionTemplateDataSchema.safeParse({ ...base, objects: objs(255) }).success).toBe(
+      true,
+    );
+    expect(functionTemplateDataSchema.safeParse({ ...base, objects: objs(256) }).success).toBe(
+      false,
+    );
+  });
+
   it('verlangt eine Mittelgruppe bei fester MG-Regel', () => {
     expect(functionTemplateDataSchema.safeParse({ ...base, middleGroup: null }).success).toBe(
       false,
