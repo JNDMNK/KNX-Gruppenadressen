@@ -118,6 +118,8 @@ export function profileChannelFor(device: Device, ci: number): ProfileChannel | 
     const nums = base.objects.map((o) => o.number);
     if (!nums.length) return undefined;
     const step = Math.max(Math.max(...nums) - Math.min(...nums) + 1, nums.length);
+    // Weit gestreute Objekte (z. B. Betriebsstunden weit hinten): keine sinnvolle Annahme möglich
+    if (step > 64) return undefined;
     const objects: ProfileObject[] = [];
     for (const o of base.objects) {
       const number = o.number + step * pos;

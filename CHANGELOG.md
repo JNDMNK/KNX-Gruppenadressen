@@ -7,7 +7,7 @@ Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PAT
 
 ### Behoben
 
-- **DALI-Gateways ohne Schrittweite in der Produktdatei:** Enthält die Datei nur die Objekte der ersten Gruppe bzw. des ersten EVG, wird dieser Objektblock jetzt für alle weiteren Kanäle der Linie fortlaufend vervielfacht (Schrittweite = Spanne der Objektnummern des ersten Kanals). Bisher gab es für die weiteren Kanäle keine Verknüpfungen. Abweichende Nummern lassen sich weiterhin von Hand wählen.
+- **DALI-Gateways ohne Schrittweite in der Produktdatei:** Enthält die Datei nur die Objekte der ersten Gruppe bzw. des ersten EVG, wird dieser Objektblock jetzt für alle weiteren Kanäle der Linie fortlaufend vervielfacht (Schrittweite = Spanne der Objektnummern des ersten Kanals, nur bei dicht liegenden Objekten bis 64). Produktdateien mit Schrittweiten (z. B. Gira DALI-Gateway Colour) brauchen das nicht; ein früher importierter Artikel ohne Schrittweiten muss dafür neu importiert werden. Bisher gab es für die weiteren Kanäle keine Verknüpfungen. Abweichende Nummern lassen sich weiterhin von Hand wählen.
 
 ## [0.8.0] – 2026-12-21
 
