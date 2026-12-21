@@ -22,7 +22,8 @@ export function formatDpt(dpt: string): string {
 }
 
 const CHANNEL_NAME = /^\s*(?:kanal|channel|ausgang|output)\s*(?=[a-z0-9])[a-z]?\d{0,3}[a-z]?\b/i;
-const STATUS_WORDS = /(rückmeld|status|zustand|istwert|(?<![a-zäöü])rm(?![a-zäöü])|feedback|meldung)/i;
+const STATUS_WORDS =
+  /(rückmeld|status|zustand|istwert|(?<![a-zäöü])rm(?![a-zäöü])|feedback|meldung)/i;
 const STOP = new Set(['und', 'oder', 'der', 'die', 'das', 'eingang', 'ausgang', 'objekt', 'kanal']);
 const tokens = (s: string) =>
   s
