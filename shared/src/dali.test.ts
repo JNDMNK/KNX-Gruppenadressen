@@ -155,6 +155,44 @@ describe('DALI-Linien mit eigener Kanalzahl', () => {
     expect(daliLineSizes({ ...d, channels: Array(70) })).toEqual([64, 6]);
   });
 
+  it('vervielfacht den Objektblock, wenn die Produktdatei keine Schrittweite hat', () => {
+    const d = gateway().devices[0]!;
+    d.daliLineSizes = [5];
+    d.channels = Array(5).fill(null);
+    d.profile = {
+      product: 'DALI ohne Schrittweite',
+      channels: [
+        {
+          label: 'E1',
+          objects: [
+            {
+              number: 10,
+              text: 'Schalten',
+              func: '',
+              dpt: 'DPST-1-1',
+              size: '',
+              dir: 'in',
+              visible: true,
+            },
+            {
+              number: 12,
+              text: 'Dimmen',
+              func: '',
+              dpt: 'DPST-3-7',
+              size: '',
+              dir: 'in',
+              visible: true,
+            },
+          ],
+        },
+      ],
+    } as never;
+    expect(profileChannelFor(d, 0)?.objects.map((o) => o.number)).toEqual([10, 12]);
+    expect(profileChannelFor(d, 1)?.objects.map((o) => o.number)).toEqual([13, 15]);
+    expect(profileChannelFor(d, 4)?.objects.map((o) => o.number)).toEqual([22, 24]);
+    expect(profileChannelFor(d, 4)?.label).toBe('E5');
+  });
+
   it('ändert Linien und behält die Belegung je Linie', () => {
     const plan = gateway();
     const d = plan.devices[0]!;

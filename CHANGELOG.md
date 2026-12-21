@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.8.1] – 2026-12-21
+
+### Behoben
+
+- **DALI-Gateways ohne Schrittweite in der Produktdatei:** Enthält die Datei nur die Objekte der ersten Gruppe bzw. des ersten EVG, wird dieser Objektblock jetzt für alle weiteren Kanäle der Linie fortlaufend vervielfacht (Schrittweite = Spanne der Objektnummern des ersten Kanals). Bisher gab es für die weiteren Kanäle keine Verknüpfungen. Abweichende Nummern lassen sich weiterhin von Hand wählen.
+
 ## [0.8.0] – 2026-12-21
 
 ### Geändert

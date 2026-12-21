@@ -98,6 +98,7 @@ export function matchObjects(
  * Objektliste eines Gerätekanals. Bei DALI-Gateways mit Modul-Objekten (z. B. Gira) steht in
  * der Produktdatei nur die erste Gruppe bzw. das erste EVG je DALI-Linie; die weiteren
  * ergeben sich über die Schrittweite (step) der Objekte: Position n → Nummer + n · step.
+ * Fehlt die Schrittweite, wird der Objektblock des ersten Kanals fortlaufend vervielfacht.
  */
 export function profileChannelFor(device: Device, ci: number): ProfileChannel | undefined {
   const profile = device.profile;
@@ -107,12 +108,23 @@ export function profileChannelFor(device: Device, ci: number): ProfileChannel | 
   const base = profile.channels[line - 1];
   const stepped = !!base?.objects.some((o) => o.step);
   // Ältere Profile mit einem Kanal je Gruppe: wie bei anderen Aktoren
-  if (!stepped)
-    return profile.channels.length >= device.channels.length
-      ? profile.channels[ci]
-      : pos
-        ? undefined
-        : base;
+  if (!stepped) {
+    if (profile.channels.length >= device.channels.length) return profile.channels[ci];
+    if (!base) return undefined;
+    if (!pos) return { ...base, label: deviceChannelLabel(device, ci) };
+    // Keine Schrittweite in der Produktdatei: Objektblock der ersten Gruppe bzw. des ersten
+    // EVG je Linie vervielfachen. Schrittweite = Spanne der Objektnummern (aufeinanderfolgende
+    // Blöcke), mindestens die Anzahl der Objekte.
+    const nums = base.objects.map((o) => o.number);
+    if (!nums.length) return undefined;
+    const step = Math.max(Math.max(...nums) - Math.min(...nums) + 1, nums.length);
+    const objects: ProfileObject[] = [];
+    for (const o of base.objects) {
+      const number = o.number + step * pos;
+      if (number <= 65535) objects.push({ ...o, number });
+    }
+    return { label: deviceChannelLabel(device, ci), objects };
+  }
   if (pos === 0) return { ...base!, label: deviceChannelLabel(device, ci) };
   const objects: ProfileObject[] = [];
   for (const o of base!.objects) {
