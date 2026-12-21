@@ -36,6 +36,16 @@ describe('Admin-Übersicht', () => {
     });
     expect(d.recent.length).toBeGreaterThan(0);
     expect(d.recent[0].action).toBe('auth.login_failed');
+    expect(d.todo).toEqual({ licenseRequests: 0, supportPending: 0, openInvitations: 0 });
+  });
+
+  it('zählt offene Punkte für die Reiter', async () => {
+    const admin = await setupAdmin(t.app);
+    await admin.post('/api/admin/invitations', { email: 'neu@example.test' });
+    const b = await admin.get('/api/admin/badges');
+    expect(b.statusCode).toBe(200);
+    expect(b.json()).toEqual({ licenseRequests: 0, supportPending: 0 });
+    expect((await admin.get('/api/admin/dashboard')).json().todo.openInvitations).toBe(1);
   });
 
   it('ist nur für Server-Admins', async () => {
@@ -49,6 +59,7 @@ describe('Admin-Übersicht', () => {
     expect((await c.get('/api/admin/dashboard')).statusCode).toBe(403);
     expect((await c.get('/api/admin/backups')).statusCode).toBe(403);
     expect((await c.get('/api/admin/audit')).statusCode).toBe(403);
+    expect((await c.get('/api/admin/badges')).statusCode).toBe(403);
   });
 });
 
@@ -66,6 +77,16 @@ describe('Audit-Log', () => {
       true,
     );
     expect(filtered.entries).toHaveLength(4);
+    const again = await new TestClient(t.app, nextIp()).init();
+    await again.post('/api/auth/login', {
+      email: 'admin@example.test',
+      password: 'admin-passwort-123',
+    });
+    const all = (await admin.get('/api/admin/audit')).json().entries;
+    expect(all.some((e: { action: string }) => e.action === 'auth.login')).toBe(true);
+    const noLogins = (await admin.get('/api/admin/audit?hideLogins=1')).json().entries;
+    expect(noLogins.some((e: { action: string }) => e.action === 'auth.login')).toBe(false);
+    expect(noLogins.length).toBeGreaterThanOrEqual(4);
   });
 });
 

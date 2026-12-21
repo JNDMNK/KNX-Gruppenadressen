@@ -3,6 +3,22 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.8.0] – 2026-12-21
+
+### Geändert
+
+- **Admin-Bereich gegliedert:** Die Reiter stehen in zwei Gruppen, „Kunden“ (Firmen, Nutzer, Lizenzen, Support) und „Betrieb“ (E-Mail, Backups, Protokoll). Offene Lizenzanfragen und wartende Support-Anfragen stehen als Zahl am Reiter. Auf dem Handy gibt es eine Auswahlliste statt der abgeschnittenen Reiterleiste.
+- **Übersicht mit „Zu erledigen“:** Wartende Support-Anfragen, offene Lizenzanfragen, fehlender E-Mail-Versand, fehlendes oder über zwei Tage altes Backup, fehlgeschlagene Anmeldungen, gesperrte Konten und offene Einladungen, jeweils mit Link. Die Kennzahlen stehen auf dem Handy 2×2.
+- **Einladungen im Reiter „Nutzer“:** Der eigene Reiter entfällt (alte Links leiten weiter). „+ Nutzer einladen“ steht oben an der Nutzerliste.
+- **Nutzerliste kompakter:** „Bearbeiten“ direkt am Nutzer, die übrigen Aktionen im Menü „⋯“. Auf dem Handy eine kurze Liste statt großer Karten.
+- **Protokoll lesbar:** Details aufbereitet (Lizenz, Plätze, Ablaufdatum, Module, Rolle, Anmeldeverfahren …) statt Rohdaten mit IDs und Zeitstempeln, Einträge nach Tagen gegliedert, Bereiche mit deutschen Namen, „Anmeldungen ausblenden“ (Standard). Auf dem Handy Einträge als kompakte Liste; die Seite ist dort rund fünfmal kürzer.
+- **Firma:** Überschrift „Firma · Name“ statt nur des Firmennamens. „Mitglied einladen“ und „Einladungen“ sind getrennte Karten, die Mitglieder-Aktionen stehen im Menü „⋯“.
+- **Profil:** Die Karten „Push-Benachrichtigungen“ und „App installieren“ sind zuklappbar.
+
+### Behoben
+
+- **Profil auf dem Handy:** Der Hinweis „Zwei-Faktor-Anmeldung nicht eingerichtet“ wurde abgeschnitten, das Feld „Name des Passkeys“ ragte aus der Karte.
+
 ## [0.7.1] – 2026-12-21
 
 ### Geändert

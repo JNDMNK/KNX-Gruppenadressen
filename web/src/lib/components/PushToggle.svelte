@@ -4,6 +4,7 @@
   import { push } from '$lib/push.svelte';
   import { localErrorMessage } from '$lib/support.svelte';
 
+  let { collapsible = false }: { collapsible?: boolean } = $props();
   let error = $state('');
   let message = $state('');
 
@@ -37,8 +38,7 @@
   }
 </script>
 
-<section class="card stack">
-  <h2>{t('push.title')}</h2>
+{#snippet body()}
   <p class="hint">{t('push.text')}</p>
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
   {#if message}<div class="alert alert-success" role="status">{message}</div>{/if}
@@ -64,7 +64,22 @@
       {/if}
     </div>
   {/if}
-</section>
+{/snippet}
+
+{#if collapsible}
+  <details class="card fold">
+    <summary
+      ><h2>{t('push.title')}</h2>
+      {#if push.subscribed}<span class="badge badge-green">{t('push.active')}</span>{/if}</summary
+    >
+    <div class="stack foldbody">{@render body()}</div>
+  </details>
+{:else}
+  <section class="card stack">
+    <h2>{t('push.title')}</h2>
+    {@render body()}
+  </section>
+{/if}
 
 <style>
   .wrap {

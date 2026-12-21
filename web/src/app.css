@@ -547,3 +547,42 @@ input[type='radio'] {
     max-width: none !important;
   }
 }
+
+/* Zuklappbare Karte: <details class="card fold"><summary><h2>…</h2></summary>… */
+details.card.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+details.card.fold > summary::-webkit-details-marker {
+  display: none;
+}
+details.card.fold > summary h2 {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+details.card.fold > summary::after {
+  flex: none;
+}
+details.card.fold > summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+  margin: 0 0.3rem 0.25rem 0;
+  transition: transform 0.15s;
+}
+details.card.fold[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-bottom: -0.2rem;
+}
+details.card.fold > .foldbody {
+  margin-top: 0.75rem;
+}

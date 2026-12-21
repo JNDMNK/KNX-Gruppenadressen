@@ -420,6 +420,10 @@
   .head h2 {
     margin: 0;
   }
+  .head .badge {
+    white-space: normal;
+    text-align: left;
+  }
   .intro {
     margin: 0;
   }
@@ -523,6 +527,7 @@
   .add input {
     flex: 1 1 12rem;
     width: auto;
+    min-width: 0;
   }
   .codes-box {
     background: var(--surface-2);

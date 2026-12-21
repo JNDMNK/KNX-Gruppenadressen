@@ -17,6 +17,56 @@
   });
 
   const fmt = (n: number) => n.toLocaleString('de-DE');
+  const DAY = 86_400_000;
+
+  /** Offene Punkte mit Link, wichtigste zuerst */
+  const todos = $derived.by(() => {
+    if (!d) return [];
+    const out: { text: string; href: string; level: 'warn' | 'info' }[] = [];
+    if (d.todo.supportPending)
+      out.push({
+        text: t('admin.todoSupport', { count: d.todo.supportPending }),
+        href: '/admin/support',
+        level: 'warn',
+      });
+    if (d.todo.licenseRequests)
+      out.push({
+        text: t('admin.todoLicenses', { count: d.todo.licenseRequests }),
+        href: '/admin/licenses',
+        level: 'warn',
+      });
+    if (!d.mailConfigured)
+      out.push({ text: t('admin.todoMail'), href: '/admin/email', level: 'warn' });
+    if (!d.lastBackup)
+      out.push({ text: t('admin.todoNoBackup'), href: '/admin/backups', level: 'warn' });
+    else if (Date.now() - d.lastBackup.createdAt > 2 * DAY)
+      out.push({
+        text: t('admin.todoOldBackup', {
+          days: Math.floor((Date.now() - d.lastBackup.createdAt) / DAY),
+        }),
+        href: '/admin/backups',
+        level: 'warn',
+      });
+    if (d.failedLogins24h)
+      out.push({
+        text: t('admin.todoFailed', { count: d.failedLogins24h }),
+        href: '/admin/audit',
+        level: 'info',
+      });
+    if (d.users.locked)
+      out.push({
+        text: t('admin.todoLocked', { count: d.users.locked }),
+        href: '/admin/users',
+        level: 'info',
+      });
+    if (d.todo.openInvitations)
+      out.push({
+        text: t('admin.todoInvitations', { count: d.todo.openInvitations }),
+        href: '/admin/users#invite',
+        level: 'info',
+      });
+    return out;
+  });
 </script>
 
 <svelte:head><title>{t('admin.overview')} · {t('app.name')}</title></svelte:head>
@@ -24,6 +74,19 @@
 {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
 
 {#if d}
+  <section class="card todo" aria-labelledby="todo-h">
+    <h2 id="todo-h">{t('admin.todo')}</h2>
+    {#if todos.length}
+      <ul>
+        {#each todos as td (td.href + td.text)}
+          <li class={td.level}><a href={td.href}>{td.text}</a></li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="muted">{t('admin.todoNone')}</p>
+    {/if}
+  </section>
+
   <div class="tiles">
     <a class="tile card" href="/admin/users">
       <span class="label">{t('admin.statUsers')}</span>
@@ -126,6 +189,57 @@
     gap: 1rem;
     grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
     margin-bottom: 1rem;
+  }
+  .todo {
+    margin-bottom: 1rem;
+  }
+  .todo h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.1rem;
+  }
+  .todo ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .todo li {
+    padding-left: 1rem;
+    position: relative;
+  }
+  .todo li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--text-muted);
+  }
+  .todo li.warn::before {
+    background: #d48a00;
+  }
+  @media (max-width: 600px) {
+    .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+    .tile {
+      padding: 0.75rem;
+    }
+    .tile strong {
+      font-size: 1.5rem;
+    }
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0 0;
+    }
+    .facts dd {
+      margin-bottom: 0.45rem;
+    }
   }
   .tile {
     display: flex;

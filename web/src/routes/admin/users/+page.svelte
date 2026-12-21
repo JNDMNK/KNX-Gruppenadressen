@@ -1,6 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { CompanyView, UserView } from '@ga-planer/shared';
+  import type { CompanyView, InvitationView, UserView } from '@ga-planer/shared';
+  import ActionMenu, { type ActionItem } from '$lib/components/ActionMenu.svelte';
+  import InvitationList from '$lib/components/InvitationList.svelte';
+  import InviteForm from '$lib/components/InviteForm.svelte';
   import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
   import { formatDateTime, mfaLabel, roleLabel } from '$lib/format';
@@ -9,6 +12,9 @@
 
   let users = $state<UserView[]>([]);
   let companies = $state<CompanyView[]>([]);
+  let invitations = $state<InvitationView[]>([]);
+  let invFilter = $state<'open' | 'all'>('open');
+  let inviteOpen = $state(false);
   let query = $state('');
   let error = $state('');
   let msg = $state('');
@@ -28,17 +34,43 @@
     );
   });
 
+  const shownInvitations = $derived(
+    invFilter === 'all'
+      ? invitations
+      : invitations.filter((i) => i.status === 'open' || i.status === 'expired'),
+  );
+
   async function load() {
     try {
-      [users, companies] = await Promise.all([
+      [users, companies, invitations] = await Promise.all([
         apiGet<UserView[]>('/api/admin/users'),
         apiGet<CompanyView[]>('/api/admin/companies'),
+        apiGet<InvitationView[]>('/api/admin/invitations'),
       ]);
     } catch (e) {
       error = errorMessage(e);
     }
   }
-  onMount(load);
+  onMount(() => {
+    void load();
+    if (location.hash === '#invite') inviteOpen = true;
+  });
+
+  /** Aktionen im Menü „⋯“ (Bearbeiten steht als eigener Knopf daneben) */
+  function actions(u: UserView): ActionItem[] {
+    const out: ActionItem[] = [];
+    if (u.lockedUntil) out.push({ label: t('admin.unlock'), onclick: () => unlock(u) });
+    if (u.id !== session.user?.id && (u.totpEnabled || u.passkeyCount > 0))
+      out.push({ label: t('security.reset2fa'), onclick: () => reset2fa(u) });
+    if (u.id !== session.user?.id) {
+      out.push({
+        label: u.disabled ? t('admin.enable') : t('admin.disable'),
+        onclick: () => toggleDisabled(u),
+      });
+      out.push({ label: t('common.delete'), onclick: () => remove(u), danger: true });
+    }
+    return out;
+  }
 
   function startEdit(u: UserView) {
     editing = u;
@@ -187,15 +219,25 @@
 <section class="card stack">
   <div class="page-head">
     <h2>{t('admin.users')} ({users.length})</h2>
-    <input
-      type="search"
-      bind:value={query}
-      placeholder={t('admin.search')}
-      style="max-width:280px"
-      aria-label={t('admin.search')}
-    />
+    <div class="row headacts">
+      <input
+        type="search"
+        bind:value={query}
+        placeholder={t('admin.search')}
+        aria-label={t('admin.search')}
+      />
+      <button
+        class="btn btn-primary"
+        type="button"
+        onclick={() => {
+          inviteOpen = true;
+          setTimeout(() => document.getElementById('invite')?.scrollIntoView({ block: 'start' }));
+        }}>{t('admin.inviteButton')}</button
+      >
+    </div>
   </div>
-  <div class="table-wrap">
+
+  <div class="table-wrap desk">
     <table class="data">
       <thead>
         <tr>
@@ -211,74 +253,172 @@
       <tbody>
         {#each filtered as u (u.id)}
           <tr>
-            <td data-label={t('fields.name')}>
+            <td>
               <div class="who">
-                <strong
-                  >{u.name}{#if u.id === session.user?.id}{' '}<span class="muted"
-                      >({t('company.you')})</span
-                    >{/if}</strong
-                >
+                <strong>{u.name}{@render you(u)}</strong>
                 <span class="muted">{u.email}</span>
               </div>
             </td>
-            <td data-label={t('admin.company')}>{u.companyName ?? '–'}</td>
-            <td data-label={t('roles.role')}>
-              <span
-                class="badge {u.role === 'superadmin' || u.companyRole === 'admin'
-                  ? 'badge-green'
-                  : ''}">{roleLabel(u.role, u.companyRole)}</span
-              >
-            </td>
-            <td data-label={t('admin.status')}>
-              {#if u.disabled}
-                <span class="badge badge-red">{t('admin.disabled')}</span>
-              {:else if u.lockedUntil}
-                <span class="badge badge-warn">{t('admin.locked')}</span>
-              {:else}
-                <span class="badge">{t('admin.active')}</span>
-              {/if}
-            </td>
-            <td data-label={t('security.mfaColumn')}>{mfaLabel(u)}</td>
-            <td data-label={t('company.lastLogin')}>{formatDateTime(u.lastLoginAt)}</td>
-            <td class="actions">
-              <button class="btn btn-sm" type="button" onclick={() => startEdit(u)}
-                >{t('common.edit')}</button
-              >
-              {#if u.lockedUntil}
-                <button class="btn btn-sm" type="button" onclick={() => unlock(u)}
-                  >{t('admin.unlock')}</button
-                >
-              {/if}
-              {#if u.id !== session.user?.id && (u.totpEnabled || u.passkeyCount > 0)}
-                <button class="btn btn-sm" type="button" onclick={() => reset2fa(u)}
-                  >{t('security.reset2fa')}</button
-                >
-              {/if}
-              {#if u.id !== session.user?.id}
-                <button class="btn btn-sm" type="button" onclick={() => toggleDisabled(u)}>
-                  {u.disabled ? t('admin.enable') : t('admin.disable')}
-                </button>
-                <button class="btn btn-sm btn-danger" type="button" onclick={() => remove(u)}
-                  >{t('common.delete')}</button
-                >
-              {/if}
-            </td>
+            <td>{u.companyName ?? '–'}</td>
+            <td>{@render role(u)}</td>
+            <td>{@render status(u)}</td>
+            <td>{mfaLabel(u)}</td>
+            <td>{formatDateTime(u.lastLoginAt)}</td>
+            <td class="acts">{@render acts(u)}</td>
           </tr>
         {/each}
       </tbody>
     </table>
   </div>
+
+  <ul class="ulist mob">
+    {#each filtered as u (u.id)}
+      <li>
+        <div class="uinfo">
+          <strong>{u.name}{@render you(u)}</strong>
+          <span class="muted small">{u.email}</span>
+          <span class="muted small"
+            >{u.companyName ?? t('admin.noCompany')} · {t('company.lastLogin')}: {formatDateTime(
+              u.lastLoginAt,
+            )}</span
+          >
+          <span class="badges">{@render role(u)}{@render status(u)}</span>
+        </div>
+        <div class="acts">{@render acts(u)}</div>
+      </li>
+    {/each}
+  </ul>
+  {#if !filtered.length}<p class="muted">{t('admin.noMatches')}</p>{/if}
 </section>
+
+<section class="card stack" id="invite">
+  <div class="page-head">
+    <h2>{t('admin.invitations')}</h2>
+    <select bind:value={invFilter} style="width:auto" aria-label={t('admin.invitationFilter')}>
+      <option value="open">{t('admin.filterOpen')}</option>
+      <option value="all">{t('admin.filterAll')}</option>
+    </select>
+  </div>
+  {#if !session.mailConfigured}<div class="alert alert-warning">
+      {t('admin.notConfigured')} <a href="/admin/email">{t('admin.email')}</a>
+    </div>{/if}
+  {#if inviteOpen}
+    <div class="invite">
+      <h3>{t('admin.inviteUser')}</h3>
+      <InviteForm url="/api/admin/invitations" mode="admin" {companies} oninvited={load} />
+    </div>
+  {/if}
+  <InvitationList
+    invitations={shownInvitations}
+    baseUrl="/api/admin/invitations"
+    showCompany
+    onchange={load}
+  />
+</section>
+
+{#snippet you(u: UserView)}
+  {#if u.id === session.user?.id}{' '}<span class="muted">({t('company.you')})</span>{/if}
+{/snippet}
+
+{#snippet role(u: UserView)}
+  <span class="badge {u.role === 'superadmin' || u.companyRole === 'admin' ? 'badge-green' : ''}"
+    >{roleLabel(u.role, u.companyRole)}</span
+  >
+{/snippet}
+
+{#snippet status(u: UserView)}
+  {#if u.disabled}
+    <span class="badge badge-red">{t('admin.disabled')}</span>
+  {:else if u.lockedUntil}
+    <span class="badge badge-warn">{t('admin.locked')}</span>
+  {:else}
+    <span class="badge">{t('admin.active')}</span>
+  {/if}
+{/snippet}
+
+{#snippet acts(u: UserView)}
+  <button class="btn btn-sm" type="button" onclick={() => startEdit(u)}>{t('common.edit')}</button>
+  <ActionMenu items={actions(u)} label={t('admin.userActions', { name: u.name })} />
+{/snippet}
 
 <style>
   .who {
     display: flex;
     flex-direction: column;
   }
+  .headacts {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .headacts input {
+    width: 16rem;
+    max-width: 100%;
+  }
+  .acts {
+    display: flex;
+    gap: 0.3rem;
+    justify-content: flex-end;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .ulist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .ulist li {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .uinfo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .badges {
+    display: flex;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+    margin-top: 0.2rem;
+  }
+  .small {
+    font-size: 0.85rem;
+  }
+  .invite {
+    padding: 0.75rem;
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+  }
+  .invite h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+  .mob {
+    display: none;
+  }
   @media (max-width: 760px) {
-    .who {
-      align-items: flex-end;
-      text-align: right;
+    .ulist li {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .ulist .acts {
+      justify-content: flex-start;
+    }
+    .desk {
+      display: none;
+    }
+    .mob {
+      display: block;
+    }
+    .headacts,
+    .headacts input {
+      width: 100%;
     }
   }
 </style>

@@ -3,6 +3,7 @@
   import type { CompanyDetail, UserView } from '@ga-planer/shared';
   import InvitationList from '$lib/components/InvitationList.svelte';
   import InviteForm from '$lib/components/InviteForm.svelte';
+  import ActionMenu, { type ActionItem } from '$lib/components/ActionMenu.svelte';
   import LicenseCard from '$lib/components/LicenseCard.svelte';
   import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
   import { confirmDialog } from '$lib/confirm.svelte';
@@ -113,12 +114,27 @@
       error = errorMessage(e);
     }
   }
+
+  function memberActions(m: UserView): ActionItem[] {
+    const out: ActionItem[] = [];
+    if (m.id !== session.user?.id && (m.totpEnabled || m.passkeyCount > 0))
+      out.push({ label: t('security.reset2fa'), onclick: () => reset2fa(m) });
+    out.push(
+      m.companyRole === 'admin'
+        ? { label: t('company.makeMember'), onclick: () => setRole(m, 'member') }
+        : { label: t('company.makeAdmin'), onclick: () => setRole(m, 'admin') },
+    );
+    out.push({ label: t('company.remove'), onclick: () => remove(m), danger: true });
+    return out;
+  }
 </script>
 
 <svelte:head><title>{t('company.title')} · {t('app.name')}</title></svelte:head>
 
 <div class="stack">
-  <h1>{detail?.company.name ?? t('company.title')}</h1>
+  <h1>
+    {t('company.title')}{#if detail}<span class="cname">&nbsp;· {detail.company.name}</span>{/if}
+  </h1>
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
 
   {#if detail}
@@ -158,23 +174,10 @@
                 <td data-label={t('security.mfaColumn')}>{mfaLabel(m)}</td>
                 <td data-label={t('company.lastLogin')}>{formatDateTime(m.lastLoginAt)}</td>
                 <td class="actions">
-                  {#if m.id !== session.user?.id && (m.totpEnabled || m.passkeyCount > 0)}
-                    <button class="btn btn-sm" type="button" onclick={() => reset2fa(m)}
-                      >{t('security.reset2fa')}</button
-                    >
-                  {/if}
-                  {#if m.companyRole === 'admin'}
-                    <button class="btn btn-sm" type="button" onclick={() => setRole(m, 'member')}
-                      >{t('company.makeMember')}</button
-                    >
-                  {:else}
-                    <button class="btn btn-sm" type="button" onclick={() => setRole(m, 'admin')}
-                      >{t('company.makeAdmin')}</button
-                    >
-                  {/if}
-                  <button class="btn btn-sm btn-danger" type="button" onclick={() => remove(m)}
-                    >{t('company.remove')}</button
-                  >
+                  <ActionMenu
+                    items={memberActions(m)}
+                    label={t('admin.userActions', { name: m.name })}
+                  />
                 </td>
               </tr>
             {/each}
@@ -186,7 +189,10 @@
     <section class="card stack">
       <h2>{t('company.inviteTitle')}</h2>
       <InviteForm url="/api/company/invitations" mode="company" oninvited={load} />
-      <h3>{t('company.invitations')}</h3>
+    </section>
+
+    <section class="card stack">
+      <h2>{t('company.invitations')} ({detail.invitations.length})</h2>
       <InvitationList
         invitations={detail.invitations}
         baseUrl="/api/company/invitations"
@@ -237,6 +243,10 @@
 </div>
 
 <style>
+  .cname {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
   .rename {
     align-items: flex-end;
     flex-wrap: wrap;

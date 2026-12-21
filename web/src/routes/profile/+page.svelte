@@ -111,25 +111,31 @@
     </form>
   </div>
   <SecurityCard />
-  <PushToggle />
+  <PushToggle collapsible />
 
-  <section class="card stack">
-    <h2>{t('pwa.installTitle')}</h2>
-    {#if pwa.standalone}
-      <p class="muted m0">{t('pwa.installed')}</p>
-    {:else}
-      <p class="muted m0">{t('pwa.installHint')}</p>
-      {#if pwa.installable}
-        <div>
-          <button class="btn btn-primary" type="button" onclick={() => pwa.install()}
-            >{t('pwa.install')}</button
-          >
-        </div>
+  <details class="card fold">
+    <summary
+      ><h2>{t('pwa.installTitle')}</h2>
+      {#if pwa.standalone}<span class="badge badge-green">{t('pwa.installedShort')}</span
+        >{/if}</summary
+    >
+    <div class="stack foldbody">
+      {#if pwa.standalone}
+        <p class="muted m0">{t('pwa.installed')}</p>
       {:else}
-        <p class="hint m0">{pwa.isIos ? t('pwa.iosHint') : t('pwa.otherHint')}</p>
+        <p class="muted m0">{t('pwa.installHint')}</p>
+        {#if pwa.installable}
+          <div>
+            <button class="btn btn-primary" type="button" onclick={() => pwa.install()}
+              >{t('pwa.install')}</button
+            >
+          </div>
+        {:else}
+          <p class="hint m0">{pwa.isIos ? t('pwa.iosHint') : t('pwa.otherHint')}</p>
+        {/if}
       {/if}
-    {/if}
-  </section>
+    </div>
+  </details>
 </div>
 
 <style>

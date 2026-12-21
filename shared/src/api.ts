@@ -386,6 +386,16 @@ export interface AdminDashboard {
   mailConfigured: boolean;
   appSecretFromEnv: boolean;
   recent: AuditEntryView[];
+  /** Offene Punkte für den Block „Zu erledigen“ */
+  todo: AdminBadges & { openInvitations: number };
+}
+
+/** Zähler an den Admin-Reitern */
+export interface AdminBadges {
+  /** Offene Lizenzanfragen */
+  licenseRequests: number;
+  /** Support-Anfragen, die auf eine Antwort warten */
+  supportPending: number;
 }
 
 /** Kunden-Link (nur für Bearbeiter des Projekts sichtbar) */

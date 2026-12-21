@@ -1,14 +1,37 @@
 import type { FastifyInstance } from 'fastify';
-import { and, count, desc, eq, gt, like, lt, or, sql, sum } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  like,
+  lt,
+  notInArray,
+  or,
+  sql,
+  sum,
+} from 'drizzle-orm';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { z } from 'zod';
-import type { AdminDashboard, AuditEntryView, AuditPage, BackupsOverview } from '@ga-planer/shared';
+import type {
+  AdminBadges,
+  AdminDashboard,
+  AuditEntryView,
+  AuditPage,
+  BackupsOverview,
+} from '@ga-planer/shared';
 import {
   auditLog,
   companies,
   guidelines,
+  invitations,
+  licenseRequests,
   projects,
   sessions,
+  supportTickets,
   users,
   webauthnCredentials,
 } from '../db/schema.js';
@@ -23,6 +46,8 @@ const auditQuery = z.object({
   before: z.coerce.number().int().positive().optional(),
   q: z.string().trim().max(100).optional(),
   action: z.string().trim().max(60).optional(),
+  /** Anmeldungen und Abmeldungen ausblenden */
+  hideLogins: z.enum(['0', '1']).optional(),
 });
 
 /** Server-Admin: Übersicht, Audit-Log, Backups und Neustart */
@@ -63,6 +88,32 @@ export default async function adminSystemRoutes(app: FastifyInstance) {
   }
 
   const n = (v: number | string | null | undefined) => Number(v ?? 0);
+
+  function badges(): AdminBadges {
+    return {
+      licenseRequests: n(
+        db
+          .select({ n: count() })
+          .from(licenseRequests)
+          .where(eq(licenseRequests.status, 'open'))
+          .get()?.n,
+      ),
+      supportPending: n(
+        db
+          .select({ n: count() })
+          .from(supportTickets)
+          .where(
+            and(
+              inArray(supportTickets.status, ['open', 'in_progress']),
+              eq(supportTickets.lastFromAdmin, false),
+            ),
+          )
+          .get()?.n,
+      ),
+    };
+  }
+
+  app.get('/api/admin/badges', async (): Promise<AdminBadges> => badges());
 
   app.get('/api/admin/dashboard', async (): Promise<AdminDashboard> => {
     const nowMs = Date.now();
@@ -134,6 +185,22 @@ export default async function adminSystemRoutes(app: FastifyInstance) {
       mailConfigured: app.ctx.mailer.isConfigured(),
       appSecretFromEnv: !!process.env.APP_SECRET,
       recent: auditEntries(undefined, 8),
+      todo: {
+        ...badges(),
+        openInvitations: n(
+          db
+            .select({ n: count() })
+            .from(invitations)
+            .where(
+              and(
+                isNull(invitations.acceptedAt),
+                isNull(invitations.revokedAt),
+                gt(invitations.expiresAt, nowMs),
+              ),
+            )
+            .get()?.n,
+        ),
+      },
     };
   });
 
@@ -142,6 +209,8 @@ export default async function adminSystemRoutes(app: FastifyInstance) {
     const conds = [];
     if (q.before) conds.push(lt(auditLog.id, q.before));
     if (q.action) conds.push(like(auditLog.action, `${q.action.replace(/[%_]/g, '')}%`));
+    if (q.hideLogins === '1')
+      conds.push(notInArray(auditLog.action, ['auth.login', 'auth.logout']));
     if (q.q) {
       const term = `%${q.q.replace(/[%_]/g, '')}%`;
       conds.push(
