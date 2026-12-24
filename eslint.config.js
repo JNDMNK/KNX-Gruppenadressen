@@ -17,9 +17,9 @@ export default tseslint.config(
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
-  ...svelte.configs['flat/recommended'],
+  ...svelte.configs.recommended,
   prettier,
-  ...svelte.configs['flat/prettier'],
+  ...svelte.configs.prettier,
   {
     languageOptions: {
       globals: { ...globals.node, ...globals.browser, __APP_VERSION__: 'readonly' },
@@ -29,6 +29,12 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // Die App läuft immer unter "/" (kein Basispfad), Links brauchen deshalb kein resolve().
+      'svelte/no-navigation-without-resolve': 'off',
+      // Maps und Sets werden hier nur lokal zum Rechnen oder als Ganzes ersetzt, nie reaktiv verändert.
+      'svelte/prefer-svelte-reactivity': 'off',
+      // {' '} und {' – '} halten Leerzeichen, die beim Formatieren sonst verloren gingen.
+      'svelte/no-useless-mustaches': 'off',
     },
   },
   {

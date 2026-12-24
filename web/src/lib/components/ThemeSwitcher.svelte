@@ -17,7 +17,7 @@
       role="radio"
       aria-checked={theme.choice === opt.value}
       title={t(`theme.${opt.value}`)}
-      class:active={theme.choice === opt.value}
+      class={{ active: theme.choice === opt.value }}
       onclick={() => theme.set(opt.value)}
     >
       <Icon name={opt.icon} size={18} />

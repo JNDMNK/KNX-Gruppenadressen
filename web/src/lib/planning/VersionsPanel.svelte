@@ -190,9 +190,9 @@
           <form class="row" onsubmit={(e) => rename(e, v)}>
             <input bind:value={editName} required maxlength="80" aria-label={t('versions.name')} />
             <button class="btn btn-sm btn-primary" type="submit">{t('common.save')}</button>
-            <button class="btn btn-sm" type="button" onclick={() => (editing = null)}
-              >{t('common.cancel')}</button
-            >
+            <button class="btn btn-sm" type="button" onclick={() => (editing = null)}>
+              {t('common.cancel')}
+            </button>
           </form>
         {:else}
           <div class="vhead">
@@ -209,24 +209,26 @@
         </div>
         {#if v.note}<div class="small">{v.note}</div>{/if}
         <div class="row actions">
-          <button class="btn btn-sm" type="button" onclick={() => compare(v)}
-            >{t('versions.compareWithCurrent')}</button
-          >
+          <button class="btn btn-sm" type="button" onclick={() => compare(v)}>
+            {t('versions.compareWithCurrent')}
+          </button>
           {#if !editor.readOnly}
-            <button class="btn btn-sm" type="button" disabled={busy} onclick={() => restore(v)}
-              >{t('versions.restore')}</button
-            >
+            <button class="btn btn-sm" type="button" disabled={busy} onclick={() => restore(v)}>
+              {t('versions.restore')}
+            </button>
             <button
               class="btn btn-sm btn-ghost"
               type="button"
               onclick={() => {
                 editing = v.id;
                 editName = v.name;
-              }}>{t('versions.rename')}</button
+              }}
             >
-            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(v)}
-              >{t('common.delete')}</button
-            >
+              {t('versions.rename')}
+            </button>
+            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(v)}>
+              {t('common.delete')}
+            </button>
           {/if}
         </div>
       </li>

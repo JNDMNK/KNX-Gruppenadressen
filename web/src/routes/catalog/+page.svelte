@@ -396,12 +396,12 @@
     </div>
     <div class="row tools">
       <a class="btn" href="/api/catalog/export.csv" download>{t('catalog.export')}</a>
-      <button class="btn" type="button" onclick={() => (knxOpen = !knxOpen)}
-        >{t('knxprod.button')}</button
-      >
-      <button class="btn" type="button" onclick={() => (importOpen = !importOpen)}
-        >{t('catalog.import')}</button
-      >
+      <button class="btn" type="button" onclick={() => (knxOpen = !knxOpen)}>
+        {t('knxprod.button')}
+      </button>
+      <button class="btn" type="button" onclick={() => (importOpen = !importOpen)}>
+        {t('catalog.import')}
+      </button>
       <button class="btn btn-primary" type="button" onclick={openNew}>+ {t('catalog.add')}</button>
     </div>
   </div>
@@ -427,34 +427,34 @@
       <p class="muted small">{t('catalog.importHint')}</p>
       <p class="mono small cols">{CATALOG_CSV_HEADER.join(' ; ')}</p>
       <div class="row wrap">
-        <button class="btn btn-sm" type="button" onclick={downloadTemplate}
-          >{t('catalog.template')}</button
-        >
+        <button class="btn btn-sm" type="button" onclick={downloadTemplate}>
+          {t('catalog.template')}
+        </button>
       </div>
       <div class="grid3">
         {#if data?.canEditCompany || data?.canEditGlobal}
-          <label
-            >{t('catalog.scope')}
+          <label>
+            {t('catalog.scope')}
             <select bind:value={importScope} onchange={() => csv && runImport(true)}>
               <option value="company">{t('catalog.scope_company')}</option>
               <option value="personal">{t('catalog.scope_personal')}</option>
               {#if data?.canEditGlobal}
                 <option value="global">{t('catalog.scope_global')}</option>
               {/if}
-            </select></label
-          >
+            </select>
+          </label>
         {/if}
-        <label
-          >{t('catalog.existing')}
+        <label>
+          {t('catalog.existing')}
           <select bind:value={importMode} onchange={() => csv && runImport(true)}>
             <option value="update">{t('catalog.mode_update')}</option>
             <option value="skip">{t('catalog.mode_skip')}</option>
-          </select></label
-        >
-        <label
-          >{t('catalog.file')}
-          <input type="file" accept=".csv,text/csv,text/plain" onchange={pick} /></label
-        >
+          </select>
+        </label>
+        <label>
+          {t('catalog.file')}
+          <input type="file" accept=".csv,text/csv,text/plain" onchange={pick} />
+        </label>
       </div>
       {#if preview}
         <div class="alert alert-{preview.errors.length ? 'warning' : 'success'}">
@@ -480,8 +480,10 @@
             class="btn btn-primary"
             type="button"
             disabled={busy || preview.created + preview.updated === 0}
-            onclick={() => runImport(false)}>{t('catalog.importNow')}</button
+            onclick={() => runImport(false)}
           >
+            {t('catalog.importNow')}
+          </button>
         </div>
       {/if}
     </section>
@@ -491,8 +493,8 @@
     <form class="card stack" onsubmit={save}>
       <h2>{editing === 'new' ? t('catalog.add') : t('catalog.edit')}</h2>
       <div class="grid3">
-        <label
-          >{t('catalog.manufacturer')}
+        <label>
+          {t('catalog.manufacturer')}
           <input bind:value={form.manufacturer} required maxlength="60" list="makers" />
           <datalist id="makers">
             {#each [...new Set( [...makers, 'ABB', 'Gira', 'MDT', 'Jung', 'Siemens', 'Theben'] )] as m (m)}<option
@@ -500,52 +502,53 @@
               ></option>{/each}
           </datalist>
         </label>
-        <label class="span2"
-          >{t('catalog.name')}
-          <input bind:value={form.name} required maxlength="120" /></label
-        >
-        <label
-          >{t('catalog.article')}
-          <input bind:value={form.article} maxlength="60" /></label
-        >
-        <label
-          >{t('devices.type')}
+        <label class="span2">
+          {t('catalog.name')}
+          <input bind:value={form.name} required maxlength="120" />
+        </label>
+        <label>
+          {t('catalog.article')}
+          <input bind:value={form.article} maxlength="60" />
+        </label>
+        <label>
+          {t('devices.type')}
           <select bind:value={form.type}>
-            {#each DEVICE_TYPES as ty (ty)}<option value={ty}>{t(`devices.type_${ty}`)}</option
-              >{/each}
-          </select></label
-        >
-        <label
-          >{t('devices.channels')}
-          <input type="number" min="0" max="64" required bind:value={form.channels} /></label
-        >
-        <label
-          >{t('catalog.te')}
-          <input bind:value={form.te} inputmode="decimal" placeholder="z. B. 4" /></label
-        >
-        <label
-          >{t('catalog.busMa')}
-          <input bind:value={form.busMa} inputmode="decimal" placeholder="z. B. 10" /></label
-        >
-        <label
-          >{t('catalog.priceBuy')}
-          <input bind:value={form.priceBuy} inputmode="decimal" placeholder="0,00" /></label
-        >
-        <label
-          >{t('catalog.priceList')}
-          <input bind:value={form.priceList} inputmode="decimal" placeholder="0,00" /></label
-        >
+            {#each DEVICE_TYPES as ty (ty)}<option value={ty}>
+                {t(`devices.type_${ty}`)}
+              </option>{/each}
+          </select>
+        </label>
+        <label>
+          {t('devices.channels')}
+          <input type="number" min="0" max="64" required bind:value={form.channels} />
+        </label>
+        <label>
+          {t('catalog.te')}
+          <input bind:value={form.te} inputmode="decimal" placeholder="z. B. 4" />
+        </label>
+        <label>
+          {t('catalog.busMa')}
+          <input bind:value={form.busMa} inputmode="decimal" placeholder="z. B. 10" />
+        </label>
+        <label>
+          {t('catalog.priceBuy')}
+          <input bind:value={form.priceBuy} inputmode="decimal" placeholder="0,00" />
+        </label>
+        <label>
+          {t('catalog.priceList')}
+          <input bind:value={form.priceList} inputmode="decimal" placeholder="0,00" />
+        </label>
         {#if editing === 'new' && (data?.canEditCompany || data?.canEditGlobal)}
-          <label
-            >{t('catalog.scope')}
+          <label>
+            {t('catalog.scope')}
             <select bind:value={form.scope}>
               <option value="company">{t('catalog.scope_company')}</option>
               <option value="personal">{t('catalog.scope_personal')}</option>
               {#if data?.canEditGlobal}
                 <option value="global">{t('catalog.scope_global')}</option>
               {/if}
-            </select></label
-          >
+            </select>
+          </label>
         {/if}
         <div class="full">
           <MarkdownEditor
@@ -557,9 +560,9 @@
       </div>
       <div class="row">
         <button class="btn btn-primary" type="submit" disabled={busy}>{t('common.save')}</button>
-        <button class="btn" type="button" onclick={() => (editing = null)}
-          >{t('common.cancel')}</button
-        >
+        <button class="btn" type="button" onclick={() => (editing = null)}>
+          {t('common.cancel')}
+        </button>
       </div>
     </form>
   {/if}
@@ -572,25 +575,27 @@
 
   {#snippet star(i: CatalogItemView)}
     <button
-      class="star"
-      class:on={i.favorite}
+      class={['star', { on: i.favorite }]}
       type="button"
       aria-pressed={i.favorite}
       title={i.favorite ? t('catalog.unfavorite') : t('catalog.favorite')}
       aria-label={`${i.favorite ? t('catalog.unfavorite') : t('catalog.favorite')}: ${i.name}`}
-      onclick={() => toggleFavorite(i)}>{i.favorite ? '★' : '☆'}</button
+      onclick={() => toggleFavorite(i)}
     >
+      {i.favorite ? '★' : '☆'}
+    </button>
   {/snippet}
 
   {#snippet priceCell(i: CatalogItemView, which: 'buy' | 'list')}
-    {@const v = which === 'buy' ? i.priceBuy : i.priceList}
-    {@const base = which === 'buy' ? i.basePriceBuy : i.basePriceList}
+    {const v = $derived(which === 'buy' ? i.priceBuy : i.priceList)}
+    {const base = $derived(which === 'buy' ? i.basePriceBuy : i.basePriceList)}
     {#if i.ownPrices}
       <span
         class="own"
         title={t('catalog.basePrice', { price: base === null ? '–' : formatMoney(base) })}
-        >{formatMoney(v)}<span class="ownmark">{t('catalog.ownPriceMark')}</span></span
       >
+        {formatMoney(v)}<span class="ownmark">{t('catalog.ownPriceMark')}</span>
+      </span>
     {:else}
       {formatMoney(v)}
     {/if}
@@ -599,24 +604,26 @@
   {#snippet extraActs(i: CatalogItemView)}
     {#if i.scope === 'global'}
       {#if data?.canEditCompany}
-        <button class="btn btn-sm btn-ghost" type="button" onclick={() => openPrices(i)}
-          >{t('catalog.ownPrices')}</button
-        >
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => openPrices(i)}>
+          {t('catalog.ownPrices')}
+        </button>
       {/if}
       {#if !i.editable || data?.canEditCompany}
         <button
           class="btn btn-sm btn-ghost"
           type="button"
           title={data?.canEditCompany ? t('catalog.copyCompany') : t('catalog.copyPersonal')}
-          onclick={() => copyItem(i)}>{t('catalog.copy')}</button
+          onclick={() => copyItem(i)}
         >
+          {t('catalog.copy')}
+        </button>
       {/if}
     {/if}
   {/snippet}
 
   <!-- Aktionen im Menü „⋯“ (Tabelle: alle; Karte: alle außer Bearbeiten) -->
   {#snippet actMenu(i: CatalogItemView, withEdit: boolean)}
-    {@const key = `${withEdit ? 't' : 'c'}:${i.id}`}
+    {const key = $derived(`${withEdit ? 't' : 'c'}:${i.id}`)}
     <button
       class="btn btn-sm btn-ghost morebtn"
       type="button"
@@ -624,8 +631,10 @@
       aria-expanded={menuFor === key}
       aria-label={t('catalog.actions', { name: i.name })}
       title={t('catalog.actionsShort')}
-      onclick={(e) => toggleMenu(e, key)}>⋯</button
+      onclick={(e) => toggleMenu(e, key)}
     >
+      ⋯
+    </button>
     {#if menuFor === key}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
@@ -640,13 +649,13 @@
         {@render extraActs(i)}
         {#if i.editable}
           {#if withEdit}
-            <button class="btn btn-sm btn-ghost" type="button" onclick={() => openEdit(i)}
-              >{t('common.edit')}</button
-            >
+            <button class="btn btn-sm btn-ghost" type="button" onclick={() => openEdit(i)}>
+              {t('common.edit')}
+            </button>
           {/if}
-          <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}
-            >{t('common.delete')}</button
-          >
+          <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}>
+            {t('common.delete')}
+          </button>
         {/if}
       </div>
     {/if}
@@ -667,25 +676,25 @@
         })}
       </p>
       <div class="row wrap">
-        <label
-          >{t('catalog.priceBuy')}
-          <input bind:value={priceForm.buy} inputmode="decimal" placeholder="0,00" /></label
-        >
-        <label
-          >{t('catalog.priceList')}
-          <input bind:value={priceForm.list} inputmode="decimal" placeholder="0,00" /></label
-        >
+        <label>
+          {t('catalog.priceBuy')}
+          <input bind:value={priceForm.buy} inputmode="decimal" placeholder="0,00" />
+        </label>
+        <label>
+          {t('catalog.priceList')}
+          <input bind:value={priceForm.list} inputmode="decimal" placeholder="0,00" />
+        </label>
       </div>
       <div class="row wrap">
         <button class="btn btn-sm btn-primary" type="submit">{t('common.save')}</button>
         {#if i.ownPrices}
-          <button class="btn btn-sm" type="button" onclick={() => savePrices(i, true)}
-            >{t('catalog.useBasePrices')}</button
-          >
+          <button class="btn btn-sm" type="button" onclick={() => savePrices(i, true)}>
+            {t('catalog.useBasePrices')}
+          </button>
         {/if}
-        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (priceEdit = null)}
-          >{t('common.cancel')}</button
-        >
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (priceEdit = null)}>
+          {t('common.cancel')}
+        </button>
       </div>
     </form>
   {/snippet}
@@ -698,20 +707,26 @@
           class="seg"
           aria-pressed={source === 'all'}
           onclick={() => setSource('all')}
-          >{t('catalog.sourceAll')} <span class="n">{items.length}</span></button
         >
+          {t('catalog.sourceAll')} <span class="n">{items.length}</span>
+        </button>
         {#each sources as [s, n] (s)}
-          <button type="button" class="seg" aria-pressed={source === s} onclick={() => setSource(s)}
-            >{t(`catalog.source_${s}`)} <span class="n">{n}</span></button
+          <button
+            type="button"
+            class="seg"
+            aria-pressed={source === s}
+            onclick={() => setSource(s)}
           >
+            {t(`catalog.source_${s}`)} <span class="n">{n}</span>
+          </button>
         {/each}
         {#if data?.canEditCompany}
           {#if companyDefault === source}
             <span class="muted small default">{t('catalog.isDefault')}</span>
           {:else}
-            <button class="btn btn-sm btn-ghost default" type="button" onclick={setCompanyDefault}
-              >{t('catalog.makeDefault')}</button
-            >
+            <button class="btn btn-sm btn-ghost default" type="button" onclick={setCompanyDefault}>
+              {t('catalog.makeDefault')}
+            </button>
           {/if}
         {/if}
       </div>
@@ -735,24 +750,26 @@
         </select>
       {/if}
       {#if hasProfiles || onlyProfile}
-        <label class="check small"
-          ><input type="checkbox" bind:checked={onlyProfile} /> {t('catalog.withProfile')}</label
-        >
+        <label class="check small">
+          <input type="checkbox" bind:checked={onlyProfile} />
+          {t('catalog.withProfile')}
+        </label>
       {/if}
       {#if hasFavorites || onlyFav}
-        <label class="check small"
-          ><input type="checkbox" bind:checked={onlyFav} /> {t('catalog.onlyFavorites')}</label
-        >
+        <label class="check small">
+          <input type="checkbox" bind:checked={onlyFav} />
+          {t('catalog.onlyFavorites')}
+        </label>
       {/if}
       {#if dupes?.hidden}
-        <label class="check small" title={t('catalog.dedupeHint')}
-          ><input
+        <label class="check small" title={t('catalog.dedupeHint')}>
+          <input
             type="checkbox"
             checked={catalogSource.dedupe}
             onchange={(e) => (catalogSource.dedupe = e.currentTarget.checked)}
           />
-          {t('catalog.dedupe', { count: dupes.hidden })}</label
-        >
+          {t('catalog.dedupe', { count: dupes.hidden })}
+        </label>
       {/if}
       <select class="msort" bind:value={sortKey} aria-label={t('catalog.sort')}>
         {#each CATALOG_SORT_KEYS as k (k)}<option value={k}>{t(`catalog.sort_${k}`)}</option>{/each}
@@ -762,8 +779,9 @@
         type="button"
         aria-label={t('catalog.sortDir')}
         onclick={() => (sortDir = sortDir === 'asc' ? 'desc' : 'asc')}
-        >{sortDir === 'asc' ? '▲' : '▼'}</button
       >
+        {sortDir === 'asc' ? '▲' : '▼'}
+      </button>
       <span class="muted small">{t('catalog.count', { count: filtered.length })}</span>
     </div>
     {#if data && items.length === 0}
@@ -796,8 +814,10 @@
                       title={t('knxprod.badgeTitle', {
                         app: i.profileInfo.application,
                         channels: i.profileInfo.channels,
-                      })}>KNX</span
-                    >{/if}
+                      })}
+                    >
+                      KNX
+                    </span>{/if}
                   <div class="muted small">
                     {t(`devices.type_${i.type}`)}{i.busMa !== null
                       ? ` · ${show(i.busMa)} mA`
@@ -809,9 +829,10 @@
                       type="button"
                       aria-expanded={openDesc === i.id}
                       onclick={() => (openDesc = openDesc === i.id ? null : i.id)}
-                      ><span class="caret" class:open={openDesc === i.id}>▸</span>
-                      {snippet(i.description)}</button
                     >
+                      <span class={['caret', { open: openDesc === i.id }]}>▸</span>
+                      {snippet(i.description)}
+                    </button>
                   {/if}
                 </td>
                 <td class="mono">{i.article}</td>
@@ -832,9 +853,9 @@
               {/if}
               {#if openDesc === i.id}
                 <tr class="descrow">
-                  <td colspan="9"
-                    ><div class="descbody"><Markdown source={i.description} /></div></td
-                  >
+                  <td colspan="9">
+                    <div class="descbody"><Markdown source={i.description} /></div>
+                  </td>
                 </tr>
               {/if}
             {/each}
@@ -847,18 +868,20 @@
           <li class="item">
             <div class="meta muted small">
               {@render star(i)}
-              <span
-                >{i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope !== 'personal'
+              <span>
+                {i.manufacturer} · {t(`devices.type_${i.type}`)}{i.scope !== 'personal'
                   ? ` · ${t(`catalog.source_${i.scope}`)}`
-                  : ''}</span
-              >
+                  : ''}
+              </span>
               {#if i.profileInfo}<span
                   class="badge badge-green"
                   title={t('knxprod.badgeTitle', {
                     app: i.profileInfo.application,
                     channels: i.profileInfo.channels,
-                  })}>KNX</span
-                >{/if}
+                  })}
+                >
+                  KNX
+                </span>{/if}
             </div>
             <strong class="iname">{i.name}</strong>
             {#if i.article}<span class="mono small art">{i.article}</span>{/if}
@@ -867,11 +890,14 @@
                 {#if i.channels}<span>{i.channels} {t('devices.channels')}</span>{/if}
                 {#if i.te !== null}<span>{show(i.te)} {t('catalog.teShort')}</span>{/if}
                 {#if i.busMa !== null}<span>{show(i.busMa)} mA</span>{/if}
-                {#if i.priceBuy !== null}<span>{t('catalog.ek')} {@render priceCell(i, 'buy')}</span
-                  >{/if}
-                {#if i.priceList !== null}<span
-                    >{t('catalog.lp')} {@render priceCell(i, 'list')}</span
-                  >{/if}
+                {#if i.priceBuy !== null}<span>
+                    {t('catalog.ek')}
+                    {@render priceCell(i, 'buy')}
+                  </span>{/if}
+                {#if i.priceList !== null}<span>
+                    {t('catalog.lp')}
+                    {@render priceCell(i, 'list')}
+                  </span>{/if}
               </div>
             {/if}
             {#if i.description.trim()}
@@ -880,9 +906,10 @@
                 type="button"
                 aria-expanded={openDesc === i.id}
                 onclick={() => (openDesc = openDesc === i.id ? null : i.id)}
-                ><span class="caret" class:open={openDesc === i.id}>▸</span>
-                {snippet(i.description)}</button
               >
+                <span class={['caret', { open: openDesc === i.id }]}>▸</span>
+                {snippet(i.description)}
+              </button>
               {#if openDesc === i.id}
                 <div class="descbody"><Markdown source={i.description} /></div>
               {/if}
@@ -891,9 +918,9 @@
             {#if i.editable || i.scope === 'global'}
               <div class="iacts">
                 {#if i.editable}
-                  <button class="btn btn-sm" type="button" onclick={() => openEdit(i)}
-                    >{t('common.edit')}</button
-                  >
+                  <button class="btn btn-sm" type="button" onclick={() => openEdit(i)}>
+                    {t('common.edit')}
+                  </button>
                 {/if}
                 {@render actMenu(i, false)}
               </div>

@@ -68,10 +68,10 @@
 
 {#if collapsible}
   <details class="card fold">
-    <summary
-      ><h2>{t('push.title')}</h2>
-      {#if push.subscribed}<span class="badge badge-green">{t('push.active')}</span>{/if}</summary
-    >
+    <summary>
+      <h2>{t('push.title')}</h2>
+      {#if push.subscribed}<span class="badge badge-green">{t('push.active')}</span>{/if}
+    </summary>
     <div class="stack foldbody">{@render body()}</div>
   </details>
 {:else}

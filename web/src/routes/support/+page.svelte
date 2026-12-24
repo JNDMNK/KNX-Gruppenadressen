@@ -27,9 +27,9 @@
   <div class="row head">
     <h1>{t('support.myTickets')}</h1>
     {#if !writing}
-      <button class="btn btn-primary" type="button" onclick={() => (writing = true)}
-        >{t('help.write')}</button
-      >
+      <button class="btn btn-primary" type="button" onclick={() => (writing = true)}>
+        {t('help.write')}
+      </button>
     {/if}
   </div>
   <p class="muted">{t('support.intro')}</p>

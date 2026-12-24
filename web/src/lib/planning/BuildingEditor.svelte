@@ -116,15 +116,19 @@
               type="button"
               aria-label={t('plan.moveUp')}
               disabled={i === 0}
-              onclick={() => moveFloor(i, -1)}>↑</button
+              onclick={() => moveFloor(i, -1)}
             >
+              ↑
+            </button>
             <button
               class="btn btn-sm btn-ghost"
               type="button"
               aria-label={t('plan.moveDown')}
               disabled={i === plan.floors.length - 1}
-              onclick={() => moveFloor(i, 1)}>↓</button
+              onclick={() => moveFloor(i, 1)}
             >
+              ↓
+            </button>
             <button
               class="btn btn-sm btn-ghost"
               type="button"
@@ -132,8 +136,10 @@
               title={floorUsed(f.id) ? t('plan.inUse') : t('common.delete')}
               disabled={floorUsed(f.id)}
               onclick={() =>
-                editor.change((d) => (d.floors = d.floors.filter((x) => x.id !== f.id)))}>✕</button
+                editor.change((d) => (d.floors = d.floors.filter((x) => x.id !== f.id)))}
             >
+              ✕
+            </button>
           </span>
         {/if}
       </div>
@@ -202,15 +208,19 @@
               type="button"
               aria-label={t('plan.moveUp')}
               disabled={i === 0}
-              onclick={() => moveRoom(i, -1)}>↑</button
+              onclick={() => moveRoom(i, -1)}
             >
+              ↑
+            </button>
             <button
               class="btn btn-sm btn-ghost"
               type="button"
               aria-label={t('plan.moveDown')}
               disabled={i === plan.rooms.length - 1}
-              onclick={() => moveRoom(i, 1)}>↓</button
+              onclick={() => moveRoom(i, 1)}
             >
+              ↓
+            </button>
             <button
               class="btn btn-sm btn-ghost"
               type="button"
@@ -218,8 +228,9 @@
               title={roomUsed(r.id) ? t('plan.inUse') : t('common.delete')}
               disabled={roomUsed(r.id)}
               onclick={() => editor.change((d) => (d.rooms = d.rooms.filter((x) => x.id !== r.id)))}
-              >✕</button
             >
+              ✕
+            </button>
           </span>
         {/if}
       </div>

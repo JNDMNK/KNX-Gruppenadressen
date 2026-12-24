@@ -91,15 +91,15 @@
     <a class="tile card" href="/admin/users">
       <span class="label">{t('admin.statUsers')}</span>
       <strong>{fmt(d.users.total)}</strong>
-      <span class="sub"
-        >{t('admin.statUsersSub', { active: d.users.activeLast30d, mfa: d.users.withMfa })}</span
-      >
-      {#if d.users.locked}<span class="badge badge-warn"
-          >{t('admin.statLocked', { count: d.users.locked })}</span
-        >{/if}
-      {#if d.users.disabled}<span class="badge badge-red"
-          >{t('admin.statDisabled', { count: d.users.disabled })}</span
-        >{/if}
+      <span class="sub">
+        {t('admin.statUsersSub', { active: d.users.activeLast30d, mfa: d.users.withMfa })}
+      </span>
+      {#if d.users.locked}<span class="badge badge-warn">
+          {t('admin.statLocked', { count: d.users.locked })}
+        </span>{/if}
+      {#if d.users.disabled}<span class="badge badge-red">
+          {t('admin.statDisabled', { count: d.users.disabled })}
+        </span>{/if}
     </a>
     <a class="tile card" href="/admin/companies">
       <span class="label">{t('admin.statCompanies')}</span>
@@ -109,22 +109,22 @@
     <div class="tile card">
       <span class="label">{t('admin.statProjects')}</span>
       <strong>{fmt(d.projects.total)}</strong>
-      <span class="sub"
-        >{t('admin.statProjectsSub', {
+      <span class="sub">
+        {t('admin.statProjectsSub', {
           addresses: fmt(d.projects.addresses),
           archived: d.projects.archived,
-        })}</span
-      >
-      {#if d.projects.withConflicts}<span class="badge badge-warn"
-          >{t('admin.statConflicts')}: {d.projects.withConflicts}</span
-        >{/if}
+        })}
+      </span>
+      {#if d.projects.withConflicts}<span class="badge badge-warn">
+          {t('admin.statConflicts')}: {d.projects.withConflicts}
+        </span>{/if}
     </div>
     <div class="tile card">
       <span class="label">{t('admin.statSessions')}</span>
       <strong>{fmt(d.sessions)}</strong>
-      <span class="sub" class:warn={d.failedLogins24h > 0}
-        >{t('admin.statFailed')}: {d.failedLogins24h}</span
-      >
+      <span class={['sub', { warn: d.failedLogins24h > 0 }]}>
+        {t('admin.statFailed')}: {d.failedLogins24h}
+      </span>
     </div>
   </div>
 
@@ -142,9 +142,9 @@
         <dd>{formatBytes(d.database.size)}</dd>
         <dt>{t('admin.mail')}</dt>
         <dd>
-          {#if d.mailConfigured}{t('admin.mailOn')}{:else}<a href="/admin/email"
-              >{t('admin.mailOff')}</a
-            >{/if}
+          {#if d.mailConfigured}{t('admin.mailOn')}{:else}<a href="/admin/email">
+              {t('admin.mailOff')}
+            </a>{/if}
         </dd>
         <dt>{t('admin.lastBackup')}</dt>
         <dd>
@@ -170,10 +170,10 @@
           <li>
             <span class="when">{formatDateTime(e.createdAt)}</span>
             <span
-              class="what"
-              class:bad={e.action.includes('failed') || e.action.endsWith('locked')}
-              >{auditLabel(e.action)}</span
+              class={['what', { bad: e.action.includes('failed') || e.action.endsWith('locked') }]}
             >
+              {auditLabel(e.action)}
+            </span>
             <span class="who">{e.actorEmail ?? '–'}</span>
           </li>
         {/each}

@@ -58,15 +58,17 @@
         }
       }}
     />
-    <button class="btn btn-sm btn-primary" type="button" onclick={commit}
-      >{t('devices.cabinetCreate')}</button
-    >
+    <button class="btn btn-sm btn-primary" type="button" onclick={commit}>
+      {t('devices.cabinetCreate')}
+    </button>
     <button
       class="btn btn-sm btn-ghost"
       type="button"
       aria-label={t('common.cancel')}
-      onclick={() => (creating = false)}>×</button
+      onclick={() => (creating = false)}
     >
+      ×
+    </button>
   </span>
 {:else}
   <select

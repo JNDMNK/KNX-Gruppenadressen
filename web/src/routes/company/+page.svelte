@@ -160,16 +160,17 @@
                 <td data-label={t('fields.name')}>
                   <span>
                     <strong>{m.name}</strong>
-                    {#if m.id === session.user?.id}<span class="muted">({t('company.you')})</span
-                      >{/if}
+                    {#if m.id === session.user?.id}<span class="muted">
+                        ({t('company.you')})
+                      </span>{/if}
                     {#if m.disabled}<span class="badge badge-red">{t('admin.disabled')}</span>{/if}
                   </span>
                 </td>
                 <td data-label={t('fields.email')}>{m.email}</td>
                 <td data-label={t('roles.role')}>
-                  <span class="badge {m.companyRole === 'admin' ? 'badge-green' : ''}"
-                    >{roleLabel('user', m.companyRole)}</span
-                  >
+                  <span class="badge {m.companyRole === 'admin' ? 'badge-green' : ''}">
+                    {roleLabel('user', m.companyRole)}
+                  </span>
                 </td>
                 <td data-label={t('security.mfaColumn')}>{mfaLabel(m)}</td>
                 <td data-label={t('company.lastLogin')}>{formatDateTime(m.lastLoginAt)}</td>
@@ -208,9 +209,9 @@
           {t('company.nameLabel')}
           <input bind:value={companyName} required maxlength="120" />
         </label>
-        <button class="btn" type="submit" disabled={companyName.trim() === detail.company.name}
-          >{t('common.save')}</button
-        >
+        <button class="btn" type="submit" disabled={companyName.trim() === detail.company.name}>
+          {t('common.save')}
+        </button>
       </form>
       <label class="switch-row">
         <input
@@ -218,11 +219,11 @@
           checked={detail.company.enforce2fa}
           onchange={(e) => saveSetting('enforce2fa', e.currentTarget.checked, e.currentTarget)}
         />
-        <span
-          ><strong>{t('company.enforce2fa')}</strong><span class="hint"
-            >{t('company.enforce2faHint')}</span
-          ></span
-        >
+        <span>
+          <strong>{t('company.enforce2fa')}</strong><span class="hint">
+            {t('company.enforce2faHint')}
+          </span>
+        </span>
       </label>
       <label class="switch-row">
         <input

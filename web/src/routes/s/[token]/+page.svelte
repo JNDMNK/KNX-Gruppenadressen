@@ -95,11 +95,11 @@
 </svelte:head>
 
 {#snippet commentBlock(roomId: string | null)}
-  {@const list = commentsFor(roomId)}
+  {const list = $derived(commentsFor(roomId))}
   {#if list.length}
     <ul class="comments">
       {#each list as c (c.id)}
-        <li class:resolved={c.resolved}>
+        <li class={{ resolved: c.resolved }}>
           <div class="chead">
             <strong>{c.authorName}</strong>
             <span class="muted small">{formatDateTime(c.createdAt)}</span>
@@ -126,18 +126,18 @@
         </label>
         {#if formError}<div class="alert alert-error small" role="alert">{formError}</div>{/if}
         <div class="row">
-          <button class="btn btn-sm btn-primary" type="submit" disabled={busy}
-            >{t('share.send')}</button
-          >
-          <button class="btn btn-sm" type="button" onclick={() => (formFor = null)}
-            >{t('common.cancel')}</button
-          >
+          <button class="btn btn-sm btn-primary" type="submit" disabled={busy}>
+            {t('share.send')}
+          </button>
+          <button class="btn btn-sm" type="button" onclick={() => (formFor = null)}>
+            {t('common.cancel')}
+          </button>
         </div>
       </form>
     {:else}
-      <button class="btn btn-sm btn-ghost addc" type="button" onclick={() => openForm(roomId)}
-        >💬 {roomId ? t('share.commentRoom') : t('share.commentGeneral')}</button
-      >
+      <button class="btn btn-sm btn-ghost addc" type="button" onclick={() => openForm(roomId)}>
+        💬 {roomId ? t('share.commentRoom') : t('share.commentGeneral')}
+      </button>
     {/if}
   {/if}
 {/snippet}
@@ -166,10 +166,10 @@
       <p class="intro">
         {view.allowComments ? t('share.introComments') : t('share.intro')}
       </p>
-      <label class="check small"
-        ><input type="checkbox" bind:checked={showAddresses} />
-        <span>{t('share.showAddresses')}</span></label
-      >
+      <label class="check small">
+        <input type="checkbox" bind:checked={showAddresses} />
+        <span>{t('share.showAddresses')}</span>
+      </label>
     </header>
 
     {#each building as f (f.id)}
@@ -183,11 +183,11 @@
             {:else}
               <ul class="fns">
                 {#each b.positions as p (p.id)}
-                  {@const labels = positionLabels(view.plan, p)}
+                  {const labels = $derived(positionLabels(view.plan, p))}
                   <li>
-                    <span class="ic" style="color: {p.template.color}"
-                      ><TemplateIcon name={p.template.icon} size={20} /></span
-                    >
+                    <span class="ic" style="color: {p.template.color}">
+                      <TemplateIcon name={p.template.icon} size={20} />
+                    </span>
                     <div class="fbody">
                       <div>
                         <strong>{p.template.name}</strong>

@@ -61,7 +61,7 @@
       {#each nav as item (item.href)}
         <a
           href={item.href}
-          class:active={isActive(item.href)}
+          class={{ active: isActive(item.href) }}
           aria-current={isActive(item.href) ? 'page' : undefined}
         >
           <Icon name={item.icon} />
@@ -130,7 +130,7 @@
     {#each nav as item (item.href)}
       <a
         href={item.href}
-        class:active={isActive(item.href)}
+        class={{ active: isActive(item.href) }}
         aria-current={isActive(item.href) ? 'page' : undefined}
       >
         <Icon name={item.icon} />

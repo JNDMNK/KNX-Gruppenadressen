@@ -72,26 +72,26 @@
         {#each invitations as inv (inv.id)}
           <tr>
             <td data-label={t('fields.email')}>{inv.email}</td>
-            {#if showCompany}<td data-label={t('company.company')}
-                >{inv.companyName ?? t('company.none')}</td
-              >{/if}
+            {#if showCompany}<td data-label={t('company.company')}>
+                {inv.companyName ?? t('company.none')}
+              </td>{/if}
             <td data-label={t('roles.role')}>{roleLabel(inv.role, inv.companyRole)}</td>
             <td data-label={t('invite.status')}>
-              <span class="badge {invitationStatusClass(inv.status)}"
-                >{t(`invite.statuses.${inv.status}`)}</span
-              >
+              <span class="badge {invitationStatusClass(inv.status)}">
+                {t(`invite.statuses.${inv.status}`)}
+              </span>
             </td>
             <td data-label={t('invite.expires')}>{formatDateTime(inv.expiresAt)}</td>
             <td class="actions">
               {#if inv.status !== 'accepted'}
-                <button class="btn btn-sm" type="button" onclick={() => resend(inv)}
-                  >{t('invite.resend')}</button
-                >
+                <button class="btn btn-sm" type="button" onclick={() => resend(inv)}>
+                  {t('invite.resend')}
+                </button>
               {/if}
               {#if inv.status === 'open'}
-                <button class="btn btn-sm btn-danger" type="button" onclick={() => revoke(inv)}
-                  >{t('invite.revoke')}</button
-                >
+                <button class="btn btn-sm btn-danger" type="button" onclick={() => revoke(inv)}>
+                  {t('invite.revoke')}
+                </button>
               {/if}
             </td>
           </tr>

@@ -17,9 +17,10 @@
 
 {#if text}
   <div
-    class="lic"
-    class:bad={lic?.expired}
-    class:soon={!lic?.expired && (lic?.daysLeft ?? 99) <= LICENSE_WARN_DAYS}
+    class={[
+      'lic',
+      { bad: lic?.expired, soon: !lic?.expired && (lic?.daysLeft ?? 99) <= LICENSE_WARN_DAYS },
+    ]}
     role="status"
   >
     <span>{text}</span>

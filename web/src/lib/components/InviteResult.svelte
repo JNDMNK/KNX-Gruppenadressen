@@ -34,12 +34,12 @@
       onfocus={(e) => e.currentTarget.select()}
       class="mono"
     />
-    <button class="btn btn-sm" type="button" onclick={copy}
-      >{copied ? t('common.copied') : t('common.copy')}</button
-    >
-    {#if onclose}<button class="btn btn-sm btn-ghost" type="button" onclick={onclose}
-        >{t('common.close')}</button
-      >{/if}
+    <button class="btn btn-sm" type="button" onclick={copy}>
+      {copied ? t('common.copied') : t('common.copy')}
+    </button>
+    {#if onclose}<button class="btn btn-sm btn-ghost" type="button" onclick={onclose}>
+        {t('common.close')}
+      </button>{/if}
   </div>
   <small>{t('invite.linkOnce')}</small>
 </div>

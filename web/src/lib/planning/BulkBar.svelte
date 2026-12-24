@@ -89,40 +89,44 @@
 <div class="bulk" role="region" aria-label={t('bulk.title')}>
   <div class="row head">
     <strong>{t('bulk.selected', { count: keys.length })}</strong>
-    <button class="btn btn-sm btn-ghost" type="button" onclick={onselectall}
-      >{t('bulk.selectAll')}</button
-    >
+    <button class="btn btn-sm btn-ghost" type="button" onclick={onselectall}>
+      {t('bulk.selectAll')}
+    </button>
     {#if keys.length}
-      <button class="btn btn-sm btn-ghost" type="button" onclick={onclear}>{t('bulk.clear')}</button
-      >
+      <button class="btn btn-sm btn-ghost" type="button" onclick={onclear}>
+        {t('bulk.clear')}
+      </button>
     {/if}
   </div>
   {#if keys.length}
     <div class="row actions">
       <button
-        class="btn btn-sm"
-        class:btn-primary={action === 'dpt'}
+        class={['btn btn-sm', { 'btn-primary': action === 'dpt' }]}
         type="button"
-        onclick={() => open('dpt')}>{t('bulk.dpt')}</button
+        onclick={() => open('dpt')}
       >
+        {t('bulk.dpt')}
+      </button>
       <button
-        class="btn btn-sm"
-        class:btn-primary={action === 'replace'}
+        class={['btn btn-sm', { 'btn-primary': action === 'replace' }]}
         type="button"
-        onclick={() => open('replace')}>{t('bulk.replace')}</button
+        onclick={() => open('replace')}
       >
+        {t('bulk.replace')}
+      </button>
       <button
-        class="btn btn-sm"
-        class:btn-primary={action === 'renumber'}
+        class={['btn btn-sm', { 'btn-primary': action === 'renumber' }]}
         type="button"
-        onclick={() => open('renumber')}>{t('bulk.renumber')}</button
+        onclick={() => open('renumber')}
       >
-      <button class="btn btn-sm" type="button" onclick={() => run({ type: 'reset' })}
-        >{t('bulk.reset')}</button
-      >
-      <button class="btn btn-sm btn-ghost danger" type="button" onclick={remove}
-        >{t('common.delete')}</button
-      >
+        {t('bulk.renumber')}
+      </button>
+      <button class="btn btn-sm" type="button" onclick={() => run({ type: 'reset' })}>
+        {t('bulk.reset')}
+      </button>
+      <button class="btn btn-sm btn-ghost danger" type="button" onclick={remove}>
+        {t('common.delete')}
+      </button>
     </div>
   {/if}
 
@@ -139,10 +143,10 @@
           <label>{t('bulk.search')} <input bind:value={search} maxlength="120" required /></label>
           <label>{t('bulk.replaceWith')} <input bind:value={replace} maxlength="120" /></label>
         </div>
-        <label class="check"
-          ><input type="checkbox" bind:checked={caseSensitive} />
-          <span>{t('bulk.caseSensitive')}</span></label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={caseSensitive} />
+          <span>{t('bulk.caseSensitive')}</span>
+        </label>
         {#if search}
           <p class="hint">{t('bulk.matches', { count: matches.length })}</p>
           {#if preview.length}
@@ -154,15 +158,15 @@
           {/if}
         {/if}
       {:else if action === 'renumber'}
-        <label
-          >{t('bulk.start')}
+        <label>
+          {t('bulk.start')}
           <input
             class="mono"
             bind:value={startText}
             required
             aria-invalid={!!startText && !start}
-          /></label
-        >
+          />
+        </label>
         <p class="hint">{t('bulk.renumberHint')}</p>
       {/if}
       <div class="row">
@@ -170,11 +174,12 @@
           class="btn btn-sm btn-primary"
           type="submit"
           disabled={(action === 'replace' && !matches.length) || (action === 'renumber' && !start)}
-          >{t('bulk.apply')}</button
         >
-        <button class="btn btn-sm" type="button" onclick={() => (action = null)}
-          >{t('common.cancel')}</button
-        >
+          {t('bulk.apply')}
+        </button>
+        <button class="btn btn-sm" type="button" onclick={() => (action = null)}>
+          {t('common.cancel')}
+        </button>
       </div>
     </form>
   {/if}

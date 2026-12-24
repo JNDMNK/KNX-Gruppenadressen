@@ -56,8 +56,10 @@
         class="btn btn-ghost btn-sm"
         type="button"
         onclick={close}
-        aria-label={t('common.close')}>✕</button
+        aria-label={t('common.close')}
       >
+        ✕
+      </button>
     </header>
 
     {#if mode === 'help'}
@@ -73,8 +75,9 @@
         <div class="row actions">
           <button class="btn" type="button" onclick={() => show('/support')}>
             {t('support.myTickets')}
-            {#if supportBadge.unread}<span class="badge badge-warn">{supportBadge.unread}</span
-              >{/if}
+            {#if supportBadge.unread}<span class="badge badge-warn">
+                {supportBadge.unread}
+              </span>{/if}
           </button>
           <button class="btn btn-primary" type="button" onclick={() => (mode = 'write')}>
             {t('help.write')}

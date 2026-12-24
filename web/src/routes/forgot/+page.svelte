@@ -40,9 +40,9 @@
           {t('fields.email')}
           <input bind:value={email} type="email" autocomplete="email" required />
         </label>
-        <button class="btn btn-primary btn-block" type="submit" disabled={busy}
-          >{t('forgot.submit')}</button
-        >
+        <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
+          {t('forgot.submit')}
+        </button>
       </form>
     {/if}
     <a href="/login">{t('forgot.backToLogin')}</a>

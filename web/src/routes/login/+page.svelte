@@ -130,18 +130,18 @@
         {t('fields.password')}
         <input bind:value={password} type="password" autocomplete="current-password" required />
       </label>
-      <button class="btn btn-primary btn-block" type="submit" disabled={busy}
-        >{t('login.submit')}</button
-      >
+      <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
+        {t('login.submit')}
+      </button>
       {#if canPasskey}
         <div class="or"><span>{t('login.or')}</span></div>
         <button class="btn btn-block" type="button" disabled={busy} onclick={loginWithPasskey}>
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
-            ><path
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
               fill="currentColor"
               d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-3.3 0-7 1.6-7 4v2h11.1a6.5 6.5 0 0 1-.1-1c0-1.9.8-3.6 2.1-4.8-1.8-.2-4-.2-6.1-.2Zm10.5-1a3.5 3.5 0 0 0-1 6.9V22l1.5 1 1.5-1-1-1 1-1-1-1v-.1a3.5 3.5 0 0 0-1-6.9Zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"
-            /></svg
-          >
+            />
+          </svg>
           {t('login.passkey')}
         </button>
       {/if}
@@ -161,8 +161,10 @@
           class="btn btn-primary btn-block"
           type="button"
           disabled={busy}
-          onclick={confirmPasskey}>{t('login.mfaUsePasskey')}</button
+          onclick={confirmPasskey}
         >
+          {t('login.mfaUsePasskey')}
+        </button>
       {:else}
         <form class="stack" onsubmit={submitCode}>
           <p class="muted">
@@ -194,31 +196,31 @@
               />
             {/if}
           </label>
-          <button class="btn btn-primary btn-block" type="submit" disabled={busy}
-            >{t('login.mfaSubmit')}</button
-          >
+          <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
+            {t('login.mfaSubmit')}
+          </button>
         </form>
       {/if}
 
       <div class="alt">
         {#if mode !== 'totp' && methods.includes('totp')}
-          <button class="link" type="button" onclick={() => switchMode('totp')}
-            >{t('login.mfaUseTotp')}</button
-          >
+          <button class="link" type="button" onclick={() => switchMode('totp')}>
+            {t('login.mfaUseTotp')}
+          </button>
         {/if}
         {#if mode !== 'passkey' && methods.includes('passkey') && canPasskey}
-          <button class="link" type="button" onclick={() => switchMode('passkey')}
-            >{t('login.mfaUsePasskey')}</button
-          >
+          <button class="link" type="button" onclick={() => switchMode('passkey')}>
+            {t('login.mfaUsePasskey')}
+          </button>
         {/if}
         {#if mode !== 'recovery' && methods.includes('recovery')}
-          <button class="link" type="button" onclick={() => switchMode('recovery')}
-            >{t('login.mfaUseRecovery')}</button
-          >
+          <button class="link" type="button" onclick={() => switchMode('recovery')}>
+            {t('login.mfaUseRecovery')}
+          </button>
         {/if}
-        <button class="link" type="button" onclick={() => ((methods = null), (error = ''))}
-          >{t('login.back')}</button
-        >
+        <button class="link" type="button" onclick={() => ((methods = null), (error = ''))}>
+          {t('login.back')}
+        </button>
       </div>
     </div>
   </AuthCard>

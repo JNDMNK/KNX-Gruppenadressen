@@ -167,9 +167,9 @@
     <div class="row">
       <button class="btn btn-primary" type="submit" disabled={busy}>{t('common.save')}</button>
       {#if view?.configured}
-        <button class="btn btn-danger" type="button" onclick={removeSmtp}
-          >{t('admin.smtpRemove')}</button
-        >
+        <button class="btn btn-danger" type="button" onclick={removeSmtp}>
+          {t('admin.smtpRemove')}
+        </button>
       {/if}
     </div>
   </form>
@@ -182,9 +182,9 @@
       <input bind:value={testTo} type="email" required />
     </label>
     <div>
-      <button class="btn" type="submit" disabled={testing || !view?.configured}
-        >{t('admin.testSend')}</button
-      >
+      <button class="btn" type="submit" disabled={testing || !view?.configured}>
+        {t('admin.testSend')}
+      </button>
     </div>
   </form>
 </div>

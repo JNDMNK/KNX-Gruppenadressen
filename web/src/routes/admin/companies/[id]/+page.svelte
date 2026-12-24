@@ -83,9 +83,9 @@
   }
 </script>
 
-<svelte:head
-  ><title>{detail?.company.name ?? t('admin.companies')} · {t('app.name')}</title></svelte:head
->
+<svelte:head>
+  <title>{detail?.company.name ?? t('admin.companies')} · {t('app.name')}</title>
+</svelte:head>
 
 <a href="/admin/companies">← {t('admin.companies')}</a>
 {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
@@ -128,11 +128,11 @@
           checked={detail.company.enforce2fa}
           onchange={(e) => update({ enforce2fa: e.currentTarget.checked })}
         />
-        <span
-          ><strong>{t('company.enforce2fa')}</strong><span class="hint"
-            >{t('company.enforce2faHint')}</span
-          ></span
-        >
+        <span>
+          <strong>{t('company.enforce2fa')}</strong><span class="hint">
+            {t('company.enforce2faHint')}
+          </span>
+        </span>
       </label>
       <label class="switch-row">
         <input
@@ -140,11 +140,11 @@
           checked={detail.company.onlyCompanyTemplates}
           onchange={(e) => update({ onlyCompanyTemplates: e.currentTarget.checked })}
         />
-        <span
-          ><strong>{t('company.onlyCompanyTemplates')}</strong><span class="hint"
-            >{t('company.onlyCompanyTemplatesHint')}</span
-          ></span
-        >
+        <span>
+          <strong>{t('company.onlyCompanyTemplates')}</strong><span class="hint">
+            {t('company.onlyCompanyTemplatesHint')}
+          </span>
+        </span>
       </label>
     </section>
   </div>
@@ -171,9 +171,9 @@
                 <td data-label={t('fields.name')}><strong>{m.name}</strong></td>
                 <td data-label={t('fields.email')}>{m.email}</td>
                 <td data-label={t('roles.role')}>
-                  <span class="badge {m.companyRole === 'admin' ? 'badge-green' : ''}"
-                    >{roleLabel('user', m.companyRole)}</span
-                  >
+                  <span class="badge {m.companyRole === 'admin' ? 'badge-green' : ''}">
+                    {roleLabel('user', m.companyRole)}
+                  </span>
                 </td>
                 <td data-label={t('company.lastLogin')}>{formatDateTime(m.lastLoginAt)}</td>
                 <td class="actions">
@@ -181,20 +181,26 @@
                     <button
                       class="btn btn-sm"
                       type="button"
-                      onclick={() => setMemberRole(m, 'member')}>{t('company.makeMember')}</button
+                      onclick={() => setMemberRole(m, 'member')}
                     >
+                      {t('company.makeMember')}
+                    </button>
                   {:else}
                     <button
                       class="btn btn-sm"
                       type="button"
-                      onclick={() => setMemberRole(m, 'admin')}>{t('company.makeAdmin')}</button
+                      onclick={() => setMemberRole(m, 'admin')}
                     >
+                      {t('company.makeAdmin')}
+                    </button>
                   {/if}
                   <button
                     class="btn btn-sm btn-danger"
                     type="button"
-                    onclick={() => removeMember(m)}>{t('company.remove')}</button
+                    onclick={() => removeMember(m)}
                   >
+                    {t('company.remove')}
+                  </button>
                 </td>
               </tr>
             {/each}
@@ -218,9 +224,9 @@
   <section class="card stack">
     <h2>{t('admin.deleteCompany')}</h2>
     <div>
-      <button class="btn btn-danger" type="button" onclick={remove}
-        >{t('admin.deleteCompany')}</button
-      >
+      <button class="btn btn-danger" type="button" onclick={remove}>
+        {t('admin.deleteCompany')}
+      </button>
     </div>
   </section>
 {/if}

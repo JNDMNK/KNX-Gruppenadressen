@@ -190,7 +190,7 @@
   {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
 
   {#if editor}
-    {@const p = editor.project}
+    {const p = $derived(editor.project)}
     <div class="page-head">
       <div class="titles">
         <div class="trow">
@@ -198,21 +198,24 @@
             class="back-icon"
             href="/projects"
             aria-label={t('projects.back')}
-            title={t('projects.back')}>←</a
+            title={t('projects.back')}
           >
+            ←
+          </a>
           <h1>{p.name}</h1>
         </div>
         <div class="row sub">
           {#if p.customer}<span class="muted">{p.customer}</span>{/if}
-          {#if p.access !== 'owner'}<span class="badge">{t(`projects.access_${p.access}`)}</span
-            >{/if}
-          {#if p.access === 'owner' && p.sharing !== 'private'}<span class="badge badge-green"
-              >{t(`projects.sharing_${p.sharing}`)}</span
-            >{/if}
+          {#if p.access !== 'owner'}<span class="badge">
+              {t(`projects.access_${p.access}`)}
+            </span>{/if}
+          {#if p.access === 'owner' && p.sharing !== 'private'}<span class="badge badge-green">
+              {t(`projects.sharing_${p.sharing}`)}
+            </span>{/if}
           {#if p.archived}<span class="badge">{t('projects.archived')}</span>{/if}
-          <span class="muted small"
-            >{t('projects.addresses', { count: editor.result.addresses.length })}</span
-          >
+          <span class="muted small">
+            {t('projects.addresses', { count: editor.result.addresses.length })}
+          </span>
           {#if status && editor.result.addresses.length}
             {#if status.conflicts}
               <button class="stat bad" type="button" onclick={() => (tab = 'addresses')}>
@@ -221,8 +224,7 @@
             {/if}
             {#if status.warnings || status.infos}
               <button
-                class="stat"
-                class:warnc={status.warnings > 0}
+                class={['stat', { warnc: status.warnings > 0 }]}
                 type="button"
                 onclick={showChecks}
               >
@@ -235,9 +237,9 @@
               </button>
             {/if}
             {#if status.tasks}
-              <button class="stat" type="button" onclick={() => (tab = 'rooms')}
-                >{t('plan.statTasks', { count: status.tasks })}</button
-              >
+              <button class="stat" type="button" onclick={() => (tab = 'rooms')}>
+                {t('plan.statTasks', { count: status.tasks })}
+              </button>
             {/if}
             {#if !status.conflicts && !status.warnings && !status.infos && !status.noChannel && !status.tasks}
               <span class="stat ok">✓ {t('plan.statOk')}</span>
@@ -304,9 +306,9 @@
         <span>{importMsg}</span>
         <span class="spacer"></span>
 
-        <button class="btn btn-sm" type="button" onclick={() => (importMsg = '')}
-          >{t('common.close')}</button
-        >
+        <button class="btn btn-sm" type="button" onclick={() => (importMsg = '')}>
+          {t('common.close')}
+        </button>
       </div>
     {/if}
     {#if csvDialog === 'export'}
@@ -331,16 +333,16 @@
 
     {#if remoteChanged && presence?.remote}
       <div class="alert alert-warning row" role="status">
-        <span
-          >{presence.remote.updatedByName
+        <span>
+          {presence.remote.updatedByName
             ? t('presence.changed', {
                 name: presence.remote.updatedByName,
                 time: timeFmt.format(presence.remote.updatedAt),
               })
             : t('presence.changedUnknown', {
                 time: timeFmt.format(presence.remote.updatedAt),
-              })}</span
-        >
+              })}
+        </span>
         <button class="btn btn-sm" type="button" onclick={load}>{t('presence.reload')}</button>
       </div>
     {/if}
@@ -349,14 +351,14 @@
         <span class="dot" aria-hidden="true"></span>
         <div>
           {#if editors.length}
-            <strong
-              >{t(editors.length > 1 ? 'presence.editingMany' : 'presence.editing', {
+            <strong>
+              {t(editors.length > 1 ? 'presence.editingMany' : 'presence.editing', {
                 names: joinNames(editors.map((o) => o.name)),
-              })}</strong
-            >
-            <span class="muted"
-              >({t('presence.since', { time: timeFmt.format(editors[0]!.since) })})</span
-            >
+              })}
+            </strong>
+            <span class="muted">
+              ({t('presence.since', { time: timeFmt.format(editors[0]!.since) })})
+            </span>
           {:else}
             <strong>{t('presence.self')}</strong>
           {/if}
@@ -388,7 +390,7 @@
         <button
           type="button"
           role="tab"
-          class:active={tab === x}
+          class={{ active: tab === x }}
           aria-selected={tab === x}
           onclick={() => (tab = x)}
         >
@@ -410,9 +412,10 @@
     </div>
 
     <div
-      class="layout"
-      class:show-addresses={tab === 'addresses'}
-      class:split={tab === 'rooms' && sideAddresses}
+      class={[
+        'layout',
+        { 'show-addresses': tab === 'addresses', split: tab === 'rooms' && sideAddresses },
+      ]}
     >
       <div class="left">
         {#if leftTab === 'rooms'}
@@ -420,9 +423,9 @@
             <div class="alert alert-warning row">
               <span>{t('plan.noFunctions')}</span>
 
-              <button class="btn btn-sm" type="button" onclick={() => (tab = 'project')}
-                >{t('plan.chooseGuideline')}</button
-              >
+              <button class="btn btn-sm" type="button" onclick={() => (tab = 'project')}>
+                {t('plan.chooseGuideline')}
+              </button>
             </div>
           {/if}
           <TasksOverview {editor} />

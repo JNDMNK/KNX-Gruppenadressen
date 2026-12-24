@@ -99,23 +99,26 @@
         <tbody>
           {#each companies as c (c.id)}
             <tr>
-              <td data-label={t('admin.companyName')}
-                ><a href="/admin/companies/{c.id}"><strong>{c.name}</strong></a></td
-              >
+              <td data-label={t('admin.companyName')}>
+                <a href="/admin/companies/{c.id}"><strong>{c.name}</strong></a>
+              </td>
               <td data-label={t('license.column')}>
                 <span
                   class="badge {c.license.until !== null && c.license.until <= Date.now()
                     ? 'badge-red'
                     : c.license.plan === 'trial'
                       ? 'badge-warn'
-                      : 'badge-green'}">{planLabel(c.license.plan)}</span
+                      : 'badge-green'}"
                 >
+                  {planLabel(c.license.plan)}
+                </span>
                 <span class="muted small">{untilLabel(c.license.until)} · {c.license.seats}</span>
               </td>
               <td data-label={t('admin.memberCount')}>{c.memberCount}</td>
               <td data-label={t('admin.adminCount')}>
-                {#if c.adminCount === 0}<span class="badge badge-warn">0</span
-                  >{:else}{c.adminCount}{/if}
+                {#if c.adminCount === 0}<span class="badge badge-warn">
+                    0
+                  </span>{:else}{c.adminCount}{/if}
               </td>
               <td data-label={t('admin.openInvitations')}>{c.openInvitations}</td>
               <td data-label="2FA">{c.enforce2fa ? t('common.yes') : t('common.no')}</td>

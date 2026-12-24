@@ -111,9 +111,9 @@
   <div class="page-head">
     <h2>{t('roomTpl.title')} ({drafts.length})</h2>
     {#if guideline.editable}
-      <button class="btn" type="button" onclick={add} disabled={!fnNames.length}
-        >+ {t('roomTpl.add')}</button
-      >
+      <button class="btn" type="button" onclick={add} disabled={!fnNames.length}>
+        + {t('roomTpl.add')}
+      </button>
     {/if}
   </div>
   <p class="muted small">{t('roomTpl.hint')}</p>
@@ -138,30 +138,32 @@
             <div class="items">
               {#each d.items as it, j (j)}
                 <div class="item">
-                  <label class="fn"
-                    >{t('roomTpl.function')}
+                  <label class="fn">
+                    {t('roomTpl.function')}
                     <select bind:value={it.function}>
-                      {#if !fnNames.includes(it.function)}<option value={it.function}
-                          >{it.function}</option
-                        >{/if}
+                      {#if !fnNames.includes(it.function)}<option value={it.function}>
+                          {it.function}
+                        </option>{/if}
                       {#each fnNames as n (n)}<option value={n}>{n}</option>{/each}
-                    </select></label
-                  >
-                  <label class="cnt"
-                    >{t('roomTpl.count')}
-                    <input type="number" min="1" max="50" bind:value={it.count} /></label
-                  >
-                  <label class="lbl"
-                    >{t('roomTpl.labels')}
-                    <input bind:value={it.labels} maxlength="400" /></label
-                  >
+                    </select>
+                  </label>
+                  <label class="cnt">
+                    {t('roomTpl.count')}
+                    <input type="number" min="1" max="50" bind:value={it.count} />
+                  </label>
+                  <label class="lbl">
+                    {t('roomTpl.labels')}
+                    <input bind:value={it.labels} maxlength="400" />
+                  </label>
                   <button
                     class="btn btn-sm btn-ghost danger"
                     type="button"
                     aria-label={t('common.delete')}
                     disabled={d.items.length === 1}
-                    onclick={() => d.items.splice(j, 1)}>✕</button
+                    onclick={() => d.items.splice(j, 1)}
                   >
+                    ✕
+                  </button>
                 </div>
               {/each}
             </div>
@@ -171,15 +173,16 @@
                 type="button"
                 disabled={d.items.length >= 40}
                 onclick={() => d.items.push({ function: fnNames[0] ?? '', count: 1, labels: '' })}
-                >+ {t('roomTpl.addItem')}</button
               >
+                + {t('roomTpl.addItem')}
+              </button>
               <span class="spacer"></span>
-              <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}
-                >{t('common.delete')}</button
-              >
-              <button class="btn btn-sm" type="button" onclick={() => (open = null)}
-                >{t('plan.done')}</button
-              >
+              <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(i)}>
+                {t('common.delete')}
+              </button>
+              <button class="btn btn-sm" type="button" onclick={() => (open = null)}>
+                {t('plan.done')}
+              </button>
             </div>
           </div>
         {:else}
@@ -190,9 +193,9 @@
             onclick={() => (open = i)}
           >
             <strong>{d.name || t('roomTpl.newName')}</strong>
-            <span class="muted small"
-              >{d.items.map((x) => `${x.count}× ${x.function}`).join(' · ')}</span
-            >
+            <span class="muted small">
+              {d.items.map((x) => `${x.count}× ${x.function}`).join(' · ')}
+            </span>
           </button>
         {/if}
       </li>
@@ -201,9 +204,9 @@
 
   {#if guideline.editable && (dirty || drafts.length)}
     <div class="row">
-      <button class="btn btn-primary" type="submit" disabled={busy || !dirty || invalid}
-        >{t('common.save')}</button
-      >
+      <button class="btn btn-primary" type="submit" disabled={busy || !dirty || invalid}>
+        {t('common.save')}
+      </button>
       {#if dirty}
         <button
           class="btn"
@@ -211,8 +214,10 @@
           onclick={() => {
             drafts = toDraft(guideline.roomTemplates);
             open = null;
-          }}>{t('common.cancel')}</button
+          }}
         >
+          {t('common.cancel')}
+        </button>
       {/if}
     </div>
   {/if}

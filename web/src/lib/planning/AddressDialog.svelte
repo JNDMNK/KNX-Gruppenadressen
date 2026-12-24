@@ -168,9 +168,9 @@
           aria-invalid={!parsed}
           placeholder={scheme === 'three_level' ? '1/2/3' : '1/300'}
         />
-        <span class="hint"
-          >{scheme === 'three_level' ? t('plan.addressFormat3') : t('plan.addressFormat2')}</span
-        >
+        <span class="hint">
+          {scheme === 'three_level' ? t('plan.addressFormat3') : t('plan.addressFormat2')}
+        </span>
       </label>
       <label class="grow">
         {t('plan.name')}
@@ -204,16 +204,17 @@
     {/if}
     <div class="row buttons">
       <button class="btn btn-primary" type="submit" disabled={!parsed}>{t('common.save')}</button>
-      <button class="btn" type="button" onclick={() => dialog?.close()}>{t('common.cancel')}</button
-      >
+      <button class="btn" type="button" onclick={() => dialog?.close()}>
+        {t('common.cancel')}
+      </button>
       <span class="spacer"></span>
       {#if override && Object.keys(override).length}
         <button class="btn" type="button" onclick={reset}>{t('plan.resetChanges')}</button>
       {/if}
       {#if init}
-        <button class="btn btn-danger" type="button" onclick={remove}
-          >{t('plan.deleteAddress')}</button
-        >
+        <button class="btn btn-danger" type="button" onclick={remove}>
+          {t('plan.deleteAddress')}
+        </button>
       {/if}
     </div>
   </form>

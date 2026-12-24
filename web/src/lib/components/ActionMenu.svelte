@@ -66,8 +66,10 @@
     aria-expanded={open}
     aria-label={label}
     title={label}
-    onclick={toggle}>⋯</button
+    onclick={toggle}
   >
+    ⋯
+  </button>
   {#if open}
     <div
       bind:this={menu}
@@ -79,15 +81,16 @@
     >
       {#each items as it (it.label)}
         <button
-          class="btn btn-sm btn-ghost"
-          class:danger={it.danger}
+          class={['btn btn-sm btn-ghost', { danger: it.danger }]}
           type="button"
           role="menuitem"
           onclick={() => {
             open = false;
             it.onclick();
-          }}>{it.label}</button
+          }}
         >
+          {it.label}
+        </button>
       {/each}
     </div>
   {/if}

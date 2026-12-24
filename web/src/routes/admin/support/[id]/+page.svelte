@@ -33,9 +33,9 @@
   }
 </script>
 
-<svelte:head
-  ><title>{ticket?.subject ?? t('support.adminTitle')} · {t('app.name')}</title></svelte:head
->
+<svelte:head>
+  <title>{ticket?.subject ?? t('support.adminTitle')} · {t('app.name')}</title>
+</svelte:head>
 
 <a href="/admin/support" class="muted">← {t('support.inbox')}</a>
 {#if error}<div class="alert alert-error" role="alert">{error}</div>{/if}
@@ -46,8 +46,9 @@
       <dt>{t('support.from')}</dt>
       <dd>
         {ticket.userName}
-        {#if ticket.userEmail}&lt;<a href="mailto:{ticket.userEmail}">{ticket.userEmail}</a
-          >&gt;{/if}
+        {#if ticket.userEmail}&lt;<a href="mailto:{ticket.userEmail}">
+            {ticket.userEmail}
+          </a>&gt;{/if}
       </dd>
       <dt>{t('support.company')}</dt>
       <dd>{ticket.companyName || '–'}</dd>

@@ -21,7 +21,7 @@
 
 <ul class="tasks">
   {#each tasks as task (task.id)}
-    <li class:done={task.done}>
+    <li class={{ done: task.done }}>
       <label class="tcheck">
         <input
           type="checkbox"
@@ -32,12 +32,12 @@
         <span class="ttext">
           {#if showRoom && roomName(task)}<span class="badge">{roomName(task)}</span>{/if}
           {task.text}
-          <span class="muted tmeta"
-            >{task.source ? `${task.source} · ` : ''}{formatDate(task.createdAt)}{task.done &&
+          <span class="muted tmeta">
+            {task.source ? `${task.source} · ` : ''}{formatDate(task.createdAt)}{task.done &&
             task.doneAt
               ? ` · ${t('tasks.doneOn', { date: formatDate(task.doneAt) })}`
-              : ''}</span
-          >
+              : ''}
+          </span>
         </span>
       </label>
       {#if !ro}
@@ -46,8 +46,10 @@
           type="button"
           aria-label={t('common.delete')}
           title={t('common.delete')}
-          onclick={() => removeTask(editor, task.id)}>✕</button
+          onclick={() => removeTask(editor, task.id)}
         >
+          ✕
+        </button>
       {/if}
     </li>
   {/each}

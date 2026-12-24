@@ -118,8 +118,9 @@
       autocomplete="off"
     />
     <button class="btn btn-sm btn-primary" type="submit">{t('sysobj.assign')}</button>
-    <button class="btn btn-sm btn-ghost" type="button" onclick={cancel}>{t('common.cancel')}</button
-    >
+    <button class="btn btn-sm btn-ghost" type="button" onclick={cancel}>
+      {t('common.cancel')}
+    </button>
     {#if error}<span class="err small" role="alert">{error}</span>{/if}
   </form>
 {/snippet}
@@ -138,42 +139,46 @@
     </p>
   {/if}
   {#each blocks as b, bi (bi)}
-    {@const linked = b.objects.filter((o) => o.links.length).length}
+    {const linked = $derived(b.objects.filter((o) => o.links.length).length)}
     <details open={linked > 0 || undefined} ontoggle={(e) => (opened[bi] = e.currentTarget.open)}>
       <summary>
         <strong>{b.label || t('sysobj.otherObjects')}</strong>
-        <span class="muted small"
-          >· {t('sysobj.blockCount', { count: b.objects.length, linked })}</span
-        >
+        <span class="muted small">
+          · {t('sysobj.blockCount', { count: b.objects.length, linked })}
+        </span>
       </summary>
       {#if opened[bi] ?? linked > 0}
         <ul>
           {#each b.objects as row (row.object.number)}
-            {@const key = `${bi}:${row.object.number}`}
-            <li class:hidden={!row.object.visible}>
+            {const key = $derived(`${bi}:${row.object.number}`)}
+            <li class={{ hidden: !row.object.visible }}>
               <div class="obj">
                 <span class="num mono">{row.object.number}</span>
-                <span class="otext"
-                  >{row.object.text}{#if row.object.func && row.object.func !== row.object.text}
-                    <span class="muted">{' – '}{row.object.func}</span>{/if}</span
-                >
-                {#if row.object.dpt}<span class="muted small mono">{formatDpt(row.object.dpt)}</span
-                  >{/if}
-                {#if !row.object.visible}<span class="muted small">{t('links.needsParam')}</span
-                  >{/if}
+                <span class="otext">
+                  {row.object.text}{#if row.object.func && row.object.func !== row.object.text}
+                    <span class="muted">{' – '}{row.object.func}</span>{/if}
+                </span>
+                {#if row.object.dpt}<span class="muted small mono">
+                    {formatDpt(row.object.dpt)}
+                  </span>{/if}
+                {#if !row.object.visible}<span class="muted small">
+                    {t('links.needsParam')}
+                  </span>{/if}
                 {#if !ro && adding !== key}
                   <button
                     class="btn btn-sm btn-ghost add"
                     type="button"
                     aria-label={t('sysobj.addFor', { object: row.object.number })}
-                    onclick={() => start(key, row.object)}>+ {t('sysobj.ga')}</button
+                    onclick={() => start(key, row.object)}
                   >
+                    + {t('sysobj.ga')}
+                  </button>
                 {/if}
               </div>
               {#if row.links.length}
                 <div class="gas">
                   {#each row.links as l (l.index)}
-                    <span class="chip" class:missing={!l.address}>
+                    <span class={['chip', { missing: !l.address }]}>
                       <span class="mono">{l.ga}</span>
                       {l.address ? l.name : t('sysobj.missing')}
                       {#if !l.manual}<span class="badge">ETS</span>{/if}
@@ -182,8 +187,10 @@
                           type="button"
                           class="x"
                           aria-label={t('sysobj.remove', { ga: l.ga })}
-                          onclick={() => remove(l.index)}>×</button
+                          onclick={() => remove(l.index)}
                         >
+                          ×
+                        </button>
                       {/if}
                     </span>
                   {/each}
@@ -201,20 +208,20 @@
   {#if !ro}
     {#if adding === 'free'}
       <div class="free">
-        <label
-          >{t('sysobj.number')}
+        <label>
+          {t('sysobj.number')}
           <input type="number" min="0" max="65535" inputmode="numeric" bind:value={freeNumber} />
         </label>
-        <label class="grow"
-          >{t('sysobj.name')}
+        <label class="grow">
+          {t('sysobj.name')}
           <input bind:value={freeName} placeholder={t('sysobj.namePlaceholder')} />
         </label>
       </div>
       {@render picker(t('sysobj.freeTitle'))}
     {:else}
-      <button class="btn btn-sm btn-ghost" type="button" onclick={() => start('free', null)}
-        >+ {t('sysobj.freeTitle')}</button
-      >
+      <button class="btn btn-sm btn-ghost" type="button" onclick={() => start('free', null)}>
+        + {t('sysobj.freeTitle')}
+      </button>
     {/if}
   {/if}
 </div>

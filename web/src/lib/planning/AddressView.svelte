@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Attachment } from 'svelte/attachments';
   import {
     dptLabel,
     freezeAddresses,
@@ -194,7 +195,7 @@
     view === 'table' ? rows.length - shownRows.length : shownTree.hidden,
   );
   /** Lädt weitere Zeilen, sobald das Listenende in die Nähe kommt */
-  function more(el: HTMLElement) {
+  const more: Attachment<HTMLElement> = (el) => {
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) limit += STEP;
@@ -202,8 +203,8 @@
       { rootMargin: '800px' },
     );
     io.observe(el);
-    return { destroy: () => io.disconnect() };
-  }
+    return () => io.disconnect();
+  };
 
   const modified = (a: PlannedAddress) =>
     a.overridden.name || a.overridden.address || a.overridden.dpt;
@@ -252,11 +253,7 @@
 {#snippet addrRow(a: PlannedAddress)}
   <li>
     {#if selecting}
-      <label
-        class="arow sel"
-        class:reserve={a.kind === 'reserve'}
-        class:picked={selected.has(a.key)}
-      >
+      <label class={['arow sel', { reserve: a.kind === 'reserve', picked: selected.has(a.key) }]}>
         <input type="checkbox" checked={selected.has(a.key)} onchange={() => toggleSelect(a.key)} />
         <span class="mono addr">{a.text}</span>
         <span class="aname">{a.name}</span>
@@ -265,9 +262,7 @@
     {:else}
       <button
         type="button"
-        class="arow"
-        class:reserve={a.kind === 'reserve'}
-        class:bad={conflictKeys.has(a.key)}
+        class={['arow', { reserve: a.kind === 'reserve', bad: conflictKeys.has(a.key) }]}
         disabled={ro}
         onclick={() => open(a)}
       >
@@ -288,16 +283,20 @@
     <div class="seg" role="group" aria-label={t('plan.view')}>
       <button
         type="button"
-        class:on={view === 'tree'}
+        class={{ on: view === 'tree' }}
         aria-pressed={view === 'tree'}
-        onclick={() => (view = 'tree')}>{t('plan.viewTree')}</button
+        onclick={() => (view = 'tree')}
       >
+        {t('plan.viewTree')}
+      </button>
       <button
         type="button"
-        class:on={view === 'table'}
+        class={{ on: view === 'table' }}
         aria-pressed={view === 'table'}
-        onclick={() => (view = 'table')}>{t('plan.viewTable')}</button
+        onclick={() => (view = 'table')}
       >
+        {t('plan.viewTable')}
+      </button>
     </div>
     <input
       class="search"
@@ -307,27 +306,27 @@
       aria-label={t('plan.search')}
     />
     <button
-      class="btn btn-sm"
-      class:btn-primary={activeFilters > 0}
+      class={['btn btn-sm', { 'btn-primary': activeFilters > 0 }]}
       type="button"
       aria-expanded={showFilters}
       onclick={() => (showFilters = !showFilters)}
-      >{activeFilters
-        ? t('plan.filtersActive', { count: activeFilters })
-        : t('plan.filters')}</button
     >
+      {activeFilters ? t('plan.filtersActive', { count: activeFilters }) : t('plan.filters')}
+    </button>
     {#if !ro}
       <button
-        class="btn btn-sm"
-        class:btn-primary={selecting}
+        class={['btn btn-sm', { 'btn-primary': selecting }]}
         type="button"
         aria-pressed={selecting}
-        onclick={toggleSelecting}>{selecting ? t('bulk.done_select') : t('bulk.select')}</button
+        onclick={toggleSelecting}
       >
+        {selecting ? t('bulk.done_select') : t('bulk.select')}
+      </button>
     {/if}
-    <label class="check"
-      ><input type="checkbox" bind:checked={showReserves} /> {t('plan.showReserves')}</label
-    >
+    <label class="check">
+      <input type="checkbox" bind:checked={showReserves} />
+      {t('plan.showReserves')}
+    </label>
   </div>
 
   {#if showFilters}
@@ -362,22 +361,26 @@
         </select>
       </label>
       <div class="flags">
-        <label class="check"
-          ><input type="checkbox" bind:checked={onlyConflicts} /> {t('plan.filterConflicts')}</label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={onlyModified} /> {t('plan.filterModified')}</label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={onlyNoDpt} /> {t('plan.filterNoDpt')}</label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={onlyFree} /> {t('plan.filterFree')}</label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={onlyConflicts} />
+          {t('plan.filterConflicts')}
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={onlyModified} />
+          {t('plan.filterModified')}
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={onlyNoDpt} />
+          {t('plan.filterNoDpt')}
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={onlyFree} />
+          {t('plan.filterFree')}
+        </label>
         {#if activeFilters}
-          <button class="btn btn-sm btn-ghost" type="button" onclick={resetFilters}
-            >{t('plan.filterReset')}</button
-          >
+          <button class="btn btn-sm btn-ghost" type="button" onclick={resetFilters}>
+            {t('plan.filterReset')}
+          </button>
         {/if}
       </div>
     </div>
@@ -388,19 +391,18 @@
     <span>· {t('plan.countReserves', { count: r.count.reserves })}</span>
     {#if r.count.free}<span>· {t('plan.countFree', { count: r.count.free })}</span>{/if}
     {#if activeFilters || query.trim() || !showReserves || focus}
-      <span
-        >· <strong>{t('plan.hits', { shown: rows.length, total: r.addresses.length })}</strong
-        ></span
-      >
+      <span>
+        · <strong>{t('plan.hits', { shown: rows.length, total: r.addresses.length })}</strong>
+      </span>
     {/if}
     <span class="spacer"></span>
     {#if !ro}
-      <button class="btn btn-sm" type="button" onclick={() => open(null)}
-        >+ {t('plan.addAddress')}</button
-      >
-      <button class="btn btn-sm" type="button" disabled={r.addresses.length === 0} onclick={freeze}
-        >{t('plan.freeze')}</button
-      >
+      <button class="btn btn-sm" type="button" onclick={() => open(null)}>
+        + {t('plan.addAddress')}
+      </button>
+      <button class="btn btn-sm" type="button" disabled={r.addresses.length === 0} onclick={freeze}>
+        {t('plan.freeze')}
+      </button>
     {/if}
   </div>
 
@@ -416,13 +418,14 @@
           class="btn btn-sm"
           type="button"
           onclick={() => ((onlyConflicts = true), (showFilters = true))}
-          >{t('plan.showConflicts')}</button
         >
+          {t('plan.showConflicts')}
+        </button>
       {/if}
     </div>
   {/if}
   {#if r.addresses.length}
-    <div class="checks" class:ok={checks.length === 0} bind:this={checksEl}>
+    <div class={['checks', { ok: checks.length === 0 }]} bind:this={checksEl}>
       {#if checks.length === 0}
         <span>✓ {t('plan.checksOk')}</span>
       {:else}
@@ -432,13 +435,13 @@
           aria-expanded={showChecks}
           onclick={() => (showChecks = !showChecks)}
         >
-          <span class="chev" class:open={showChecks} aria-hidden="true">▸</span>
+          <span class={['chev', { open: showChecks }]} aria-hidden="true">▸</span>
           <strong>{t('plan.checksTitle')}</strong>
-          <span class="muted"
-            >{warnings
+          <span class="muted">
+            {warnings
               ? t('plan.checksCount', { count: checks.length })
-              : t('plan.checksInfo', { count: checks.length })}</span
-          >
+              : t('plan.checksInfo', { count: checks.length })}
+          </span>
         </button>
         {#if showChecks}
           <ul>
@@ -447,9 +450,9 @@
                 <span class="icon" aria-hidden="true">{c.level === 'warning' ? '⚠' : 'ℹ'}</span>
                 <span class="txt">{checkText(c)}</span>
                 {#if c.keys.length}
-                  <button class="btn btn-sm btn-ghost" type="button" onclick={() => showCheck(c)}
-                    >{t('plan.checkShow')}</button
-                  >
+                  <button class="btn btn-sm btn-ghost" type="button" onclick={() => showCheck(c)}>
+                    {t('plan.checkShow')}
+                  </button>
                 {/if}
               </li>
             {/each}
@@ -461,17 +464,17 @@
   {#if focus}
     <div class="focus row">
       <span>{t('plan.focus', { label: focus.label })}</span>
-      <button class="btn btn-sm" type="button" onclick={() => (focus = null)}
-        >{t('plan.focusClear')}</button
-      >
+      <button class="btn btn-sm" type="button" onclick={() => (focus = null)}>
+        {t('plan.focusClear')}
+      </button>
     </div>
   {/if}
   {#if r.orphans.length}
     <div class="alert alert-warning row">
       <span>{t('plan.orphans', { count: r.orphans.length })}</span>
-      {#if !ro}<button class="btn btn-sm" type="button" onclick={discardOrphans}
-          >{t('plan.discardOrphans')}</button
-        >{/if}
+      {#if !ro}<button class="btn btn-sm" type="button" onclick={discardOrphans}>
+          {t('plan.discardOrphans')}
+        </button>{/if}
     </div>
   {/if}
 
@@ -494,8 +497,9 @@
         <table class="data atable">
           <thead>
             <tr>
-              {#if selecting}<th class="selcol"><span class="sr-only">{t('bulk.select')}</span></th
-                >{/if}
+              {#if selecting}<th class="selcol">
+                  <span class="sr-only">{t('bulk.select')}</span>
+                </th>{/if}
               <th>{t('plan.address')}</th>
               <th>{t('plan.name')}</th>
               <th>{t('plan.dpt')}</th>
@@ -506,10 +510,12 @@
           <tbody>
             {#each shownRows as a (a.key)}
               <tr
-                class:reserve={a.kind === 'reserve'}
-                class:bad={conflictKeys.has(a.key)}
-                class:clickable={!ro}
-                class:picked={selecting && selected.has(a.key)}
+                class={{
+                  reserve: a.kind === 'reserve',
+                  bad: conflictKeys.has(a.key),
+                  clickable: !ro,
+                  picked: selecting && selected.has(a.key),
+                }}
                 tabindex={ro ? undefined : 0}
                 onclick={() => {
                   if (selecting) toggleSelect(a.key);
@@ -522,28 +528,28 @@
                 }}
               >
                 {#if selecting}
-                  <td class="selcol"
-                    ><input
+                  <td class="selcol">
+                    <input
                       type="checkbox"
                       checked={selected.has(a.key)}
                       aria-label={a.text}
                       onclick={(e) => e.stopPropagation()}
                       onchange={() => toggleSelect(a.key)}
-                    /></td
-                  >
+                    />
+                  </td>
                 {/if}
                 <td class="mono" data-label={t('plan.address')}>{a.text}</td>
                 <td data-label={t('plan.name')}>
-                  <span
-                    >{a.name}{#if modified(a)}<span class="mod" title={t('plan.modified')}>
-                        ✎</span
-                      >{/if}</span
-                  >
+                  <span>
+                    {a.name}{#if modified(a)}<span class="mod" title={t('plan.modified')}>
+                        ✎
+                      </span>{/if}
+                  </span>
                 </td>
                 <td class="mono" data-label={t('plan.dpt')}>{a.dpt ? dptLabel(a.dpt) : ''}</td>
-                <td data-label={t('plan.roomCol')}
-                  >{[a.floor, a.room].filter(Boolean).join(' · ')}</td
-                >
+                <td data-label={t('plan.roomCol')}>
+                  {[a.floor, a.room].filter(Boolean).join(' · ')}
+                </td>
                 <td data-label={t('plan.functionCol')}>
                   {#if a.color}<span class="dot" style="background: {a.color}"
                     ></span>{/if}{a.functionName || (a.kind === 'free' ? t('plan.free') : '')}
@@ -559,7 +565,7 @@
   {:else}
     <ul class="tree">
       {#each shownTree.nodes as n (n.main)}
-        {@const nk = `${n.main}`}
+        {const nk = $derived(`${n.main}`)}
         <li>
           <button
             class="node hg"
@@ -579,7 +585,7 @@
             {/if}
             <ul class="mids">
               {#each n.middles as m (m.middle)}
-                {@const mk = `${n.main}/${m.middle}`}
+                {const mk = $derived(`${n.main}/${m.middle}`)}
                 <li>
                   <button
                     class="node mg"
@@ -607,10 +613,10 @@
   {/if}
 
   {#if hiddenCount > 0 && r.addresses.length}
-    <div class="more" use:more>
-      <button class="btn btn-sm" type="button" onclick={() => (limit += STEP)}
-        >{t('plan.showMore', { count: hiddenCount })}</button
-      >
+    <div class="more" {@attach more}>
+      <button class="btn btn-sm" type="button" onclick={() => (limit += STEP)}>
+        {t('plan.showMore', { count: hiddenCount })}
+      </button>
     </div>
   {/if}
 
@@ -622,9 +628,9 @@
           <li class="row">
             <span class="mono">{a.text}</span>
             <span>{a.name}</span>
-            <button class="btn btn-sm" type="button" onclick={() => restore(a)}
-              >{t('plan.restore')}</button
-            >
+            <button class="btn btn-sm" type="button" onclick={() => restore(a)}>
+              {t('plan.restore')}
+            </button>
           </li>
         {/each}
       </ul>

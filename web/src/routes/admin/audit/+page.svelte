@@ -139,12 +139,14 @@
             {#each day.items as e (e.id)}
               <tr>
                 <td class="nowrap">{time(e.createdAt)}</td>
-                <td><span class:bad={bad(e)} title={e.action}>{auditLabel(e.action)}</span></td>
-                <td class="wrap"
-                  >{e.actorEmail ?? '–'}{#if e.companyName}<div class="hint">
+                <td>
+                  <span class={{ bad: bad(e) }} title={e.action}>{auditLabel(e.action)}</span>
+                </td>
+                <td class="wrap">
+                  {e.actorEmail ?? '–'}{#if e.companyName}<div class="hint">
                       {e.companyName}
-                    </div>{/if}</td
-                >
+                    </div>{/if}
+                </td>
                 <td class="mono">{e.ip ?? '–'}</td>
                 <td class="details">{auditDetails(e.details)}</td>
               </tr>
@@ -159,17 +161,17 @@
         <h3 class="dayhead">{day.label}</h3>
         <ul class="elist">
           {#each day.items as e (e.id)}
-            {@const det = auditDetails(e.details)}
+            {const det = $derived(auditDetails(e.details))}
             <li>
               <div class="eline">
-                <span class="what" class:bad={bad(e)}>{auditLabel(e.action)}</span>
+                <span class={['what', { bad: bad(e) }]}>{auditLabel(e.action)}</span>
                 <span class="muted small nowrap">{time(e.createdAt)}</span>
               </div>
-              <span class="muted small"
-                >{e.actorEmail ?? '–'}{e.companyName ? ` · ${e.companyName}` : ''}{e.ip
+              <span class="muted small">
+                {e.actorEmail ?? '–'}{e.companyName ? ` · ${e.companyName}` : ''}{e.ip
                   ? ` · ${e.ip}`
-                  : ''}</span
-              >
+                  : ''}
+              </span>
               {#if det}<span class="details">{det}</span>{/if}
             </li>
           {/each}
@@ -179,9 +181,9 @@
 
     {#if nextBefore}
       <div>
-        <button class="btn" type="button" disabled={loading} onclick={() => load(true)}
-          >{t('admin.auditLoadMore')}</button
-        >
+        <button class="btn" type="button" disabled={loading} onclick={() => load(true)}>
+          {t('admin.auditLoadMore')}
+        </button>
       </div>
     {/if}
   {/if}

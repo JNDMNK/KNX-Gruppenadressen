@@ -208,9 +208,9 @@
       </div>
       <div class="row">
         <button class="btn btn-primary" type="submit">{t('common.save')}</button>
-        <button class="btn" type="button" onclick={() => (editing = null)}
-          >{t('common.cancel')}</button
-        >
+        <button class="btn" type="button" onclick={() => (editing = null)}>
+          {t('common.cancel')}
+        </button>
       </div>
     </form>
   </section>
@@ -232,8 +232,10 @@
         onclick={() => {
           inviteOpen = true;
           setTimeout(() => document.getElementById('invite')?.scrollIntoView({ block: 'start' }));
-        }}>{t('admin.inviteButton')}</button
+        }}
       >
+        {t('admin.inviteButton')}
+      </button>
     </div>
   </div>
 
@@ -277,11 +279,11 @@
         <div class="uinfo">
           <strong>{u.name}{@render you(u)}</strong>
           <span class="muted small">{u.email}</span>
-          <span class="muted small"
-            >{u.companyName ?? t('admin.noCompany')} · {t('company.lastLogin')}: {formatDateTime(
+          <span class="muted small">
+            {u.companyName ?? t('admin.noCompany')} · {t('company.lastLogin')}: {formatDateTime(
               u.lastLoginAt,
-            )}</span
-          >
+            )}
+          </span>
           <span class="badges">{@render role(u)}{@render status(u)}</span>
         </div>
         <div class="acts">{@render acts(u)}</div>
@@ -321,9 +323,9 @@
 {/snippet}
 
 {#snippet role(u: UserView)}
-  <span class="badge {u.role === 'superadmin' || u.companyRole === 'admin' ? 'badge-green' : ''}"
-    >{roleLabel(u.role, u.companyRole)}</span
-  >
+  <span class="badge {u.role === 'superadmin' || u.companyRole === 'admin' ? 'badge-green' : ''}">
+    {roleLabel(u.role, u.companyRole)}
+  </span>
 {/snippet}
 
 {#snippet status(u: UserView)}

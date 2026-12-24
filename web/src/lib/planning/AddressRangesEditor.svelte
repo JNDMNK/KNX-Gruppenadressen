@@ -118,9 +118,9 @@
             <option value={p.key}>{t(`ranges.preset_${p.key}`)}</option>
           {/each}
           {#if fromGuideline?.ranges.length}
-            <option value="guideline"
-              >{t('ranges.preset_guideline', { name: fromGuideline.name })}</option
-            >
+            <option value="guideline">
+              {t('ranges.preset_guideline', { name: fromGuideline.name })}
+            </option>
           {/if}
         </select>
       </label>
@@ -176,8 +176,10 @@
                   type="button"
                   title={t('ranges.remove')}
                   aria-label={t('ranges.remove')}
-                  onclick={() => onchange(clone(ranges).filter((_, j) => j !== i))}>×</button
+                  onclick={() => onchange(clone(ranges).filter((_, j) => j !== i))}
                 >
+                  ×
+                </button>
               {/if}
             </div>
             <div class="chips" role="group" aria-label={t('ranges.types')}>
@@ -190,8 +192,10 @@
                     class="chip on"
                     title={t('ranges.removeType', { type: typeLabel(ty) })}
                     aria-label={t('ranges.removeType', { type: typeLabel(ty) })}
-                    onclick={() => toggleType(i, ty)}>{typeLabel(ty)} ×</button
+                    onclick={() => toggleType(i, ty)}
                   >
+                    {typeLabel(ty)} ×
+                  </button>
                 {/if}
               {/each}
               {#if !readonly && r.types.length < DEVICE_TYPES.length}
@@ -223,8 +227,10 @@
           class="btn btn-sm"
           type="button"
           disabled={ranges.length >= MAX_ADDRESS_RANGES}
-          onclick={add}>{t('ranges.add')}</button
+          onclick={add}
         >
+          {t('ranges.add')}
+        </button>
       </div>
     {/if}
 

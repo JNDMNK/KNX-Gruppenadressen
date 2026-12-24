@@ -82,9 +82,9 @@
     <h1>{t('templates.title')}</h1>
     <div class="row">
       <a class="btn" href="/templates/import">{t('templates.import')}</a>
-      <button class="btn btn-primary" type="button" onclick={() => (showNew = !showNew)}
-        >{t('templates.newGuideline')}</button
-      >
+      <button class="btn btn-primary" type="button" onclick={() => (showNew = !showNew)}>
+        {t('templates.newGuideline')}
+      </button>
     </div>
   </div>
   <p class="muted">{t('templates.intro')}</p>
@@ -127,13 +127,13 @@
         <p>{t('templates.none')}</p>
         <p class="muted">{t('templates.exampleHint')}</p>
         <div class="row">
-          <button class="btn btn-primary" type="button" onclick={() => createExample('personal')}
-            >{t('templates.example')}</button
-          >
+          <button class="btn btn-primary" type="button" onclick={() => createExample('personal')}>
+            {t('templates.example')}
+          </button>
           {#if overview.canEditCompany}
-            <button class="btn" type="button" onclick={() => createExample('company')}
-              >{t('templates.example')} ({t('templates.badgeCompany')})</button
-            >
+            <button class="btn" type="button" onclick={() => createExample('company')}>
+              {t('templates.example')} ({t('templates.badgeCompany')})
+            </button>
           {/if}
         </div>
       </section>
@@ -161,9 +161,9 @@
     {/if}
     {#if overview.guidelines.length > 0}
       <div>
-        <button class="btn btn-sm" type="button" onclick={() => createExample('personal')}
-          >+ {t('templates.example')}</button
-        >
+        <button class="btn btn-sm" type="button" onclick={() => createExample('personal')}>
+          + {t('templates.example')}
+        </button>
       </div>
     {/if}
   {/if}

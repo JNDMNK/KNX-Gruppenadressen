@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.9.3] – 2026-12-24
+
+### Geändert
+
+- **Node 24:** Image, CI und Entwicklung laufen auf Node 24 statt 22.
+- **Weitere Hauptversionen:** nodemailer 11 (E-Mail-Versand), ESLint 10 und das aktuelle Svelte; die Oberfläche wurde auf die neuen Svelte-Schreibweisen umgestellt. nodemailer 11 lehnt fehlerhaft geschriebene E-Mail-Adressen ab, statt sie zu reparieren. An der Bedienung ändert sich nichts.
+
 ## [0.9.2] – 2026-12-24
 
 ### Geändert

@@ -38,13 +38,14 @@
   {:else}
     <div class="chips">
       {#if s.added}<span class="chip added">{t('versions.sumAdded', { count: s.added })}</span>{/if}
-      {#if s.removed}<span class="chip removed"
-          >{t('versions.sumRemoved', { count: s.removed })}</span
-        >{/if}
+      {#if s.removed}<span class="chip removed">
+          {t('versions.sumRemoved', { count: s.removed })}
+        </span>{/if}
       {#if s.moved}<span class="chip">{t('versions.sumMoved', { count: s.moved })}</span>{/if}
       {#if s.renamed}<span class="chip">{t('versions.sumRenamed', { count: s.renamed })}</span>{/if}
-      {#if s.dptChanged}<span class="chip">{t('versions.sumDpt', { count: s.dptChanged })}</span
-        >{/if}
+      {#if s.dptChanged}<span class="chip">
+          {t('versions.sumDpt', { count: s.dptChanged })}
+        </span>{/if}
       <span class="chip muted">{t('versions.sumUnchanged', { count: s.unchanged })}</span>
     </div>
     <p class="muted small">

@@ -123,12 +123,12 @@
       <div class="alert alert-warning stack" role="alert">
         <span>{t('admin.restorePending')}</span>
         <div class="row">
-          <button class="btn btn-primary btn-sm" type="button" onclick={restart}
-            >{t('admin.restartNow')}</button
-          >
-          <button class="btn btn-sm" type="button" onclick={cancelRestore}
-            >{t('admin.restartCancel')}</button
-          >
+          <button class="btn btn-primary btn-sm" type="button" onclick={restart}>
+            {t('admin.restartNow')}
+          </button>
+          <button class="btn btn-sm" type="button" onclick={cancelRestore}>
+            {t('admin.restartCancel')}
+          </button>
         </div>
         <span class="hint">{t('admin.restartHint')}</span>
       </div>
@@ -147,9 +147,9 @@
               disabled={busy}
             />
           </label>
-          <button class="btn btn-primary" type="button" onclick={createNow} disabled={busy}
-            >{t('admin.backupNow')}</button
-          >
+          <button class="btn btn-primary" type="button" onclick={createNow} disabled={busy}>
+            {t('admin.backupNow')}
+          </button>
         </div>
       </div>
       <p class="hint">{t('admin.backupsIntro', { dir: data.directory })}</p>
@@ -187,20 +187,26 @@
                       href="/api/admin/backups/{b.name}"
                       download
                       data-sveltekit-preload-data="false"
-                      data-sveltekit-reload>{t('admin.backupDownload')}</a
+                      data-sveltekit-reload
                     >
+                      {t('admin.backupDownload')}
+                    </a>
                     <button
                       class="btn btn-sm"
                       type="button"
                       disabled={busy || restarting}
-                      onclick={() => restore(b)}>{t('admin.backupRestore')}</button
+                      onclick={() => restore(b)}
                     >
+                      {t('admin.backupRestore')}
+                    </button>
                     <button
                       class="btn btn-sm btn-danger"
                       type="button"
                       disabled={busy}
-                      onclick={() => remove(b)}>{t('admin.backupDelete')}</button
+                      onclick={() => remove(b)}
                     >
+                      {t('admin.backupDelete')}
+                    </button>
                   </td>
                 </tr>
               {/each}

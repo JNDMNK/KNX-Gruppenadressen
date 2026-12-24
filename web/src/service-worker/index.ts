@@ -47,7 +47,7 @@ sw.addEventListener('fetch', (event) => {
 
 // Web-Push: Benachrichtigung anzeigen (Admins: neue Anfragen, Nutzer: Antworten vom Support)
 sw.addEventListener('push', (event) => {
-  let data: { title?: string; body?: string; url?: string; tag?: string } = {};
+  let data: { title?: string; body?: string; url?: string; tag?: string };
   try {
     data = event.data?.json() ?? {};
   } catch {

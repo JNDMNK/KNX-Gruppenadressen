@@ -226,15 +226,15 @@
         {#if !g.editable}<span class="badge">{t('templates.readOnly')}</span>{/if}
       </div>
       <div class="row">
-        <a class="btn" href="/api/templates/guidelines/{g.id}/export" download
-          >{t('templates.export')}</a
-        >
-        <button class="btn" type="button" onclick={() => (showCopy = !showCopy)}
-          >{t('templates.copy')}</button
-        >
-        {#if g.editable}<button class="btn btn-danger" type="button" onclick={removeGuideline}
-            >{t('templates.delete')}</button
-          >{/if}
+        <a class="btn" href="/api/templates/guidelines/{g.id}/export" download>
+          {t('templates.export')}
+        </a>
+        <button class="btn" type="button" onclick={() => (showCopy = !showCopy)}>
+          {t('templates.copy')}
+        </button>
+        {#if g.editable}<button class="btn btn-danger" type="button" onclick={removeGuideline}>
+            {t('templates.delete')}
+          </button>{/if}
       </div>
     </div>
 
@@ -251,9 +251,9 @@
         </label>
         <div class="row">
           <button class="btn btn-primary" type="submit">{t('templates.copy')}</button>
-          <button class="btn" type="button" onclick={() => (showCopy = false)}
-            >{t('common.cancel')}</button
-          >
+          <button class="btn" type="button" onclick={() => (showCopy = false)}>
+            {t('common.cancel')}
+          </button>
         </div>
       </form>
     {/if}
@@ -263,25 +263,28 @@
         <h2>{t('templates.functions')} ({g.functions.length})</h2>
         {#if g.editable}
           <div class="row">
-            <a class="btn" href="/templates/import?target={g.id}">{t('templates.importFunction')}</a
-            >
-            <a class="btn btn-primary" href="/templates/{g.id}/functions/new"
-              >{t('templates.addFunction')}</a
-            >
+            <a class="btn" href="/templates/import?target={g.id}">
+              {t('templates.importFunction')}
+            </a>
+            <a class="btn btn-primary" href="/templates/{g.id}/functions/new">
+              {t('templates.addFunction')}
+            </a>
           </div>
         {/if}
       </div>
       {#if g.functions.length === 0}
         <p class="empty">{t('templates.noFunctions')}</p>
       {:else}
-        {#if g.editable && g.functions.length > 1}<span class="hint">{t('templates.dragHint')}</span
-          >{/if}
+        {#if g.editable && g.functions.length > 1}<span class="hint">
+            {t('templates.dragHint')}
+          </span>{/if}
         <ul class="fnlist">
           {#each g.functions as f, i (f.id)}
             <li
-              class="fn"
-              class:dragging={dragIndex === i}
-              class:over={overIndex === i && dragIndex !== i}
+              class={[
+                'fn',
+                { dragging: dragIndex === i, over: overIndex === i && dragIndex !== i },
+              ]}
               style="--fn-color: {f.color}"
               draggable={g.editable}
               ondragstart={(e) => {
@@ -299,9 +302,9 @@
                 drop(i);
               }}
             >
-              <span class="icon" style="color: {f.color}"
-                ><TemplateIcon name={f.icon} size={22} /></span
-              >
+              <span class="icon" style="color: {f.color}">
+                <TemplateIcon name={f.icon} size={22} />
+              </span>
               <a class="info" href="/templates/{g.id}/functions/{f.id}">
                 <strong>{f.name}</strong>
                 {#if f.abbreviation}<span class="badge mono">{f.abbreviation}</span>{/if}
@@ -313,9 +316,9 @@
                     })}{/if}
                   {#if f.reserveAtEnd}· {t('templates.reserveEndShort', { n: f.reserveAtEnd })}{/if}
                 </span>
-                <span class="suffixes mono small"
-                  >{f.objects.map((o) => o.suffix || '–').join('  ')}</span
-                >
+                <span class="suffixes mono small">
+                  {f.objects.map((o) => o.suffix || '–').join('  ')}
+                </span>
               </a>
               <span class="actions">
                 {#if g.editable}
@@ -325,29 +328,35 @@
                     title={t('templates.moveUp')}
                     aria-label={t('templates.moveUp')}
                     disabled={i === 0}
-                    onclick={() => move(i, -1)}>↑</button
+                    onclick={() => move(i, -1)}
                   >
+                    ↑
+                  </button>
                   <button
                     class="btn btn-sm btn-ghost"
                     type="button"
                     title={t('templates.moveDown')}
                     aria-label={t('templates.moveDown')}
                     disabled={i === g.functions.length - 1}
-                    onclick={() => move(i, 1)}>↓</button
+                    onclick={() => move(i, 1)}
                   >
-                  <button class="btn btn-sm" type="button" onclick={() => duplicate(f)}
-                    >{t('templates.duplicate')}</button
-                  >
+                    ↓
+                  </button>
+                  <button class="btn btn-sm" type="button" onclick={() => duplicate(f)}>
+                    {t('templates.duplicate')}
+                  </button>
                 {/if}
-                <a class="btn btn-sm" href="/api/templates/functions/{f.id}/export" download
-                  >{t('templates.export')}</a
-                >
+                <a class="btn btn-sm" href="/api/templates/functions/{f.id}/export" download>
+                  {t('templates.export')}
+                </a>
                 {#if g.editable}
                   <button
                     class="btn btn-sm btn-danger"
                     type="button"
-                    onclick={() => removeFunction(f)}>{t('common.delete')}</button
+                    onclick={() => removeFunction(f)}
                   >
+                    {t('common.delete')}
+                  </button>
                 {/if}
               </span>
             </li>
@@ -402,15 +411,17 @@
                 class="btn btn-sm btn-ghost"
                 type="button"
                 aria-label={t('common.delete')}
-                onclick={() => (mainGroups = mainGroups.filter((_, j) => j !== i))}>✕</button
+                onclick={() => (mainGroups = mainGroups.filter((_, j) => j !== i))}
               >
+                ✕
+              </button>
             </div>
           {/each}
         </div>
         <div>
-          <button class="btn btn-sm" type="button" onclick={addMainGroup}
-            >+ {t('templates.addMainGroup')}</button
-          >
+          <button class="btn btn-sm" type="button" onclick={addMainGroup}>
+            + {t('templates.addMainGroup')}
+          </button>
         </div>
         <div><button class="btn btn-primary" type="submit">{t('common.save')}</button></div>
       </fieldset>
@@ -431,9 +442,14 @@
       />
       {#if g.editable}
         <div class="row">
-          <button class="btn btn-primary" type="button" disabled={!rangesDirty} onclick={saveRanges}
-            >{t('common.save')}</button
+          <button
+            class="btn btn-primary"
+            type="button"
+            disabled={!rangesDirty}
+            onclick={saveRanges}
           >
+            {t('common.save')}
+          </button>
           {#if rangesMsg}<span class="muted" role="status">{rangesMsg}</span>{/if}
         </div>
       {/if}

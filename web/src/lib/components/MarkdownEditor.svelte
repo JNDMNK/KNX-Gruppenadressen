@@ -96,34 +96,38 @@
         type="button"
         role="tab"
         aria-selected={mode === 'write'}
-        class:active={mode === 'write'}
-        onclick={() => (mode = 'write')}>{t('md.write')}</button
+        class={{ active: mode === 'write' }}
+        onclick={() => (mode = 'write')}
       >
+        {t('md.write')}
+      </button>
       <button
         type="button"
         role="tab"
         aria-selected={mode === 'preview'}
-        class:active={mode === 'preview'}
-        onclick={() => (mode = 'preview')}>{t('md.preview')}</button
+        class={{ active: mode === 'preview' }}
+        onclick={() => (mode = 'preview')}
       >
+        {t('md.preview')}
+      </button>
     </div>
   </div>
   {#if mode === 'write'}
     <div class="tools" role="toolbar" aria-label={t('md.toolbar')}>
-      <button type="button" title={t('md.boldTip')} onclick={() => wrap('**', t('md.bold'))}
-        ><strong>B</strong></button
-      >
-      <button type="button" title={t('md.italicTip')} onclick={() => wrap('*', t('md.italic'))}
-        ><em>I</em></button
-      >
+      <button type="button" title={t('md.boldTip')} onclick={() => wrap('**', t('md.bold'))}>
+        <strong>B</strong>
+      </button>
+      <button type="button" title={t('md.italicTip')} onclick={() => wrap('*', t('md.italic'))}>
+        <em>I</em>
+      </button>
       <button type="button" title={t('md.heading')} onclick={() => prefix(() => '# ')}>H</button>
       <button type="button" title={t('md.list')} onclick={() => prefix(() => '- ')}>• </button>
-      <button type="button" title={t('md.olist')} onclick={() => prefix((i) => `${i + 1}. `)}
-        >1.</button
-      >
-      <button type="button" title={t('md.code')} onclick={() => wrap('`', 'Code')}
-        ><span class="mono">{'</>'}</span></button
-      >
+      <button type="button" title={t('md.olist')} onclick={() => prefix((i) => `${i + 1}. `)}>
+        1.
+      </button>
+      <button type="button" title={t('md.code')} onclick={() => wrap('`', 'Code')}>
+        <span class="mono">{'</>'}</span>
+      </button>
       <button type="button" title={t('md.linkTip')} onclick={link}>🔗</button>
     </div>
     <textarea
@@ -133,19 +137,19 @@
       {maxlength}
       {rows}
       {onkeydown}
-      placeholder={t('md.placeholder')}
-    ></textarea>
+      placeholder={t('md.placeholder')}></textarea>
   {:else}
     <div class="preview">
-      {#if value.trim()}<Markdown source={value} />{:else}<span class="muted">{t('md.empty')}</span
-        >{/if}
+      {#if value.trim()}<Markdown source={value} />{:else}<span class="muted">
+          {t('md.empty')}
+        </span>{/if}
     </div>
   {/if}
   <div class="foot muted">
     <span>{t('md.hint')}</span>
-    <span class:warn={value.length > maxlength * 0.9}
-      >{value.length.toLocaleString('de-DE')} / {maxlength.toLocaleString('de-DE')}</span
-    >
+    <span class={{ warn: value.length > maxlength * 0.9 }}>
+      {value.length.toLocaleString('de-DE')} / {maxlength.toLocaleString('de-DE')}
+    </span>
   </div>
 </div>
 

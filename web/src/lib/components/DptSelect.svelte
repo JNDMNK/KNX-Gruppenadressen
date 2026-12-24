@@ -115,7 +115,7 @@
   });
 </script>
 
-<div class="dpt" class:compact bind:this={root} {onfocusout}>
+<div class={['dpt', { compact }]} bind:this={root} {onfocusout}>
   <button
     {id}
     type="button"
@@ -164,8 +164,10 @@
           class="btn btn-sm btn-ghost close"
           type="button"
           aria-label={t('common.cancel')}
-          onclick={() => close()}>✕</button
+          onclick={() => close()}
         >
+          ✕
+        </button>
       </div>
       <ul id="{uid}-list" role="listbox" bind:this={listEl}>
         {#each rows as r, i (i)}
@@ -181,10 +183,14 @@
               role="option"
               aria-selected={(r.dpt?.id ?? '') === value}
               data-index={r.index}
-              class="opt"
-              class:active={r.index === active}
-              class:selected={(r.dpt?.id ?? '') === value}
-              class:general={r.dpt?.sub === null}
+              class={[
+                'opt',
+                {
+                  active: r.index === active,
+                  selected: (r.dpt?.id ?? '') === value,
+                  general: r.dpt?.sub === null,
+                },
+              ]}
               onmousedown={(e) => e.preventDefault()}
               onclick={() => choose(r.dpt)}
               onmousemove={() => (active = r.index)}

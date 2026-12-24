@@ -21,9 +21,9 @@
       <h2 id="confirm-title">{confirmState.pending.title}</h2>
       <p>{confirmState.pending.message}</p>
       <div class="row actions">
-        <button class="btn" type="button" onclick={() => confirmState.answer(false)}
-          >{t('common.cancel')}</button
-        >
+        <button class="btn" type="button" onclick={() => confirmState.answer(false)}>
+          {t('common.cancel')}
+        </button>
         <button
           class="btn {confirmState.pending.danger ? 'btn-danger' : 'btn-primary'}"
           type="button"

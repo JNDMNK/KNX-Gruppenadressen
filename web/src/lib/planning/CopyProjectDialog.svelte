@@ -79,11 +79,12 @@
     </label>
     <div class="row buttons">
       <span class="spacer"></span>
-      <button class="btn" type="button" onclick={() => dialog?.close()}>{t('common.cancel')}</button
-      >
-      <button class="btn btn-primary" type="submit" disabled={busy}
-        >{t('projects.copySubmit')}</button
-      >
+      <button class="btn" type="button" onclick={() => dialog?.close()}>
+        {t('common.cancel')}
+      </button>
+      <button class="btn btn-primary" type="submit" disabled={busy}>
+        {t('projects.copySubmit')}
+      </button>
     </div>
   </form>
 </dialog>

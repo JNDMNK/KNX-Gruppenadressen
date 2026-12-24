@@ -104,9 +104,9 @@
         <input bind:value={newPassword2} type="password" autocomplete="new-password" required />
       </label>
       <div>
-        <button class="btn btn-primary" type="submit" disabled={busy}
-          >{t('profile.passwordSubmit')}</button
-        >
+        <button class="btn btn-primary" type="submit" disabled={busy}>
+          {t('profile.passwordSubmit')}
+        </button>
       </div>
     </form>
   </div>
@@ -114,11 +114,10 @@
   <PushToggle collapsible />
 
   <details class="card fold">
-    <summary
-      ><h2>{t('pwa.installTitle')}</h2>
-      {#if pwa.standalone}<span class="badge badge-green">{t('pwa.installedShort')}</span
-        >{/if}</summary
-    >
+    <summary>
+      <h2>{t('pwa.installTitle')}</h2>
+      {#if pwa.standalone}<span class="badge badge-green">{t('pwa.installedShort')}</span>{/if}
+    </summary>
     <div class="stack foldbody">
       {#if pwa.standalone}
         <p class="muted m0">{t('pwa.installed')}</p>
@@ -126,9 +125,9 @@
         <p class="muted m0">{t('pwa.installHint')}</p>
         {#if pwa.installable}
           <div>
-            <button class="btn btn-primary" type="button" onclick={() => pwa.install()}
-              >{t('pwa.install')}</button
-            >
+            <button class="btn btn-primary" type="button" onclick={() => pwa.install()}>
+              {t('pwa.install')}
+            </button>
           </div>
         {:else}
           <p class="hint m0">{pwa.isIos ? t('pwa.iosHint') : t('pwa.otherHint')}</p>

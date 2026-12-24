@@ -296,7 +296,7 @@
     </thead>
     <tbody>
       {#each list as a (a.key)}
-        <tr class:reserve={a.kind === 'reserve'}>
+        <tr class={{ reserve: a.kind === 'reserve' }}>
           <td class="c-ga mono">{a.text}</td>
           <td>{a.name}</td>
           {#if withRoom}<td>{[a.floor, a.room].filter(Boolean).join(' · ')}</td>{/if}
@@ -321,34 +321,34 @@
   <div class="opts card">
     <fieldset>
       <legend>{t('print.layout')}</legend>
-      <label class="check"
-        ><input type="radio" bind:group={layout} value="rooms" />
-        <span>{t('print.layoutRooms')}</span></label
-      >
-      <label class="check"
-        ><input type="radio" bind:group={layout} value="addresses" />
-        <span>{t('print.layoutAddresses')}</span></label
-      >
-      <label class="check"
-        ><input type="radio" bind:group={layout} value="roombook" />
-        <span>{t('print.layoutRoombook')}</span></label
-      >
-      <label class="check" class:disabled={!hasDevices}
-        ><input type="radio" bind:group={layout} value="cabinet" disabled={!hasDevices} />
-        <span>{t('print.layoutCabinet')}</span></label
-      >
-      <label class="check" class:disabled={!hasDevices}
-        ><input type="radio" bind:group={layout} value="labels" disabled={!hasDevices} />
-        <span>{t('print.layoutLabels')}</span></label
-      >
-      <label class="check" class:disabled={!keySensors.length}
-        ><input type="radio" bind:group={layout} value="keys" disabled={!keySensors.length} />
-        <span>{t('print.layoutKeys')}</span></label
-      >
-      <label class="check" class:disabled={!hasDevices}
-        ><input type="radio" bind:group={layout} value="links" disabled={!hasDevices} />
-        <span>{t('print.layoutLinks')}</span></label
-      >
+      <label class="check">
+        <input type="radio" bind:group={layout} value="rooms" />
+        <span>{t('print.layoutRooms')}</span>
+      </label>
+      <label class="check">
+        <input type="radio" bind:group={layout} value="addresses" />
+        <span>{t('print.layoutAddresses')}</span>
+      </label>
+      <label class="check">
+        <input type="radio" bind:group={layout} value="roombook" />
+        <span>{t('print.layoutRoombook')}</span>
+      </label>
+      <label class={['check', { disabled: !hasDevices }]}>
+        <input type="radio" bind:group={layout} value="cabinet" disabled={!hasDevices} />
+        <span>{t('print.layoutCabinet')}</span>
+      </label>
+      <label class={['check', { disabled: !hasDevices }]}>
+        <input type="radio" bind:group={layout} value="labels" disabled={!hasDevices} />
+        <span>{t('print.layoutLabels')}</span>
+      </label>
+      <label class={['check', { disabled: !keySensors.length }]}>
+        <input type="radio" bind:group={layout} value="keys" disabled={!keySensors.length} />
+        <span>{t('print.layoutKeys')}</span>
+      </label>
+      <label class={['check', { disabled: !hasDevices }]}>
+        <input type="radio" bind:group={layout} value="links" disabled={!hasDevices} />
+        <span>{t('print.layoutLinks')}</span>
+      </label>
       {#if project && !hasDevices}<span class="muted small">{t('print.noDevices')}</span>{/if}
     </fieldset>
     {#if layout === 'links'}
@@ -359,85 +359,87 @@
           class="btn btn-sm"
           type="button"
           onclick={downloadLinks}
-          disabled={!links.length || !canUse('csv')}>{t('links.csv')}</button
+          disabled={!links.length || !canUse('csv')}
         >
+          {t('links.csv')}
+        </button>
       </fieldset>
     {:else if layout === 'labels'}
       <fieldset>
         <legend>{t('print.labelOptions')}</legend>
-        <label
-          >{t('print.labelWidth')}
-          <input type="number" min="9" max="60" step="0.5" bind:value={labelWidth} /></label
-        >
+        <label>
+          {t('print.labelWidth')}
+          <input type="number" min="9" max="60" step="0.5" bind:value={labelWidth} />
+        </label>
         <span class="muted small">{t('print.labelHint')}</span>
       </fieldset>
     {:else if layout === 'keys'}
       <fieldset>
         <legend>{t('print.keyOptions')}</legend>
-        <label
-          >{t('print.keyCols')}
-          <input type="number" min="1" max="8" bind:value={keyCols} /></label
-        >
-        <label
-          >{t('print.keyWidth')}
-          <input type="number" min="8" max="80" step="0.5" bind:value={keyWidth} /></label
-        >
-        <label
-          >{t('print.keyHeight')}
-          <input type="number" min="5" max="60" step="0.5" bind:value={keyHeight} /></label
-        >
+        <label>
+          {t('print.keyCols')}
+          <input type="number" min="1" max="8" bind:value={keyCols} />
+        </label>
+        <label>
+          {t('print.keyWidth')}
+          <input type="number" min="8" max="80" step="0.5" bind:value={keyWidth} />
+        </label>
+        <label>
+          {t('print.keyHeight')}
+          <input type="number" min="5" max="60" step="0.5" bind:value={keyHeight} />
+        </label>
         <span class="muted small">{t('print.keyHint')}</span>
       </fieldset>
     {:else if layout === 'roombook'}
       <fieldset>
         <legend>{t('print.content')}</legend>
-        <label class="check"
-          ><input type="checkbox" bind:checked={bookLabels} />
-          <span>{t('print.bookLabels')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={bookNotes} />
-          <span>{t('print.bookNotes')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={bookSensors} />
-          <span>{t('print.bookSensors')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={showNotes} />
-          <span>{t('print.notes')}</span></label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={bookLabels} />
+          <span>{t('print.bookLabels')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={bookNotes} />
+          <span>{t('print.bookNotes')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={bookSensors} />
+          <span>{t('print.bookSensors')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={showNotes} />
+          <span>{t('print.notes')}</span>
+        </label>
         <span class="muted small">{t('print.bookHint')}</span>
       </fieldset>
     {:else if layout === 'rooms' || layout === 'addresses'}
       <fieldset>
         <legend>{t('print.columns')}</legend>
-        <label class="check"
-          ><input type="checkbox" bind:checked={showFunction} disabled={layout === 'addresses'} />
-          <span>{t('print.colFunction')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={showDpt} /> <span>{t('print.colDpt')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={showDescription} />
-          <span>{t('print.colDescription')}</span></label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={showFunction} disabled={layout === 'addresses'} />
+          <span>{t('print.colFunction')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={showDpt} /> <span>{t('print.colDpt')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={showDescription} />
+          <span>{t('print.colDescription')}</span>
+        </label>
       </fieldset>
       <fieldset>
         <legend>{t('print.content')}</legend>
-        <label class="check"
-          ><input type="checkbox" bind:checked={reserves} />
-          <span>{t('print.reserves')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={showNotes} />
-          <span>{t('print.notes')}</span></label
-        >
-        <label class="check"
-          ><input type="checkbox" bind:checked={showTasks} />
-          <span>{t('print.tasks')}</span></label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={reserves} />
+          <span>{t('print.reserves')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={showNotes} />
+          <span>{t('print.notes')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" bind:checked={showTasks} />
+          <span>{t('print.tasks')}</span>
+        </label>
       </fieldset>
     {/if}
     <div class="go">
@@ -445,8 +447,10 @@
         class="btn btn-primary"
         type="button"
         disabled={!project}
-        onclick={() => window.print()}>{t('print.print')}</button
+        onclick={() => window.print()}
       >
+        {t('print.print')}
+      </button>
       <p class="muted small">{t('print.pdfHint')}</p>
     </div>
   </div>
@@ -499,11 +503,11 @@
             <section class="device">
               <h3>
                 {d.name}
-                <small
-                  >· {typeLabel(d)}{d.article ? ` · ${d.article}` : ''}{d.physicalAddress
+                <small>
+                  · {typeLabel(d)}{d.article ? ` · ${d.article}` : ''}{d.physicalAddress
                     ? ` · ${d.physicalAddress}`
-                    : ''}</small
-                >
+                    : ''}
+                </small>
               </h3>
               {#if d.channels.length}<table class="ptable">
                   <thead>
@@ -516,12 +520,12 @@
                   </thead>
                   <tbody>
                     {#each channelRows(d) as r (r.label)}
-                      <tr class:reserve={r.free}>
+                      <tr class={{ reserve: r.free }}>
                         <td class="c-ch mono">{r.label}</td>
-                        <td
-                          >{r.free ? t('print.channelFree') : r.text}{#if r.ecg !== null}
-                            <span class="muted">· {r.ecg} {t('devices.ecg')}</span>{/if}</td
-                        >
+                        <td>
+                          {r.free ? t('print.channelFree') : r.text}{#if r.ecg !== null}
+                            <span class="muted">· {r.ecg} {t('devices.ecg')}</span>{/if}
+                        </td>
                         <td>{r.room}</td>
                         <td class="c-ga mono">{r.ga}</td>
                       </tr>
@@ -562,17 +566,17 @@
     {:else if layout === 'links'}
       {#if !links.length}<p class="muted">{t('print.linksEmpty')}</p>{/if}
       {#each links as l (l.device.id)}
-        {@const d = l.device}
+        {const d = $derived(l.device)}
         <section class="device">
           <h3>
             {d.name}
-            <small
-              >{d.physicalAddress ? `· ${d.physicalAddress}` : ''}{d.cabinet
+            <small>
+              {d.physicalAddress ? `· ${d.physicalAddress}` : ''}{d.cabinet
                 ? ` · ${d.cabinet}`
                 : ''} · {l.rows[0]?.product || typeLabel(d)}{d.profile?.application
                 ? ` · ${d.profile.application}`
-                : ''}</small
-            >
+                : ''}
+            </small>
           </h3>
           <table class="ptable links">
             <thead>
@@ -591,16 +595,18 @@
                 <tr>
                   <td class="c-ok"><span class="box"></span></td>
                   <td class="c-ch mono">{r.channelLabel}</td>
-                  <td class="c-obj mono"
-                    >{r.object && !isOpenObject(r.object.number) ? r.object.number : '–'}</td
-                  >
+                  <td class="c-obj mono">
+                    {r.object && !isOpenObject(r.object.number) ? r.object.number : '–'}
+                  </td>
                   <td>
                     {#if r.object}{r.object.text} · {r.object.func}{/if}
-                    {#if r.noProfile}<em class="muted">{t('links.noProfile')}</em
-                      >{:else if !r.object}<em class="warn">{t('links.noMatch')}</em
-                      >{:else if !r.object.visible}<em class="warn">
-                        ({t('links.needsParam')})</em
-                      >{/if}
+                    {#if r.noProfile}<em class="muted">
+                        {t('links.noProfile')}
+                      </em>{:else if !r.object}<em class="warn">
+                        {t('links.noMatch')}
+                      </em>{:else if !r.object.visible}<em class="warn">
+                        ({t('links.needsParam')})
+                      </em>{/if}
                   </td>
                   <td class="c-ga mono">{r.ga}</td>
                   <td>{r.gaName}</td>
@@ -622,7 +628,7 @@
           </div>
           <div class="strip" style="--w: {labelWidth}mm">
             {#each channelRows(d) as r (r.label)}
-              <div class="cell" class:free={r.free}>
+              <div class={['cell', { free: r.free }]}>
                 <span class="cl">{r.label}</span>
                 <span class="ct">{r.free ? t('print.labelReserve') : r.text}</span>
                 {#if r.ga}<span class="cg">{r.ga}</span>{/if}
@@ -658,7 +664,7 @@
         <section class="main book">
           <h2>{f.name}</h2>
           {#each f.blocks as b, bi (b.id ?? `${f.id}-${bi}`)}
-            {@const sensors = bookSensors ? sensorsIn(b.id) : []}
+            {const sensors = $derived(bookSensors ? sensorsIn(b.id) : [])}
             <section class="group room">
               {#if b.name}<h3>{b.name}</h3>{/if}
               {#if !b.positions.length}
@@ -666,11 +672,11 @@
               {:else}
                 <ul class="fns">
                   {#each b.positions as p (p.id)}
-                    {@const labels = positionLabels(project.plan, p)}
+                    {const labels = $derived(positionLabels(project.plan, p))}
                     <li>
-                      <span class="ic" style="color: {p.template.color}"
-                        ><TemplateIcon name={p.template.icon} size={16} /></span
-                      >
+                      <span class="ic" style="color: {p.template.color}">
+                        <TemplateIcon name={p.template.icon} size={16} />
+                      </span>
                       <div>
                         <strong>{p.template.name}</strong>
                         {#if p.count > 1}<span> × {p.count}</span>{/if}

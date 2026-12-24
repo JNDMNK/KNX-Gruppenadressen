@@ -296,10 +296,10 @@
       {/if}
       {#if data && data.addresses.length}
         <fieldset class="box">
-          <label class="check"
-            ><input type="checkbox" bind:checked={takeAddresses} />
-            <strong>{t('ets.takeAddresses', { count: data.addresses.length })}</strong></label
-          >
+          <label class="check">
+            <input type="checkbox" bind:checked={takeAddresses} />
+            <strong>{t('ets.takeAddresses', { count: data.addresses.length })}</strong>
+          </label>
           {#if takeAddresses && preview && !('error' in preview)}
             <p class="muted small">
               {t('ets.addressPreview', {
@@ -308,14 +308,14 @@
               })}
             </p>
             {#if preview.summary.skipped}
-              <label class="check small"
-                ><input type="radio" bind:group={mode} value="skip" />
-                {t('csv.collision_skip')}</label
-              >
-              <label class="check small"
-                ><input type="radio" bind:group={mode} value="overwrite" />
-                {t('csv.collision_overwrite')}</label
-              >
+              <label class="check small">
+                <input type="radio" bind:group={mode} value="skip" />
+                {t('csv.collision_skip')}
+              </label>
+              <label class="check small">
+                <input type="radio" bind:group={mode} value="overwrite" />
+                {t('csv.collision_overwrite')}
+              </label>
             {/if}
           {:else if takeAddresses && preview && 'error' in preview}
             <p class="alert alert-error small">{t(`csv.err_${preview.error}`)}</p>
@@ -327,12 +327,12 @@
           {#each info.devices as d (d.id)}
             <li>
               <div class="col">
-                <strong
-                  >{d.physicalAddress || '–'} · {d.manufacturer}
-                  {d.productName}{d.name ? ` (${d.name})` : ''}</strong
-                >
-                <span class="muted small"
-                  >{d.orderNumber} · {t('ets.channels', {
+                <strong>
+                  {d.physicalAddress || '–'} · {d.manufacturer}
+                  {d.productName}{d.name ? ` (${d.name})` : ''}
+                </strong>
+                <span class="muted small">
+                  {d.orderNumber} · {t('ets.channels', {
                     count: d.profile.channels.length,
                     objects: d.profile.channels.reduce((n, c) => n + c.objects.length, 0),
                   })}{d.links.length ? ` · ${t('ets.links', { count: d.links.length })}` : ''}{d
@@ -341,8 +341,8 @@
                         .slice(0, 4)
                         .map((c) => c.label)
                         .join(', ')}${d.profile.channels.length > 4 ? ' …' : ''}`
-                    : ''}</span
-                >
+                    : ''}
+                </span>
               </div>
               <select
                 aria-label={t('ets.action')}
@@ -351,11 +351,11 @@
               >
                 <option value="new">{t('ets.actionNew')}</option>
                 {#each devices as x (x.id)}
-                  <option value={x.id}
-                    >{t('ets.actionLink', {
+                  <option value={x.id}>
+                    {t('ets.actionLink', {
                       name: `${x.name}${x.physicalAddress ? ` (${x.physicalAddress})` : ''}`,
-                    })}</option
-                  >
+                    })}
+                  </option>
                 {/each}
                 <option value="skip">{t('ets.actionSkip')}</option>
               </select>
@@ -377,11 +377,12 @@
 
     <div class="row buttons">
       <span class="spacer"></span>
-      <button class="btn" type="button" onclick={() => dialog?.close()}>{t('common.cancel')}</button
-      >
-      <button class="btn btn-primary" type="button" onclick={apply} disabled={!canApply}
-        >{t('ets.apply')}</button
-      >
+      <button class="btn" type="button" onclick={() => dialog?.close()}>
+        {t('common.cancel')}
+      </button>
+      <button class="btn btn-primary" type="button" onclick={apply} disabled={!canApply}>
+        {t('ets.apply')}
+      </button>
     </div>
   </div>
 </dialog>

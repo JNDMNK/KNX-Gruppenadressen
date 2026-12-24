@@ -125,19 +125,19 @@
         })}{/if}
     </div>
     <div class="row wrap opts">
-      <label
-        >{t('catalog.manufacturer')}
-        <input bind:value={manufacturer} maxlength="60" required /></label
-      >
+      <label>
+        {t('catalog.manufacturer')}
+        <input bind:value={manufacturer} maxlength="60" required />
+      </label>
       {#if canEditCompany || canEditGlobal}
-        <label
-          >{t('catalog.scope')}
+        <label>
+          {t('catalog.scope')}
           <select bind:value={scope}>
             <option value="company">{t('catalog.scope_company')}</option>
             <option value="personal">{t('catalog.scope_personal')}</option>
             {#if canEditGlobal}<option value="global">{t('catalog.scope_global')}</option>{/if}
-          </select></label
-        >
+          </select>
+        </label>
       {/if}
     </div>
     <div class="tablewrap">
@@ -187,13 +187,16 @@
                     type="button"
                     aria-expanded={showObjects === p.key}
                     onclick={() => (showObjects = showObjects === p.key ? null : p.key)}
-                    >{t('knxprod.show')}</button
                   >
+                    {t('knxprod.show')}
+                  </button>
                 {/if}
               </td>
             </tr>
             {#if showObjects === p.key}
-              {@const blocks = p.type === 'system' ? p.profile.channels : [p.profile.channels[0]!]}
+              {const blocks = $derived(
+                p.type === 'system' ? p.profile.channels : [p.profile.channels[0]!],
+              )}
               <tr class="objrow">
                 <td colspan="7">
                   {#each blocks as ch, bi (bi)}
@@ -205,7 +208,7 @@
                     <table class="objs">
                       <tbody>
                         {#each ch.objects as o (o.number)}
-                          <tr class:hidden={!o.visible}>
+                          <tr class={{ hidden: !o.visible }}>
                             <td class="mono">{o.number}</td>
                             <td>{o.text}</td>
                             <td>{o.func}</td>
@@ -228,10 +231,13 @@
         class="btn btn-primary"
         type="button"
         disabled={busy || !chosen.length || !manufacturer.trim()}
-        onclick={importNow}>{t('knxprod.import', { count: chosen.length })}</button
+        onclick={importNow}
       >
-      <button class="btn" type="button" onclick={() => (result = null)}>{t('common.cancel')}</button
-      >
+        {t('knxprod.import', { count: chosen.length })}
+      </button>
+      <button class="btn" type="button" onclick={() => (result = null)}>
+        {t('common.cancel')}
+      </button>
     </div>
     <p class="muted small">{t('knxprod.note')}</p>
   {/if}

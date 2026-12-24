@@ -93,9 +93,10 @@
         <dt>{t('license.modules')}</dt>
         <dd class="mods">
           {#each LICENSE_MODULES as m (m)}
-            <span class="badge {lic.modules.includes(m) ? 'badge-green' : ''}"
-              >{lic.modules.includes(m) ? '✓' : '–'} {t(`license.moduleShort_${m}`)}</span
-            >
+            <span class="badge {lic.modules.includes(m) ? 'badge-green' : ''}">
+              {lic.modules.includes(m) ? '✓' : '–'}
+              {t(`license.moduleShort_${m}`)}
+            </span>
           {/each}
         </dd>
       </div>
@@ -109,13 +110,13 @@
           <p class="muted small">{t('license.requestHint')}</p>
           <div class="plans">
             {#each ['solo', 'company', 'custom'] as const as p (p)}
-              <label class="plan" class:on={plan === p}>
+              <label class={['plan', { on: plan === p }]}>
                 <input type="radio" name="plan" checked={plan === p} onchange={() => pickPlan(p)} />
-                <span
-                  ><strong>{planLabel(p)}</strong><span class="muted small"
-                    >{t(`license.planHint_${p}`)}</span
-                  ></span
-                >
+                <span>
+                  <strong>{planLabel(p)}</strong><span class="muted small">
+                    {t(`license.planHint_${p}`)}
+                  </span>
+                </span>
               </label>
             {/each}
           </div>
@@ -153,17 +154,19 @@
       <ul class="reqs">
         {#each data.requests as r (r.id)}
           <li>
-            <span
-              >{formatDateTime(r.createdAt)} · {planLabel(r.plan)}, {r.seats}
-              {t('license.seats')}</span
-            >
+            <span>
+              {formatDateTime(r.createdAt)} · {planLabel(r.plan)}, {r.seats}
+              {t('license.seats')}
+            </span>
             <span
               class="badge {r.status === 'done'
                 ? 'badge-green'
                 : r.status === 'rejected'
                   ? 'badge-red'
-                  : 'badge-warn'}">{t(`license.status_${r.status}`)}</span
+                  : 'badge-warn'}"
             >
+              {t(`license.status_${r.status}`)}
+            </span>
           </li>
         {/each}
       </ul>

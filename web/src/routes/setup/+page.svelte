@@ -63,8 +63,8 @@
       {t('fields.passwordRepeat')}
       <input bind:value={password2} type="password" autocomplete="new-password" required />
     </label>
-    <button class="btn btn-primary btn-block" type="submit" disabled={busy}
-      >{t('setup.submit')}</button
-    >
+    <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
+      {t('setup.submit')}
+    </button>
   </form>
 </AuthCard>

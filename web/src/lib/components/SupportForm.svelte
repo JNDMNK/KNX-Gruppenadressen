@@ -83,7 +83,7 @@
   <fieldset class="cats">
     <legend>{t('support.category')}</legend>
     {#each SUPPORT_CATEGORIES as c (c)}
-      <label class="cat" class:active={category === c}>
+      <label class={['cat', { active: category === c }]}>
         <input type="radio" name="category" value={c} bind:group={category} />
         <span>{t(`support.cat_${c}`)}</span>
       </label>
@@ -102,8 +102,7 @@
       minlength="5"
       maxlength="5000"
       required
-      placeholder={t(`support.placeholder_${category}`)}
-    ></textarea>
+      placeholder={t(`support.placeholder_${category}`)}></textarea>
   </label>
   <div class="row wrap">
     <label class="btn btn-sm file">
@@ -118,8 +117,10 @@
         onclick={() => {
           image = null;
           imageName = '';
-        }}>{t('support.removeImage')}</button
+        }}
       >
+        {t('support.removeImage')}
+      </button>
     {/if}
   </div>
   <label class="switch-row">

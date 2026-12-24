@@ -23,9 +23,9 @@
   });
 </script>
 
-<svelte:head
-  ><title>{ticket?.subject ?? t('support.myTickets')} · {t('app.name')}</title></svelte:head
->
+<svelte:head>
+  <title>{ticket?.subject ?? t('support.myTickets')} · {t('app.name')}</title>
+</svelte:head>
 
 <div class="stack">
   <a href="/support" class="muted">← {t('support.myTickets')}</a>
@@ -34,9 +34,9 @@
     <header class="stack tight">
       <h1>{ticket.subject}</h1>
       <div class="row meta">
-        <span class="badge {statusClass(ticket.status)}"
-          >{t(`support.status_${ticket.status}`)}</span
-        >
+        <span class="badge {statusClass(ticket.status)}">
+          {t(`support.status_${ticket.status}`)}
+        </span>
         <span class="badge">{t(`support.cat_${ticket.category}`)}</span>
         <span class="muted">{formatDateTime(ticket.createdAt)}</span>
       </div>

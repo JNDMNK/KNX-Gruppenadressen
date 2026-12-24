@@ -254,8 +254,7 @@
                     type="button"
                     role="radio"
                     aria-checked={icon === ic}
-                    class="ibtn"
-                    class:active={icon === ic}
+                    class={['ibtn', { active: icon === ic }]}
                     title={t(`fn.icon_${ic}`)}
                     aria-label={t(`fn.icon_${ic}`)}
                     onclick={() => (icon = ic)}
@@ -334,13 +333,13 @@
         <section class="card stack">
           <h2>
             {t('fn.objects')} ({objectCount}){#if reserveCount}<span class="muted small-h">
-                + {t('fn.reserveCount', { count: reserveCount })}</span
-              >{/if}
+                + {t('fn.reserveCount', { count: reserveCount })}
+              </span>{/if}
           </h2>
           <p class="hint rhint">{t('fn.objectsHint')}</p>
           <div class="objs">
             {#each objects as o, i (o.key)}
-              <div class="obj" class:res={o.kind === 'reserve'}>
+              <div class={['obj', { res: o.kind === 'reserve' }]}>
                 <div class="obj-head">
                   <span class="mono muted">#{i + 1}</span>
                   {#if o.kind === 'reserve'}
@@ -359,23 +358,29 @@
                     type="button"
                     aria-label={t('templates.moveUp')}
                     disabled={i === 0}
-                    onclick={() => moveObject(i, -1)}>↑</button
+                    onclick={() => moveObject(i, -1)}
                   >
+                    ↑
+                  </button>
                   <button
                     class="btn btn-sm btn-ghost"
                     type="button"
                     aria-label={t('templates.moveDown')}
                     disabled={i === objects.length - 1}
-                    onclick={() => moveObject(i, 1)}>↓</button
+                    onclick={() => moveObject(i, 1)}
                   >
+                    ↓
+                  </button>
                   <button
                     class="btn btn-sm btn-ghost"
                     type="button"
                     aria-label={t('fn.removeObject')}
                     title={t('fn.removeObject')}
                     disabled={o.kind !== 'reserve' && objectCount <= 1}
-                    onclick={() => (objects = objects.filter((x) => x.key !== o.key))}>✕</button
+                    onclick={() => (objects = objects.filter((x) => x.key !== o.key))}
                   >
+                    ✕
+                  </button>
                 </div>
                 {#if o.kind !== 'reserve'}
                   <div class="obj-grid">
@@ -424,15 +429,18 @@
               class="btn btn-sm"
               type="button"
               disabled={objects.length >= MAX_OBJECTS_PER_FUNCTION}
-              onclick={() => (objects = [...objects, newObject()])}>+ {t('fn.addObject')}</button
+              onclick={() => (objects = [...objects, newObject()])}
             >
+              + {t('fn.addObject')}
+            </button>
             <button
               class="btn btn-sm"
               type="button"
               disabled={objects.length >= MAX_OBJECTS_PER_FUNCTION}
               onclick={() => (objects = [...objects, newObject('reserve')])}
-              >+ {t('fn.addReserve')}</button
             >
+              + {t('fn.addReserve')}
+            </button>
           </div>
         </section>
 
@@ -486,9 +494,9 @@
           <div class="chips">
             <span class="hint">{t('fn.placeholders')}</span>
             {#each NAME_PLACEHOLDERS as p (p)}
-              <button class="chip mono" type="button" onclick={() => insertPlaceholder(p)}
-                >{`{${p}}`}</button
-              >
+              <button class="chip mono" type="button" onclick={() => insertPlaceholder(p)}>
+                {`{${p}}`}
+              </button>
             {/each}
           </div>
           <div class="preview">
@@ -509,8 +517,10 @@
           <button
             class="btn btn-primary"
             type="submit"
-            disabled={busy || badPlaceholders.length > 0}>{t('fn.save')}</button
+            disabled={busy || badPlaceholders.length > 0}
           >
+            {t('fn.save')}
+          </button>
           <a class="btn" href="/templates/{gid}">{t('common.cancel')}</a>
         </div>
       {/if}

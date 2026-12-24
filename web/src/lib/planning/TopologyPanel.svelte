@@ -186,20 +186,20 @@
 
   {#if !ro}
     <form class="addform" onsubmit={addLine}>
-      <label
-        >{t('topology.area')}
-        <input type="number" min="0" max="15" required bind:value={newArea} /></label
-      >
-      <label
-        >{t('topology.line')}
-        <input type="number" min="0" max="15" required bind:value={newLine} /></label
-      >
-      <label class="wide"
-        >{t('topology.name')}
+      <label>
+        {t('topology.area')}
+        <input type="number" min="0" max="15" required bind:value={newArea} />
+      </label>
+      <label>
+        {t('topology.line')}
+        <input type="number" min="0" max="15" required bind:value={newLine} />
+      </label>
+      <label class="wide">
+        {t('topology.name')}
         <input bind:value={newName} maxlength="60" placeholder={t('topology.namePlaceholder')} />
       </label>
-      <label
-        >{t('topology.supplyShort')} (mA)
+      <label>
+        {t('topology.supplyShort')} (mA)
         <input bind:value={newSupply} inputmode="numeric" list="supply-sizes" placeholder="640" />
       </label>
       <button class="btn btn-primary" type="submit">{t('topology.addLine')}</button>
@@ -233,27 +233,31 @@
             }}
           />
         {/if}
-        {#if !l.def}<span class="badge" title={t('topology.implicitHint')}
-            >{t('topology.implicit')}</span
-          >{/if}
+        {#if !l.def}<span class="badge" title={t('topology.implicitHint')}>
+            {t('topology.implicit')}
+          </span>{/if}
         <span class="spacer"></span>
         {#if !ro}
           <button
             class="btn btn-sm"
             type="button"
             disabled={!l.unnumbered}
-            onclick={() => numberMissing(l)}>{t('topology.numberMissing')}</button
+            onclick={() => numberMissing(l)}
           >
+            {t('topology.numberMissing')}
+          </button>
           <button
             class="btn btn-sm btn-ghost"
             type="button"
             disabled={!l.devices.length}
-            onclick={() => renumber(l)}>{t('topology.renumber')}</button
+            onclick={() => renumber(l)}
           >
+            {t('topology.renumber')}
+          </button>
           {#if l.def}
-            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => removeLine(l)}
-              >{t('common.delete')}</button
-            >
+            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => removeLine(l)}>
+              {t('common.delete')}
+            </button>
           {/if}
         {/if}
       </header>
@@ -262,9 +266,9 @@
         <div class="meter">
           <div class="mlabel">
             <span>{t('topology.devices')}</span>
-            <span class:warn={l.count > LINE_SEGMENT_DEVICES}
-              >{l.count} / {LINE_SEGMENT_DEVICES}</span
-            >
+            <span class={{ warn: l.count > LINE_SEGMENT_DEVICES }}>
+              {l.count} / {LINE_SEGMENT_DEVICES}
+            </span>
           </div>
           <div class="bar">
             <span
@@ -279,7 +283,7 @@
         <div class="meter">
           <div class="mlabel">
             <span>{t('topology.busLoad')}</span>
-            <span class:warn={(l.load ?? 0) > BUS_LOAD_WARN}>
+            <span class={{ warn: (l.load ?? 0) > BUS_LOAD_WARN }}>
               {loadText(l)}
             </span>
           </div>
@@ -288,9 +292,9 @@
           </div>
           <div class="row wrap small">
             {#if ro}
-              {#if l.supplyMa !== null}<span class="muted"
-                  >{t('topology.supply')}: {l.supplyMa} mA</span
-                >{/if}
+              {#if l.supplyMa !== null}<span class="muted">
+                  {t('topology.supply')}: {l.supplyMa} mA
+                </span>{/if}
             {:else}
               <span class="inline">
                 <span>{t('topology.supplyShort')}</span>
@@ -311,9 +315,9 @@
             {/if}
             {#if l.supplyDetected}<span class="muted">{t('topology.supplyDetected')}</span>{/if}
             {#if l.supplyMa === null}<span class="muted">{t('topology.noSupply')}</span>{/if}
-            {#if l.unknownMa}<span class="muted"
-                >{t('topology.unknownMa', { count: l.unknownMa })}</span
-              >{/if}
+            {#if l.unknownMa}<span class="muted">
+                {t('topology.unknownMa', { count: l.unknownMa })}
+              </span>{/if}
           </div>
           {#if l.load !== null && l.load > 1}
             <p class="small warn">{t('topology.overload')}</p>
@@ -369,9 +373,9 @@
             <option value="">{t('topology.assignAllTo')}</option>
             {#each lineOptions as o (o.key)}<option value={o.key}>{o.label}</option>{/each}
           </select>
-          <button class="btn btn-sm" type="button" disabled={!bulkLine} onclick={assignAll}
-            >{t('topology.assignAll')}</button
-          >
+          <button class="btn btn-sm" type="button" disabled={!bulkLine} onclick={assignAll}>
+            {t('topology.assignAll')}
+          </button>
         {/if}
       </header>
       {#if !topo.lines.length && !ro}<p class="muted small">{t('topology.addLineFirst')}</p>{/if}
@@ -398,16 +402,22 @@
 </div>
 
 {#snippet deviceRow(d: Device)}
-  {@const pa = parsePhysicalAddress(d.physicalAddress)}
+  {const pa = $derived(parsePhysicalAddress(d.physicalAddress))}
   <tr>
     <td
-      class="mono"
-      class:warn={(!!d.physicalAddress && !pa) ||
-        (!!pa && pa.device !== null && !numberInRange(ranges, d.type, pa.device))}
-      >{d.physicalAddress || '–'}{#if pa && pa.device === null}<span class="muted"
-          >{isPowerSupply(d) ? ` ${t('topology.supplyNoNumber')}` : '?'}</span
-        >{/if}</td
+      class={[
+        'mono',
+        {
+          warn:
+            (!!d.physicalAddress && !pa) ||
+            (!!pa && pa.device !== null && !numberInRange(ranges, d.type, pa.device)),
+        },
+      ]}
     >
+      {d.physicalAddress || '–'}{#if pa && pa.device === null}<span class="muted">
+          {isPowerSupply(d) ? ` ${t('topology.supplyNoNumber')}` : '?'}
+        </span>{/if}
+    </td>
     <td>{d.name}</td>
     <td class="muted">{typeLabel(d)}</td>
     <td class="num">

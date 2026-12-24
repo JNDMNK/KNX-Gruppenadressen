@@ -754,11 +754,13 @@
           class="btn btn-primary"
           type="button"
           aria-expanded={addOpen}
-          onclick={() => void openAdd()}>+ {t('devices.add')}</button
+          onclick={() => void openAdd()}
         >
-        <button class="btn btn-sm" type="button" onclick={() => (etsImport = true)}
-          >{t('ets.importButton')}</button
-        >
+          + {t('devices.add')}
+        </button>
+        <button class="btn btn-sm" type="button" onclick={() => (etsImport = true)}>
+          {t('ets.importButton')}
+        </button>
       </div>
     {/if}
   </div>
@@ -770,36 +772,38 @@
           <div class="seg" role="group" aria-label={t('devices.addMode')}>
             <button
               type="button"
-              class="btn btn-sm"
-              class:btn-primary={addMode === 'catalog'}
+              class={['btn btn-sm', { 'btn-primary': addMode === 'catalog' }]}
               aria-pressed={addMode === 'catalog'}
-              onclick={() => setAddMode('catalog')}>{t('devices.addFromCatalog')}</button
+              onclick={() => setAddMode('catalog')}
             >
+              {t('devices.addFromCatalog')}
+            </button>
             <button
               type="button"
-              class="btn btn-sm"
-              class:btn-primary={addMode === 'free'}
+              class={['btn btn-sm', { 'btn-primary': addMode === 'free' }]}
               aria-pressed={addMode === 'free'}
-              onclick={() => setAddMode('free')}>{t('devices.addFree')}</button
+              onclick={() => setAddMode('free')}
             >
+              {t('devices.addFree')}
+            </button>
           </div>
         {/if}
         <span class="spacer"></span>
         <a class="small" href="/catalog">{t('catalog.manage')}</a>
-        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (addOpen = false)}
-          >{t('common.close')}</button
-        >
+        <button class="btn btn-sm btn-ghost" type="button" onclick={() => (addOpen = false)}>
+          {t('common.close')}
+        </button>
       </div>
       <form class="addform" onsubmit={add}>
         {#if addMode === 'catalog'}
-          {@const picked = catalog.find((x) => x.id === catalogId)}
+          {const picked = $derived(catalog.find((x) => x.id === catalogId))}
           <div class="full pick">
             {#if picked && !searching}
               <div class="picked">
                 <div class="pickedtext">
                   <strong>{picked.name}</strong>
-                  <span class="muted small"
-                    >{[
+                  <span class="muted small">
+                    {[
                       picked.manufacturer,
                       picked.article,
                       typeLabel(picked.type),
@@ -810,12 +814,12 @@
                     ]
                       .filter(Boolean)
                       .join(' · ')}{#if newProfile}
-                      · {t('links.withProfile')}{/if}</span
-                  >
+                      · {t('links.withProfile')}{/if}
+                  </span>
                 </div>
-                <button class="btn btn-sm" type="button" onclick={startSearch}
-                  >{t('devices.pickOther')}</button
-                >
+                <button class="btn btn-sm" type="button" onclick={startSearch}>
+                  {t('devices.pickOther')}
+                </button>
               </div>
               {#if picked.description.trim()}
                 <details class="pickdesc">
@@ -860,8 +864,10 @@
                   <button
                     class="btn btn-sm btn-ghost"
                     type="button"
-                    onclick={() => (searching = false)}>{t('common.cancel')}</button
+                    onclick={() => (searching = false)}
                   >
+                    {t('common.cancel')}
+                  </button>
                 {/if}
               </div>
               <p class="muted small hitinfo">
@@ -873,16 +879,16 @@
                     <li>
                       <button
                         type="button"
-                        class="hit"
-                        class:active={c.id === catalogId}
+                        class={['hit', { active: c.id === catalogId }]}
                         onclick={() => void pickCatalog(c.id)}
                       >
-                        <span class="hitname"
-                          >{#if c.favorite}<span class="star" aria-hidden="true">★</span
-                            >{/if}{c.name}</span
-                        >
-                        <span class="muted small"
-                          >{[
+                        <span class="hitname">
+                          {#if c.favorite}<span class="star" aria-hidden="true">
+                              ★
+                            </span>{/if}{c.name}
+                        </span>
+                        <span class="muted small">
+                          {[
                             c.manufacturer,
                             c.article,
                             typeLabel(c.type),
@@ -895,8 +901,8 @@
                             c.priceList !== null ? formatMoney(c.priceList) : '',
                           ]
                             .filter(Boolean)
-                            .join(' · ')}</span
-                        >
+                            .join(' · ')}
+                        </span>
                       </button>
                     </li>
                   {/each}
@@ -928,8 +934,9 @@
                   newDaliLines = newDaliLines.map(() => DALI_PRESET[newDaliMode]);
                 }}
               >
-                {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
-                  >{/each}
+                {#each DALI_MODES as m (m)}<option value={m}>
+                    {t(`devices.daliMode_${m}`)}
+                  </option>{/each}
               </select>
             </label>
           {/if}
@@ -1079,9 +1086,9 @@
       {/if}
       <span class="spacer"></span>
       {#if !ro}
-        <button class="btn btn-sm" type="button" onclick={() => auto()}
-          >{t('devices.autoAll')}</button
-        >
+        <button class="btn btn-sm" type="button" onclick={() => auto()}>
+          {t('devices.autoAll')}
+        </button>
       {/if}
     </div>
   {/if}
@@ -1089,9 +1096,9 @@
   {#if orphans.length}
     <div class="alert alert-warning row">
       <span>{t('devices.orphans', { count: orphans.length })}</span>
-      {#if !ro}<button class="btn btn-sm" type="button" onclick={cleanup}
-          >{t('devices.cleanup')}</button
-        >{/if}
+      {#if !ro}<button class="btn btn-sm" type="button" onclick={cleanup}>
+          {t('devices.cleanup')}
+        </button>{/if}
     </div>
   {/if}
 
@@ -1100,19 +1107,20 @@
   {/if}
 
   {#snippet deviceCard(d: Device)}
-    {@const u = usage(d)}
+    {const u = $derived(usage(d))}
     <article class="dev">
       <header class="row dhead">
         <strong>{d.name}</strong>
         <span class="badge">{typeLabel(d.type)}</span>
-        {#if !isSystem(d.type)}<span class="muted small"
-            >{t('devices.usage', { used: u.used, all: d.channels.length })}</span
-          >{/if}
+        {#if !isSystem(d.type)}<span class="muted small">
+            {t('devices.usage', { used: u.used, all: d.channels.length })}
+          </span>{/if}
         {#if fullArticle(d)}<span class="muted small">· {fullArticle(d)}</span>{/if}
         {#if d.te !== null}<span class="muted small">· {show(d.te)} TE</span>{/if}
-        {#if d.priceList !== null}<span class="muted small"
-            >· {t('devices.priceList')} {formatMoney(d.priceList)}</span
-          >{/if}
+        {#if d.priceList !== null}<span class="muted small">
+            · {t('devices.priceList')}
+            {formatMoney(d.priceList)}
+          </span>{/if}
         {#if d.physicalAddress}<span class="muted small mono">· {d.physicalAddress}</span>{/if}
         {#if d.profile}<span class="badge badge-green" title={d.profile.application}>KNX</span>{/if}
         <span class="spacer"></span>
@@ -1120,14 +1128,18 @@
           {#if !isSystem(d.type)}<button
               class="btn btn-sm btn-ghost"
               type="button"
-              onclick={() => auto(d.id)}>{t('devices.auto')}</button
-            >{/if}
+              onclick={() => auto(d.id)}
+            >
+              {t('devices.auto')}
+            </button>{/if}
           <button
             class="btn btn-sm btn-ghost"
             type="button"
             aria-expanded={editing === d.id}
-            onclick={() => (editing = editing === d.id ? null : d.id)}>{t('common.edit')}</button
+            onclick={() => (editing = editing === d.id ? null : d.id)}
           >
+            {t('common.edit')}
+          </button>
         {/if}
       </header>
 
@@ -1171,8 +1183,9 @@
                   });
                 }}
               >
-                {#each DALI_MODES as m (m)}<option value={m}>{t(`devices.daliMode_${m}`)}</option
-                  >{/each}
+                {#each DALI_MODES as m (m)}<option value={m}>
+                    {t(`devices.daliMode_${m}`)}
+                  </option>{/each}
               </select>
             </label>
           {/if}
@@ -1289,36 +1302,39 @@
                 onclick={async () => {
                   const p = await catalogProfile(d.catalogId!);
                   if (p) update(d.id, (x) => (x.profile = p));
-                }}>{d.profile ? t('links.refreshProfile') : t('links.addProfile')}</button
+                }}
               >
+                {d.profile ? t('links.refreshProfile') : t('links.addProfile')}
+              </button>
             {/if}
             {#if d.profile}
               <button
                 class="btn btn-sm btn-ghost"
                 type="button"
                 onclick={() => update(d.id, (x) => (x.profile = null))}
-                >{t('links.removeProfile')}</button
               >
+                {t('links.removeProfile')}
+              </button>
             {/if}
             <span class="spacer"></span>
-            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(d)}
-              >{t('devices.delete')}</button
-            >
+            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(d)}>
+              {t('devices.delete')}
+            </button>
           </div>
         </div>
       {/if}
 
       {#if d.type === 'dali'}
-        {@const sizes = daliLineSizes(d)}
-        {@const usageByLine = new Map(daliLines(d).map((l) => [l.line, l]))}
+        {const sizes = $derived(daliLineSizes(d))}
+        {const usageByLine = $derived(new Map(daliLines(d).map((l) => [l.line, l])))}
         <div class="dali">
           <p class="muted small">
             {d.daliMode === 'group' ? t('devices.daliHint') : t('devices.daliHintEcg')}
           </p>
           <ul class="dalilines">
             {#each sizes as n, li (li)}
-              {@const u = usageByLine.get(li + 1)}
-              <li class:warn={(u?.ecg ?? 0) > DALI_ECG_PER_LINE}>
+              {const u = $derived(usageByLine.get(li + 1))}
+              <li class={{ warn: (u?.ecg ?? 0) > DALI_ECG_PER_LINE }}>
                 <strong>{t('devices.daliLineN', { line: li + 1 })}</strong>
                 {#if ro}
                   <span>{n} {daliUnit(d)}</span>
@@ -1355,16 +1371,18 @@
                       void setLines(
                         d,
                         sizes.filter((_, i) => i !== li),
-                      )}>×</button
+                      )}
                   >
+                    ×
+                  </button>
                 {/if}
-                <span class="muted small"
-                  >· {t('devices.daliLineUsage', {
+                <span class="muted small">
+                  · {t('devices.daliLineUsage', {
                     ecg: u?.ecg ?? 0,
                     max: DALI_ECG_PER_LINE,
                   })}{#if u?.unknown}
-                    ({t('devices.daliLineUnknown', { count: u.unknown })}){/if}</span
-                >
+                    ({t('devices.daliLineUnknown', { count: u.unknown })}){/if}
+                </span>
               </li>
             {/each}
           </ul>
@@ -1373,29 +1391,30 @@
               class="btn btn-sm btn-ghost addline"
               type="button"
               onclick={() => void setLines(d, [...sizes, DALI_PRESET[d.daliMode]])}
-              >+ {t('devices.daliAddLine')}</button
             >
+              + {t('devices.daliAddLine')}
+            </button>
           {/if}
         </div>
       {/if}
       {#if isSystem(d.type)}
         <SystemObjects {editor} device={d} />
       {:else}
-        <ol class="channels" class:ecg={d.type === 'dali' && d.daliMode === 'group'}>
+        <ol class={['channels', { ecg: d.type === 'dali' && d.daliMode === 'group' }]}>
           {#each d.channels as c, i (i)}
-            {@const o = current(d, i)}
-            {@const listKey = `${d.id}:${i}`}
-            {@const ets = c ? '' : etsText(d, i)}
-            <li class:used={!!c || !!ets} class:orphan={!!c && !o.current}>
+            {const o = $derived(current(d, i))}
+            {const listKey = $derived(`${d.id}:${i}`)}
+            {const ets = $derived(c ? '' : etsText(d, i))}
+            <li class={{ used: !!c || !!ets, orphan: !!c && !o.current }}>
               <span class="ch mono">{chLabel(d, i)}</span>
               {#if ro}
-                <span
-                  >{o.current
+                <span>
+                  {o.current
                     ? `${o.current.label} (${where(o.current)})`
                     : c
                       ? t('devices.orphan')
-                      : ets || t('devices.free')}</span
-                >
+                      : ets || t('devices.free')}
+                </span>
               {:else}
                 <select
                   value={o.curKey}
@@ -1410,28 +1429,26 @@
                 >
                   <option value="">{ets || t('devices.free')}</option>
                   {#if o.curKey}
-                    <option value={o.curKey}
-                      >{o.current
-                        ? `${o.current.label} (${where(o.current)})`
-                        : t('devices.orphan')}</option
-                    >
+                    <option value={o.curKey}>
+                      {o.current ? `${o.current.label} (${where(o.current)})` : t('devices.orphan')}
+                    </option>
                   {/if}
                   {#if openChannel === listKey}
-                    {@const l = options(d, i)}
+                    {const l = $derived(options(d, i))}
                     {#if l.fitting.length}
                       <optgroup
                         label={isSensor(d.type) ? t('devices.inRoom') : t('devices.fitting')}
                       >
-                        {#each l.fitting as f (f.key)}<option value={f.key}
-                            >{f.label} ({where(f)})</option
-                          >{/each}
+                        {#each l.fitting as f (f.key)}<option value={f.key}>
+                            {f.label} ({where(f)})
+                          </option>{/each}
                       </optgroup>
                     {/if}
                     {#if l.others.length}
                       <optgroup label={t('devices.others')}>
-                        {#each l.others as f (f.key)}<option value={f.key}
-                            >{f.label} ({where(f)})</option
-                          >{/each}
+                        {#each l.others as f (f.key)}<option value={f.key}>
+                            {f.label} ({where(f)})
+                          </option>{/each}
                       </optgroup>
                     {/if}
                   {/if}
@@ -1460,19 +1477,20 @@
         </ol>
       {/if}
       {#if !isSystem(d.type) && links.get(d.id)?.length}
-        {@const rows = links.get(d.id) ?? []}
+        {const rows = $derived(links.get(d.id) ?? [])}
         <div class="links">
           <button
             class="btn btn-sm btn-ghost"
             type="button"
             aria-expanded={openLinks === d.id}
             onclick={() => (openLinks = openLinks === d.id ? null : d.id)}
-            >{openLinks === d.id ? '▾' : '▸'}
+          >
+            {openLinks === d.id ? '▾' : '▸'}
             {t('links.title', { count: rows.length })}{#if d.profile}
               &nbsp;· {t('links.matched', {
                 count: rows.filter((r) => r.object).length,
-              })}{/if}</button
-          >
+              })}{/if}
+          </button>
           {#if openLinks === d.id}
             <div class="tablewrap">
               <table class="data links-table">
@@ -1485,7 +1503,7 @@
                 </thead>
                 <tbody>
                   {#each rows as r (rowKey(r))}
-                    {@const selKey = `${d.id}|${rowKey(r)}`}
+                    {const selKey = $derived(`${d.id}|${rowKey(r)}`)}
                     <tr>
                       <td class="mono">{r.channelLabel}</td>
                       <td>
@@ -1504,31 +1522,32 @@
                             onfocus={() => openObjects(selKey)}
                             onchange={(e) => setRowObject(d, r, e.currentTarget.value)}
                           >
-                            <option value=""
-                              >{r.object && !r.manual
+                            <option value="">
+                              {r.object && !r.manual
                                 ? `${t('links.auto')}: ${objectText(r.object)}`
-                                : t('links.auto')}</option
-                            >
+                                : t('links.auto')}
+                            </option>
                             {#if openObject === selKey}
                               {#each profileChannelFor(d, r.channel)?.objects ?? [] as o (o.number)}
                                 <option value={String(o.number)}>{objectText(o)}</option>
                               {/each}
                             {:else if r.manual && r.object}
-                              <option value={String(r.object.number)}>{objectText(r.object)}</option
-                              >
+                              <option value={String(r.object.number)}>
+                                {objectText(r.object)}
+                              </option>
                             {/if}
                           </select>
                           {#if r.manual}<span class="badge small">{t('links.manual')}</span>{/if}
                         {:else if r.object}
-                          <strong class="mono"
-                            >{isOpenObject(r.object.number) ? '–' : r.object.number}</strong
-                          >
+                          <strong class="mono">
+                            {isOpenObject(r.object.number) ? '–' : r.object.number}
+                          </strong>
                           {r.object.func}
                           {#if r.manual}<span class="badge small">{t('links.manual')}</span>{/if}
                         {/if}
-                        {#if linkHint(r)}<span class="muted small hint" class:warn={!r.noProfile}
-                            >{linkHint(r)}</span
-                          >{/if}
+                        {#if linkHint(r)}<span class={['muted small hint', { warn: !r.noProfile }]}>
+                            {linkHint(r)}
+                          </span>{/if}
                       </td>
                     </tr>
                   {/each}
@@ -1545,10 +1564,11 @@
             type="button"
             aria-expanded={extraLinks === d.id}
             onclick={() => (extraLinks = extraLinks === d.id ? null : d.id)}
-            >{extraLinks === d.id ? '▾' : '▸'}
-            {t('devices.moreLinks')}{#if d.links.length}
-              &nbsp;· {t('devices.moreLinksCount', { count: d.links.length })}{/if}</button
           >
+            {extraLinks === d.id ? '▾' : '▸'}
+            {t('devices.moreLinks')}{#if d.links.length}
+              &nbsp;· {t('devices.moreLinksCount', { count: d.links.length })}{/if}
+          </button>
           {#if extraLinks === d.id}
             <SystemObjects {editor} device={d} />
           {/if}
@@ -1561,17 +1581,19 @@
     <section class="cab">
       <h3>
         {cabinet || t('devices.noCabinet')}
-        {#if cabinetWidth(list)}<span class="muted small"
-            >· {t('devices.teTotal', { te: show(cabinetWidth(list)) })}</span
-          >{/if}
+        {#if cabinetWidth(list)}<span class="muted small">
+            · {t('devices.teTotal', { te: show(cabinetWidth(list)) })}
+          </span>{/if}
         {#if !list.length && !ro}
           <button
             class="btn btn-sm btn-ghost"
             type="button"
             aria-label={t('devices.cabinetRemove', { name: cabinet })}
             title={t('devices.cabinetRemove', { name: cabinet })}
-            onclick={() => removeCabinet(cabinet)}>×</button
+            onclick={() => removeCabinet(cabinet)}
           >
+            ×
+          </button>
         {/if}
       </h3>
       {#if !list.length}<p class="muted small">{t('devices.cabinetEmpty')}</p>{/if}
@@ -1614,20 +1636,19 @@
             {#each bom as b (`${b.type}|${b.manufacturer}|${b.article}|${b.channels}`)}
               <tr>
                 <td>{b.count}×</td>
-                <td
-                  >{fullArticle(b) || '–'}<br /><span class="muted small">{typeLabel(b.type)}</span
-                  ></td
-                >
+                <td>
+                  {fullArticle(b) || '–'}<br /><span class="muted small">{typeLabel(b.type)}</span>
+                </td>
                 <td class="num">{b.channels || '–'}</td>
                 {#if hasTe}<td class="num">{b.te === null ? '–' : show(b.te * b.count)}</td>{/if}
                 {#if hasPrices}
                   {#each [b.priceBuy, b.priceList] as price, i (i)}
-                    <td class="num"
-                      >{price === null
+                    <td class="num">
+                      {price === null
                         ? '–'
                         : formatMoney(price * b.count)}{#if price !== null && b.count > 1}<br
-                        /><span class="muted small">à {formatMoney(price)}</span>{/if}</td
-                    >
+                        /><span class="muted small">à {formatMoney(price)}</span>{/if}
+                    </td>
                   {/each}
                 {/if}
               </tr>

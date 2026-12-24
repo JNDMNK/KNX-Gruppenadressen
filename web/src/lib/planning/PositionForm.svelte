@@ -115,9 +115,9 @@
       {t('plan.function')}
       <select bind:value={fnId} required={!init}>
         {#if init && !selected}
-          <option value={init.template.sourceId ?? ''}
-            >{init.template.name} ({t('plan.template')})</option
-          >
+          <option value={init.template.sourceId ?? ''}>
+            {init.template.name} ({t('plan.template')})
+          </option>
         {/if}
         {#each functions as f (f.id)}
           <option value={f.id}>{f.name}{f.abbreviation ? ` (${f.abbreviation})` : ''}</option>
@@ -133,9 +133,10 @@
     <div class="tinfo muted">
       <span style="color: {template.color}"><TemplateIcon name={template.icon} size={18} /></span>
       <span class="mono">{template.objects.map((o) => o.suffix || '–').join(' ')}</span>
-      {#if reservesPerInstance(template)}<span
-          >· +{reservesPerInstance(template)} {t('plan.reserve')}</span
-        >{/if}
+      {#if reservesPerInstance(template)}<span>
+          · +{reservesPerInstance(template)}
+          {t('plan.reserve')}
+        </span>{/if}
     </div>
   {/if}
   <label>
@@ -144,8 +145,7 @@
       bind:this={labelsEl}
       bind:value={labelsText}
       rows={Math.min(6, Math.max(2, labelsText.split('\n').length))}
-      placeholder={'Licht Wohnen\nLicht Essen'}
-    ></textarea>
+      placeholder={'Licht Wohnen\nLicht Essen'}></textarea>
     <span class="hint">{t('plan.labelsHint')} {t('plan.addHint')}</span>
   </label>
   <div class="form-row">
@@ -191,8 +191,9 @@
   {/if}
   <div class="row">
     <button class="btn btn-primary" type="submit" disabled={!template}>{submitLabel}</button>
-    {#if oncancel}<button class="btn" type="button" onclick={oncancel}>{t('common.cancel')}</button
-      >{/if}
+    {#if oncancel}<button class="btn" type="button" onclick={oncancel}>
+        {t('common.cancel')}
+      </button>{/if}
   </div>
 </form>
 

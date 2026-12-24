@@ -174,9 +174,9 @@
   <div class="head">
     <h2 id="security-title">{t('security.title')}</h2>
     {#if data}
-      <span class="badge {mfaOn ? 'badge-green' : data.mfaRequired ? 'badge-red' : ''}"
-        >{mfaOn ? t('security.statusOn') : t('security.statusOff')}</span
-      >
+      <span class="badge {mfaOn ? 'badge-green' : data.mfaRequired ? 'badge-red' : ''}">
+        {mfaOn ? t('security.statusOn') : t('security.statusOff')}
+      </span>
     {/if}
   </div>
 
@@ -195,15 +195,15 @@
         {#each codes as c (c)}<li>{c}</li>{/each}
       </ol>
       <div class="row">
-        <button class="btn btn-sm" type="button" onclick={() => copy(codes!.join('\n'))}
-          >{copied ? t('security.copied') : t('security.copy')}</button
-        >
-        <button class="btn btn-sm" type="button" onclick={downloadCodes}
-          >{t('security.recoveryDownload')}</button
-        >
-        <button class="btn btn-sm btn-primary" type="button" onclick={() => (codes = null)}
-          >{t('security.recoveryDone')}</button
-        >
+        <button class="btn btn-sm" type="button" onclick={() => copy(codes!.join('\n'))}>
+          {copied ? t('security.copied') : t('security.copy')}
+        </button>
+        <button class="btn btn-sm" type="button" onclick={downloadCodes}>
+          {t('security.recoveryDownload')}
+        </button>
+        <button class="btn btn-sm btn-primary" type="button" onclick={() => (codes = null)}>
+          {t('security.recoveryDone')}
+        </button>
       </div>
     </div>
   {/if}
@@ -221,14 +221,12 @@
         />
       </label>
       <div class="row">
-        <button class="btn btn-primary btn-sm" type="submit" disabled={busy}
-          >{pwAction === 'disableTotp'
-            ? t('security.totpDisable')
-            : t('security.recoveryNew')}</button
-        >
-        <button class="btn btn-sm" type="button" onclick={() => (pwAction = null)}
-          >{t('common.cancel')}</button
-        >
+        <button class="btn btn-primary btn-sm" type="submit" disabled={busy}>
+          {pwAction === 'disableTotp' ? t('security.totpDisable') : t('security.recoveryNew')}
+        </button>
+        <button class="btn btn-sm" type="button" onclick={() => (pwAction = null)}>
+          {t('common.cancel')}
+        </button>
       </div>
     </form>
   {/if}
@@ -249,13 +247,14 @@
               type="button"
               disabled={busy}
               onclick={() => ((pwAction = 'disableTotp'), (password = ''))}
-              >{t('security.totpDisable')}</button
             >
+              {t('security.totpDisable')}
+            </button>
           </div>
         {:else if !setup}
-          <button class="btn btn-sm btn-primary" type="button" disabled={busy} onclick={startTotp}
-            >{t('security.totpSetup')}</button
-          >
+          <button class="btn btn-sm btn-primary" type="button" disabled={busy} onclick={startTotp}>
+            {t('security.totpSetup')}
+          </button>
         {/if}
       </div>
 
@@ -277,9 +276,9 @@
               <p class="hint">{t('security.totpManual')}</p>
               <div class="secret-row">
                 <code class="secret">{setup.secret.match(/.{1,4}/g)?.join(' ')}</code>
-                <button class="btn btn-sm" type="button" onclick={() => copy(setup!.secret)}
-                  >{copied ? t('security.copied') : t('security.copy')}</button
-                >
+                <button class="btn btn-sm" type="button" onclick={() => copy(setup!.secret)}>
+                  {copied ? t('security.copied') : t('security.copy')}
+                </button>
               </div>
             </div>
             <label>
@@ -295,12 +294,12 @@
               />
             </label>
             <div class="row">
-              <button class="btn btn-primary" type="submit" disabled={busy}
-                >{t('security.totpConfirm')}</button
-              >
-              <button class="btn" type="button" onclick={() => (setup = null)}
-                >{t('common.cancel')}</button
-              >
+              <button class="btn btn-primary" type="submit" disabled={busy}>
+                {t('security.totpConfirm')}
+              </button>
+              <button class="btn" type="button" onclick={() => (setup = null)}>
+                {t('common.cancel')}
+              </button>
             </div>
           </div>
         </form>
@@ -328,9 +327,9 @@
                     aria-label={t('security.passkeyName')}
                   />
                   <button class="btn btn-sm btn-primary" type="submit">{t('common.save')}</button>
-                  <button class="btn btn-sm" type="button" onclick={() => (renaming = null)}
-                    >{t('common.cancel')}</button
-                  >
+                  <button class="btn btn-sm" type="button" onclick={() => (renaming = null)}>
+                    {t('common.cancel')}
+                  </button>
                 </form>
               {:else}
                 <div class="pk-main">
@@ -348,15 +347,17 @@
                     class="btn btn-sm btn-ghost"
                     type="button"
                     onclick={() => ((renaming = pk.id), (renameValue = pk.name))}
-                    >{t('security.passkeyRename')}</button
                   >
+                    {t('security.passkeyRename')}
+                  </button>
                   <button
                     class="btn btn-sm btn-danger"
                     type="button"
                     disabled={busy}
                     onclick={() => removePasskey(pk.id, pk.name)}
-                    >{t('security.passkeyDelete')}</button
                   >
+                    {t('security.passkeyDelete')}
+                  </button>
                 </div>
               {/if}
             </li>
@@ -379,9 +380,9 @@
             placeholder={t('security.passkeyName')}
             aria-label={t('security.passkeyName')}
           />
-          <button class="btn btn-primary" type="submit" disabled={busy}
-            >{t('security.passkeyAdd')}</button
-          >
+          <button class="btn btn-primary" type="submit" disabled={busy}>
+            {t('security.passkeyAdd')}
+          </button>
         </form>
       {:else}
         <p class="hint">{t('errors.passkey_unsupported')}</p>
@@ -396,9 +397,9 @@
             <h3>{t('security.recoveryTitle')}</h3>
             <p class="hint">{t('security.recoveryHint')}</p>
           </div>
-          <button class="btn btn-sm" type="button" disabled={busy} onclick={askNewCodes}
-            >{t('security.recoveryNew')}</button
-          >
+          <button class="btn btn-sm" type="button" disabled={busy} onclick={askNewCodes}>
+            {t('security.recoveryNew')}
+          </button>
         </div>
         <p class={data.recoveryCodesLeft <= 3 ? 'warn' : 'muted'}>
           {t('security.recoveryLeft', { count: data.recoveryCodesLeft })}

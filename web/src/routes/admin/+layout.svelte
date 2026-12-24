@@ -53,13 +53,16 @@
         {#each g.tabs as tab (tab.href)}
           <a
             href={tab.href}
-            class:active={active(tab)}
+            class={{ active: active(tab) }}
             aria-current={active(tab) ? 'page' : undefined}
-            >{t(tab.label)}{#if count(tab)}<span
-                class="count"
-                title={t('admin.badgeOpen', { count: count(tab) })}>{count(tab)}</span
-              >{/if}</a
           >
+            {t(tab.label)}{#if count(tab)}<span
+                class="count"
+                title={t('admin.badgeOpen', { count: count(tab) })}
+              >
+                {count(tab)}
+              </span>{/if}
+          </a>
         {/each}
       {/each}
     </nav>
@@ -70,9 +73,9 @@
           {#if g.label}
             <optgroup label={t(g.label)}>
               {#each g.tabs as tab (tab.href)}
-                <option value={tab.href}
-                  >{t(tab.label)}{count(tab) ? ` (${count(tab)})` : ''}</option
-                >
+                <option value={tab.href}>
+                  {t(tab.label)}{count(tab) ? ` (${count(tab)})` : ''}
+                </option>
               {/each}
             </optgroup>
           {:else}

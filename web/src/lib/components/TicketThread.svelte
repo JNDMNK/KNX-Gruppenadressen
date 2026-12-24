@@ -50,11 +50,11 @@
 
 <ol class="thread">
   {#each ticket.messages as m (m.id)}
-    <li class:mine={m.fromAdmin === admin} class:support={m.fromAdmin}>
+    <li class={{ mine: m.fromAdmin === admin, support: m.fromAdmin }}>
       <div class="meta">
-        <strong
-          >{m.fromAdmin ? t('support.supportName', { name: m.authorName }) : m.authorName}</strong
-        >
+        <strong>
+          {m.fromAdmin ? t('support.supportName', { name: m.authorName }) : m.authorName}
+        </strong>
         <span class="muted">{formatDateTime(m.createdAt)}</span>
       </div>
       <p class="body">{m.body}</p>

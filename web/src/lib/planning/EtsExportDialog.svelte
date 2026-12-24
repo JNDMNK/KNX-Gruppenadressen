@@ -156,29 +156,30 @@
       <div class="alert alert-warning" role="status">{t('license.notIncluded')}</div>
     {/if}
     <div class="seg" role="radiogroup" aria-label={t('csv.target')}>
-      <label class:on={target === 'ets'}
-        ><input type="radio" bind:group={target} value="ets" />{t('csv.targetEts')}</label
-      >
-      <label class:on={target === 'etsapp'}
-        ><input type="radio" bind:group={target} value="etsapp" />{t('etsApp.target')}</label
-      >
-      <label class:on={target === 'ha'}
-        ><input type="radio" bind:group={target} value="ha" />{t('ha.target')}</label
-      >
+      <label class={{ on: target === 'ets' }}>
+        <input type="radio" bind:group={target} value="ets" />{t('csv.targetEts')}
+      </label>
+      <label class={{ on: target === 'etsapp' }}>
+        <input type="radio" bind:group={target} value="etsapp" />{t('etsApp.target')}
+      </label>
+      <label class={{ on: target === 'ha' }}>
+        <input type="radio" bind:group={target} value="ha" />{t('ha.target')}
+      </label>
     </div>
     {#if target === 'etsapp' && app}
       <p class="muted small">{t('etsApp.hint')}</p>
-      <label class="check"
-        ><input type="checkbox" bind:checked={reserves} /> {t('csv.includeReserves')}</label
-      >
+      <label class="check">
+        <input type="checkbox" bind:checked={reserves} />
+        {t('csv.includeReserves')}
+      </label>
       <div class="col">
-        <strong
-          >{t('etsApp.count', {
+        <strong>
+          {t('etsApp.count', {
             addresses: app.counts.addresses,
             devices: app.counts.devices,
             links: app.counts.links,
-          })}</strong
-        >
+          })}
+        </strong>
         {#if app.counts.unlinked}
           <span class="muted small">{t('etsApp.unlinked', { count: app.counts.unlinked })}</span>
         {/if}
@@ -207,24 +208,25 @@
       </details>
       <div class="row buttons">
         <span class="spacer"></span>
-        <button class="btn" type="button" onclick={() => dialog?.close()}
-          >{t('common.cancel')}</button
-        >
-        <button class="btn btn-primary" type="submit" disabled={!app.counts.addresses || !allowed}
-          >{t('etsApp.download')}</button
-        >
+        <button class="btn" type="button" onclick={() => dialog?.close()}>
+          {t('common.cancel')}
+        </button>
+        <button class="btn btn-primary" type="submit" disabled={!app.counts.addresses || !allowed}>
+          {t('etsApp.download')}
+        </button>
       </div>
     {:else if target === 'ha' && ha}
       <p class="muted small">{t('ha.hint')}</p>
-      <label class="check"
-        ><input type="checkbox" bind:checked={appendRoom} /> {t('ha.appendRoom')}</label
-      >
+      <label class="check">
+        <input type="checkbox" bind:checked={appendRoom} />
+        {t('ha.appendRoom')}
+      </label>
       <div class="col">
         <strong>{t('ha.count', { count: ha.entities.length })}</strong>
         {#if haCounts.length}
-          <span class="muted small"
-            >{haCounts.map(([p, n]) => `${n}× ${t(`ha.platform_${p}`)}`).join(' · ')}</span
-          >
+          <span class="muted small">
+            {haCounts.map(([p, n]) => `${n}× ${t(`ha.platform_${p}`)}`).join(' · ')}
+          </span>
         {/if}
       </div>
       {#if ha.skipped.length}
@@ -248,30 +250,30 @@
         </ol>
       </details>
       <div class="row buttons">
-        <button class="btn" type="button" onclick={copy} disabled={!ha.entities.length || !allowed}
-          >{copied ? t('ha.copied') : t('ha.copy')}</button
-        >
+        <button class="btn" type="button" onclick={copy} disabled={!ha.entities.length || !allowed}>
+          {copied ? t('ha.copied') : t('ha.copy')}
+        </button>
         <span class="spacer"></span>
-        <button class="btn" type="button" onclick={() => dialog?.close()}
-          >{t('common.cancel')}</button
-        >
-        <button class="btn btn-primary" type="submit" disabled={!ha.entities.length || !allowed}
-          >{t('ha.download')}</button
-        >
+        <button class="btn" type="button" onclick={() => dialog?.close()}>
+          {t('common.cancel')}
+        </button>
+        <button class="btn btn-primary" type="submit" disabled={!ha.entities.length || !allowed}>
+          {t('ha.download')}
+        </button>
       </div>
     {:else}
       <p class="muted small">{t('csv.exportHint')}</p>
 
       <fieldset>
         <legend>{t('csv.format')}</legend>
-        <label class="check"
-          ><input type="radio" bind:group={format} value="3/1" />
-          <span><strong>3/1</strong> – {t('csv.format31')}</span></label
-        >
-        <label class="check"
-          ><input type="radio" bind:group={format} value="1/1" />
-          <span><strong>1/1</strong> – {t('csv.format11')}</span></label
-        >
+        <label class="check">
+          <input type="radio" bind:group={format} value="3/1" />
+          <span><strong>3/1</strong> – {t('csv.format31')}</span>
+        </label>
+        <label class="check">
+          <input type="radio" bind:group={format} value="1/1" />
+          <span><strong>1/1</strong> – {t('csv.format11')}</span>
+        </label>
       </fieldset>
 
       <label>
@@ -283,13 +285,15 @@
         </select>
       </label>
 
-      <label class="check"
-        ><input type="checkbox" bind:checked={reserves} /> {t('csv.includeReserves')}</label
-      >
+      <label class="check">
+        <input type="checkbox" bind:checked={reserves} />
+        {t('csv.includeReserves')}
+      </label>
       {#if hints.size}
-        <label class="check"
-          ><input type="checkbox" bind:checked={deviceHints} /> {t('links.hintEts')}</label
-        >
+        <label class="check">
+          <input type="checkbox" bind:checked={deviceHints} />
+          {t('links.hintEts')}
+        </label>
       {/if}
 
       <div class="col">
@@ -318,12 +322,12 @@
 
       <div class="row buttons">
         <span class="spacer"></span>
-        <button class="btn" type="button" onclick={() => dialog?.close()}
-          >{t('common.cancel')}</button
-        >
-        <button class="btn btn-primary" type="submit" disabled={out.count === 0 || !allowed}
-          >{t('csv.download')}</button
-        >
+        <button class="btn" type="button" onclick={() => dialog?.close()}>
+          {t('common.cancel')}
+        </button>
+        <button class="btn btn-primary" type="submit" disabled={out.count === 0 || !allowed}>
+          {t('csv.download')}
+        </button>
       </div>
     {/if}
   </form>

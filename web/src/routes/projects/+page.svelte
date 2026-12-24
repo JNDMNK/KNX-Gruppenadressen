@@ -178,9 +178,9 @@
         {archived ? t('projects.showActive') : t('projects.showArchived')}
       </button>
       {#if !archived}
-        <button class="btn btn-primary" type="button" onclick={() => (showNew = !showNew)}
-          >{t('projects.new')}</button
-        >
+        <button class="btn btn-primary" type="button" onclick={() => (showNew = !showNew)}>
+          {t('projects.new')}
+        </button>
       {/if}
     </div>
   </div>
@@ -232,9 +232,9 @@
             {/if}
             {#if personalGl.length}
               <optgroup label={t('projects.personalGroup')}>
-                {#each personalGl as g (g.id)}<option value={g.id}
-                    >{g.name} ({t('templates.badgePersonal')})</option
-                  >{/each}
+                {#each personalGl as g (g.id)}<option value={g.id}>
+                    {g.name} ({t('templates.badgePersonal')})
+                  </option>{/each}
               </optgroup>
             {/if}
             <option value="">{t('projects.noGuideline')}</option>
@@ -260,8 +260,10 @@
                   type="button"
                   aria-label={t('projects.removeFloor')}
                   title={t('projects.removeFloor')}
-                  onclick={() => (floors = floors.filter((_, j) => j !== i))}>✕</button
+                  onclick={() => (floors = floors.filter((_, j) => j !== i))}
                 >
+                  ✕
+                </button>
               {/if}
             </div>
             <label>
@@ -272,26 +274,27 @@
               <span class="hint">{t('projects.roomsHint')}</span>
               {#each ROOM_SUGGESTIONS as r (r)}
                 <button
-                  class="chip"
-                  class:on={splitRooms(f.rooms).includes(r)}
+                  class={['chip', { on: splitRooms(f.rooms).includes(r) }]}
                   type="button"
-                  onclick={() => suggest(f, r)}>{r}</button
+                  onclick={() => suggest(f, r)}
                 >
+                  {r}
+                </button>
               {/each}
             </div>
           </div>
         {/each}
         <div>
-          <button class="btn btn-sm" type="button" onclick={addFloor}
-            >+ {t('projects.addFloor')}</button
-          >
+          <button class="btn btn-sm" type="button" onclick={addFloor}>
+            + {t('projects.addFloor')}
+          </button>
         </div>
       {/if}
       <div class="row">
         <button class="btn btn-primary" type="submit" disabled={busy}>{t('common.create')}</button>
-        <button class="btn" type="button" onclick={() => (showNew = false)}
-          >{t('common.cancel')}</button
-        >
+        <button class="btn" type="button" onclick={() => (showNew = false)}>
+          {t('common.cancel')}
+        </button>
       </div>
     </form>
   {/if}
@@ -313,8 +316,9 @@
             type="button"
             onclick={() => (onlyConflicts = !onlyConflicts)}
             aria-pressed={onlyConflicts}
-            >{t('projects.summaryConflicts', { count: totals.conflicts })}</button
-          >{/if}
+          >
+            {t('projects.summaryConflicts', { count: totals.conflicts })}
+          </button>{/if}
       </span>
       {#if projects.length > 4 || onlyConflicts}
         <input
@@ -328,26 +332,27 @@
     </div>
     {#if onlyConflicts}
       <div>
-        <button class="chip on" type="button" onclick={() => (onlyConflicts = false)}
-          >{t('projects.onlyConflicts')} ✕</button
-        >
+        <button class="chip on" type="button" onclick={() => (onlyConflicts = false)}>
+          {t('projects.onlyConflicts')} ✕
+        </button>
       </div>
     {/if}
     {#if shown.length === 0}<p class="empty">{t('projects.noMatch')}</p>{/if}
     <div class="grid">
       {#each shown as p (p.id)}
-        <a class="card pcard" class:conflict={p.conflictCount > 0} href="/projects/{p.id}">
+        <a class={['card pcard', { conflict: p.conflictCount > 0 }]} href="/projects/{p.id}">
           <div class="row head">
             <strong>{p.name}</strong>
-            {#if p.access !== 'owner'}<span class="badge">{t(`projects.access_${p.access}`)}</span
-              >{/if}
+            {#if p.access !== 'owner'}<span class="badge">
+                {t(`projects.access_${p.access}`)}
+              </span>{/if}
             {#if p.access === 'owner' && p.sharing !== 'private'}
               <span class="badge badge-green">{t(`projects.sharing_${p.sharing}`)}</span>
             {/if}
             {#if p.conflictCount > 0}
-              <span class="badge badge-warn"
-                >{t('projects.conflicts', { count: p.conflictCount })}</span
-              >
+              <span class="badge badge-warn">
+                {t('projects.conflicts', { count: p.conflictCount })}
+              </span>
             {/if}
           </div>
           {#if p.customer}<span>{p.customer}</span>{/if}

@@ -174,10 +174,10 @@
           <option value="90">{t('shares.days', { count: 90 })}</option>
         </select>
       </label>
-      <label class="check"
-        ><input type="checkbox" bind:checked={allowComments} />
-        <span>{t('shares.allowComments')}</span></label
-      >
+      <label class="check">
+        <input type="checkbox" bind:checked={allowComments} />
+        <span>{t('shares.allowComments')}</span>
+      </label>
       <button class="btn btn-primary" type="submit" disabled={busy}>{t('shares.create')}</button>
     </form>
 
@@ -186,15 +186,15 @@
     {/if}
     <ul class="slist">
       {#each shares as s (s.id)}
-        {@const expired = s.expiresAt !== null && s.expiresAt <= Date.now()}
-        <li class:expired>
+        {const expired = $derived(s.expiresAt !== null && s.expiresAt <= Date.now())}
+        <li class={{ expired }}>
           <div class="shead">
             <strong>{s.label || t('shares.unnamed')}</strong>
             <span class="badge">{s.versionName ? s.versionName : t('shares.currentShort')}</span>
             {#if expired}<span class="badge badge-red">{t('shares.expired')}</span>{/if}
-            {#if s.openComments}<span class="badge badge-warn"
-                >{t('shares.openCount', { count: s.openComments })}</span
-              >{/if}
+            {#if s.openComments}<span class="badge badge-warn">
+                {t('shares.openCount', { count: s.openComments })}
+              </span>{/if}
           </div>
           <div class="linkrow">
             <input
@@ -204,9 +204,9 @@
               aria-label={t('shares.link')}
               onfocus={(e) => e.currentTarget.select()}
             />
-            <button class="btn btn-sm" type="button" onclick={() => copy(s)}
-              >{copiedId === s.id ? t('shares.copied') : t('shares.copy')}</button
-            >
+            <button class="btn btn-sm" type="button" onclick={() => copy(s)}>
+              {copiedId === s.id ? t('shares.copied') : t('shares.copy')}
+            </button>
           </div>
           <div class="muted small meta">
             {t('shares.meta', {
@@ -222,20 +222,16 @@
               })}{/if}
           </div>
           <div class="row actions">
-            <label class="check small"
-              ><input
-                type="checkbox"
-                checked={s.allowComments}
-                onchange={() => toggleComments(s)}
-              />
-              <span>{t('shares.allowComments')}</span></label
-            >
-            <a class="btn btn-sm btn-ghost" href={linkOf(s)} target="_blank" rel="noopener"
-              >{t('shares.open')}</a
-            >
-            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => revoke(s)}
-              >{t('shares.revoke')}</button
-            >
+            <label class="check small">
+              <input type="checkbox" checked={s.allowComments} onchange={() => toggleComments(s)} />
+              <span>{t('shares.allowComments')}</span>
+            </label>
+            <a class="btn btn-sm btn-ghost" href={linkOf(s)} target="_blank" rel="noopener">
+              {t('shares.open')}
+            </a>
+            <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => revoke(s)}>
+              {t('shares.revoke')}
+            </button>
           </div>
         </li>
       {/each}
@@ -245,10 +241,10 @@
   <div class="chead">
     <h3>{t('shares.comments')} ({open.length})</h3>
     {#if comments.length > open.length}
-      <label class="check small"
-        ><input type="checkbox" bind:checked={showResolved} />
-        <span>{t('shares.showResolved')}</span></label
-      >
+      <label class="check small">
+        <input type="checkbox" bind:checked={showResolved} />
+        <span>{t('shares.showResolved')}</span>
+      </label>
     {/if}
   </div>
   {#if taskMsg}<div class="alert alert-success small" role="status">{taskMsg}</div>{/if}
@@ -257,7 +253,7 @@
   {/if}
   <ul class="clist">
     {#each visible as c (c.id)}
-      <li class:resolved={!!c.resolvedAt}>
+      <li class={{ resolved: !!c.resolvedAt }}>
         <div class="chead2">
           <strong>{c.authorName}</strong>
           {#if c.roomName}<span class="badge">{c.roomName}</span>{/if}
@@ -274,19 +270,21 @@
         {/if}
         {#if !editor.readOnly}
           <div class="row actions">
-            <button class="btn btn-sm" type="button" onclick={() => resolve(c)}
-              >{c.resolvedAt ? t('shares.reopen') : t('shares.resolve')}</button
-            >
+            <button class="btn btn-sm" type="button" onclick={() => resolve(c)}>
+              {c.resolvedAt ? t('shares.reopen') : t('shares.resolve')}
+            </button>
             {#if !c.resolvedAt}
-              <button class="btn btn-sm" type="button" onclick={() => toTask(c)}
-                >{t('shares.toTask')}</button
-              >
+              <button class="btn btn-sm" type="button" onclick={() => toTask(c)}>
+                {t('shares.toTask')}
+              </button>
             {/if}
             <button
               class="btn btn-sm btn-ghost danger"
               type="button"
-              onclick={() => removeComment(c)}>{t('common.delete')}</button
+              onclick={() => removeComment(c)}
             >
+              {t('common.delete')}
+            </button>
           </div>
         {/if}
       </li>

@@ -122,11 +122,9 @@
       <div class="col">
         <div>
           <strong>{t('csv.found', { count: data.addresses.length })}</strong>
-          <span class="muted"
-            >· {t('csv.formatLabel', { format: data.format })} · {t(
-              `csv.scheme_${data.scheme}`,
-            )}</span
-          >
+          <span class="muted">
+            · {t('csv.formatLabel', { format: data.format })} · {t(`csv.scheme_${data.scheme}`)}
+          </span>
         </div>
         {#if 'error' in preview}
           <div class="alert alert-error">{t(`csv.err_${preview.error}`)}</div>
@@ -147,14 +145,14 @@
       {#if !('error' in preview) && preview.summary.skipped}
         <fieldset>
           <legend>{t('csv.collisionTitle')}</legend>
-          <label class="check"
-            ><input type="radio" bind:group={mode} value="skip" />
-            <span>{t('csv.collision_skip')}</span></label
-          >
-          <label class="check"
-            ><input type="radio" bind:group={mode} value="overwrite" />
-            <span>{t('csv.collision_overwrite')}</span></label
-          >
+          <label class="check">
+            <input type="radio" bind:group={mode} value="skip" />
+            <span>{t('csv.collision_skip')}</span>
+          </label>
+          <label class="check">
+            <input type="radio" bind:group={mode} value="overwrite" />
+            <span>{t('csv.collision_overwrite')}</span>
+          </label>
         </fieldset>
       {/if}
 
@@ -171,13 +169,16 @@
 
     <div class="row buttons">
       <span class="spacer"></span>
-      <button class="btn" type="button" onclick={() => dialog?.close()}>{t('common.cancel')}</button
-      >
+      <button class="btn" type="button" onclick={() => dialog?.close()}>
+        {t('common.cancel')}
+      </button>
       <button
         class="btn btn-primary"
         type="submit"
-        disabled={!data || !preview || 'error' in preview}>{t('csv.import')}</button
+        disabled={!data || !preview || 'error' in preview}
       >
+        {t('csv.import')}
+      </button>
     </div>
   </form>
 </dialog>

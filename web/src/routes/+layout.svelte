@@ -57,14 +57,14 @@
 <ConfirmHost />
 
 {#if !pwa.online || pwa.updateAvailable}
-  <div class="netbar" class:offline={!pwa.online} role="status" aria-live="polite">
+  <div class={['netbar', { offline: !pwa.online }]} role="status" aria-live="polite">
     {#if !pwa.online}
       {t('pwa.offline')}
     {:else}
       <span>{t('pwa.update')}</span>
-      <button class="btn btn-sm btn-primary" type="button" onclick={() => pwa.reload()}
-        >{t('pwa.reload')}</button
-      >
+      <button class="btn btn-sm btn-primary" type="button" onclick={() => pwa.reload()}>
+        {t('pwa.reload')}
+      </button>
     {/if}
   </div>
 {/if}

@@ -166,11 +166,9 @@
           >
             <option value="">{t('projects.noGuideline')}</option>
             {#each guidelines as g (g.id)}
-              <option value={g.id}
-                >{g.name}{g.scope === 'personal'
-                  ? ` (${t('templates.badgePersonal')})`
-                  : ''}</option
-              >
+              <option value={g.id}>
+                {g.name}{g.scope === 'personal' ? ` (${t('templates.badgePersonal')})` : ''}
+              </option>
             {/each}
             {#if p.guidelineId && !guidelines.some((g) => g.id === p.guidelineId)}
               <option value={p.guidelineId}>{p.guidelineName}</option>
@@ -259,15 +257,17 @@
             onclick={() =>
               editor.change(
                 (d) => (d.mainGroups = d.mainGroups.filter((x) => x.number !== mg.number)),
-              )}>✕</button
+              )}
           >
+            ✕
+          </button>
         </div>
       {/each}
     </div>
     <div>
-      <button class="btn btn-sm" type="button" onclick={addMainGroup}
-        >+ {t('templates.addMainGroup')}</button
-      >
+      <button class="btn btn-sm" type="button" onclick={addMainGroup}>
+        + {t('templates.addMainGroup')}
+      </button>
     </div>
   </fieldset>
 
@@ -300,15 +300,16 @@
   <section class="sec">
     <h3>{t('plan.dangerZone')}</h3>
     <div class="row wrap">
-      <button class="btn" type="button" onclick={() => (copying = true)}
-        >{t('projects.copyTitle')} …</button
-      >
+      <button class="btn" type="button" onclick={() => (copying = true)}>
+        {t('projects.copyTitle')} …
+      </button>
       {#if owner}
-        <button class="btn" type="button" onclick={archive}
-          >{p.archived ? t('projects.restore') : t('projects.archive')}</button
-        >
-        <button class="btn btn-danger" type="button" onclick={remove}>{t('projects.delete')}</button
-        >
+        <button class="btn" type="button" onclick={archive}>
+          {p.archived ? t('projects.restore') : t('projects.archive')}
+        </button>
+        <button class="btn btn-danger" type="button" onclick={remove}>
+          {t('projects.delete')}
+        </button>
       {/if}
     </div>
   </section>

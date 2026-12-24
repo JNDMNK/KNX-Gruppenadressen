@@ -439,9 +439,9 @@
 </script>
 
 {#snippet positionRow(p: Position, list: Position[], i: number)}
-  {@const s = stats.get(p.id)}
-  {@const labels = positionLabels(plan, p)}
-  <li class="fn" class:bad={s?.conflict} style="--fn-color: {p.template.color}">
+  {const s = $derived(stats.get(p.id))}
+  {const labels = $derived(positionLabels(plan, p))}
+  <li class={['fn', { bad: s?.conflict }]} style="--fn-color: {p.template.color}">
     {#if editingId === p.id}
       <PositionForm
         {functions}
@@ -453,9 +453,9 @@
       />
     {:else}
       <div class="fnmain">
-        <span class="icon" style="color: {p.template.color}"
-          ><TemplateIcon name={p.template.icon} size={20} /></span
-        >
+        <span class="icon" style="color: {p.template.color}">
+          <TemplateIcon name={p.template.icon} size={20} />
+        </span>
         <button
           class="info"
           type="button"
@@ -464,11 +464,9 @@
           title={t('plan.edit')}
         >
           <strong>{p.template.name}</strong>
-          <span class="labels"
-            >{labels.slice(0, 3).join(', ')}{labels.length > 3
-              ? ` … (+${labels.length - 3})`
-              : ''}</span
-          >
+          <span class="labels">
+            {labels.slice(0, 3).join(', ')}{labels.length > 3 ? ` … (+${labels.length - 3})` : ''}
+          </span>
           <span class="muted small mono">
             {#if s?.count}{t('plan.range', { from: s.from, to: s.to })}{/if}
             {#if s?.conflict}<span class="warn">⚠ {t('plan.conflicts')}</span>{/if}
@@ -488,14 +486,18 @@
               type="button"
               aria-label={t('plan.less')}
               disabled={p.count <= 1}
-              onclick={() => setCount(p, p.count - 1)}>−</button
+              onclick={() => setCount(p, p.count - 1)}
             >
+              −
+            </button>
             <span class="mono">{p.count}</span>
             <button
               type="button"
               aria-label={t('plan.more')}
-              onclick={() => setCount(p, p.count + 1)}>+</button
+              onclick={() => setCount(p, p.count + 1)}
             >
+              +
+            </button>
           </span>
         {/if}
       </div>
@@ -507,33 +509,39 @@
             aria-label={t('plan.moveUp')}
             title={t('plan.moveUp')}
             disabled={i === 0}
-            onclick={() => move(p, -1)}>↑</button
+            onclick={() => move(p, -1)}
           >
+            ↑
+          </button>
           <button
             class="btn btn-sm btn-ghost"
             type="button"
             aria-label={t('plan.moveDown')}
             title={t('plan.moveDown')}
             disabled={i === list.length - 1}
-            onclick={() => move(p, 1)}>↓</button
+            onclick={() => move(p, 1)}
           >
-          <button class="btn btn-sm btn-ghost" type="button" onclick={() => (editingId = p.id)}
-            >{t('plan.edit')}</button
-          >
+            ↓
+          </button>
+          <button class="btn btn-sm btn-ghost" type="button" onclick={() => (editingId = p.id)}>
+            {t('plan.edit')}
+          </button>
           {#if outdated.has(p.id)}
             <button
               class="btn btn-sm"
               type="button"
               title={t('plan.refreshHint')}
-              onclick={() => refresh([p.id])}>{t('plan.refreshTemplate')}</button
+              onclick={() => refresh([p.id])}
             >
+              {t('plan.refreshTemplate')}
+            </button>
           {/if}
-          <button class="btn btn-sm btn-ghost" type="button" onclick={() => duplicate(p)}
-            >{t('plan.duplicate')}</button
-          >
-          <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(p)}
-            >{t('plan.delete')}</button
-          >
+          <button class="btn btn-sm btn-ghost" type="button" onclick={() => duplicate(p)}>
+            {t('plan.duplicate')}
+          </button>
+          <button class="btn btn-sm btn-ghost danger" type="button" onclick={() => remove(p)}>
+            {t('plan.delete')}
+          </button>
         </div>
       {/if}
     {/if}
@@ -541,10 +549,10 @@
 {/snippet}
 
 {#snippet roomCard(key: string, title: string, sub: string)}
-  {@const list = byRoom.get(key) ?? []}
-  {@const freeAll = freeByRoom.get(key) ?? []}
-  {@const free = freeAll.slice(0, freeLimit[key] ?? FREE_PAGE)}
-  <section class="room" class:central={key === CENTRAL}>
+  {const list = $derived(byRoom.get(key) ?? [])}
+  {const freeAll = $derived(freeByRoom.get(key) ?? [])}
+  {const free = $derived(freeAll.slice(0, freeLimit[key] ?? FREE_PAGE))}
+  <section class={['room', { central: key === CENTRAL }]}>
     <header class="rhead">
       <div class="rtitle">
         <strong>{title}</strong>
@@ -554,8 +562,7 @@
       {#if !ro}
         <div class="row rbtns">
           <button
-            class="btn btn-sm"
-            class:btn-primary={picker !== key}
+            class={['btn btn-sm', { 'btn-primary': picker !== key }]}
             type="button"
             aria-expanded={picker === key}
             onclick={() => openPicker(key)}
@@ -596,11 +603,11 @@
                 onclick={() => applyTemplate(key, rt)}
               >
                 <span>{rt.name}</span>
-                <span class="muted small"
-                  >{t('roomTpl.fnCount', {
+                <span class="muted small">
+                  {t('roomTpl.fnCount', {
                     count: rt.items.reduce((n, i) => n + i.count, 0),
-                  })}</span
-                >
+                  })}
+                </span>
               </button>
             {/each}
           </div>
@@ -616,9 +623,9 @@
               aria-label={t('roomTpl.name')}
               placeholder={t('roomTpl.name')}
             />
-            <button class="btn btn-sm" type="submit" disabled={!tplName.trim()}
-              >{t('roomTpl.saveAs')}</button
-            >
+            <button class="btn btn-sm" type="submit" disabled={!tplName.trim()}>
+              {t('roomTpl.saveAs')}
+            </button>
           </form>
         {/if}
         {#if tplMsg}
@@ -641,9 +648,9 @@
             >
               <span style="color: {f.color}"><TemplateIcon name={f.icon} size={18} /></span>
               <span>{f.name}</span>
-              <span class="muted mono small" title={t('plan.chipObjects', { n: f.objects.length })}
-                >{f.objects.length} GA</span
-              >
+              <span class="muted mono small" title={t('plan.chipObjects', { n: f.objects.length })}>
+                {f.objects.length} GA
+              </span>
             </button>
           {/each}
         </div>
@@ -674,8 +681,9 @@
               class="btn btn-sm btn-ghost"
               type="button"
               onclick={() => (freeLimit[key] = free.length + 1000)}
-              >{t('plan.showMoreCustom', { count: freeAll.length - free.length })}</button
             >
+              {t('plan.showMoreCustom', { count: freeAll.length - free.length })}
+            </button>
           </li>
         {/if}
       </ul>
@@ -686,7 +694,7 @@
     {/if}
 
     {#if key !== CENTRAL}
-      {@const roomTasks = (tasksByRoom.get(key) ?? []).filter((x) => !x.done)}
+      {const roomTasks = $derived((tasksByRoom.get(key) ?? []).filter((x) => !x.done))}
       {#if roomTasks.length || taskFor === key}
         <div class="rtasks">
           <span class="rtlabel small">{t('tasks.roomTitle')}</span>
@@ -701,12 +709,12 @@
                 placeholder={t('tasks.placeholder')}
                 aria-label={t('tasks.new')}
               />
-              <button class="btn btn-sm" type="submit" disabled={!taskText.trim()}
-                >{t('tasks.add')}</button
-              >
-              <button class="btn btn-sm btn-ghost" type="button" onclick={() => (taskFor = null)}
-                >{t('plan.done')}</button
-              >
+              <button class="btn btn-sm" type="submit" disabled={!taskText.trim()}>
+                {t('tasks.add')}
+              </button>
+              <button class="btn btn-sm btn-ghost" type="button" onclick={() => (taskFor = null)}>
+                {t('plan.done')}
+              </button>
             </form>
           {/if}
         </div>
@@ -718,8 +726,10 @@
           onclick={() => {
             taskFor = key;
             taskText = '';
-          }}>+ {t('tasks.addRoom')}</button
+          }}
         >
+          + {t('tasks.addRoom')}
+        </button>
       {/if}
     {/if}
   </section>
@@ -729,9 +739,9 @@
   {#if !ro && outdated.size}
     <div class="alert alert-warning row outdated">
       <span>{t('plan.templatesChanged', { count: outdated.size })}</span>
-      <button class="btn btn-sm" type="button" onclick={() => refresh([...outdated])}
-        >{t('plan.refreshAll')}</button
-      >
+      <button class="btn btn-sm" type="button" onclick={() => refresh([...outdated])}>
+        {t('plan.refreshAll')}
+      </button>
     </div>
   {/if}
   {#if plan.floors.length === 0 && plan.rooms.length === 0}
@@ -743,16 +753,20 @@
       <div class="seg" role="group" aria-label={t('plan.roomView')}>
         <button
           type="button"
-          class:on={view === 'all'}
+          class={{ on: view === 'all' }}
           aria-pressed={view === 'all'}
-          onclick={() => setView('all')}>{t('plan.roomViewAll')}</button
+          onclick={() => setView('all')}
         >
+          {t('plan.roomViewAll')}
+        </button>
         <button
           type="button"
-          class:on={view === 'single'}
+          class={{ on: view === 'single' }}
           aria-pressed={view === 'single'}
-          onclick={() => setView('single')}>{t('plan.roomViewSingle')}</button
+          onclick={() => setView('single')}
         >
+          {t('plan.roomViewSingle')}
+        </button>
       </div>
     </div>
   {/if}
@@ -764,11 +778,10 @@
           <span class="navfloor" title={g.title}>{g.short || g.title}</span>
           <div class="navrooms">
             {#each g.rooms as r (r.id)}
-              {@const n = openTaskCount(r.id)}
+              {const n = $derived(openTaskCount(r.id))}
               <button
                 type="button"
-                class="navroom"
-                class:active={selectedKey === r.id}
+                class={['navroom', { active: selectedKey === r.id }]}
                 aria-current={selectedKey === r.id ? 'true' : undefined}
                 onclick={() => (selected = r.id)}
               >
@@ -789,8 +802,7 @@
         <div class="navrooms">
           <button
             type="button"
-            class="navroom"
-            class:active={selectedKey === CENTRAL}
+            class={['navroom', { active: selectedKey === CENTRAL }]}
             aria-current={selectedKey === CENTRAL ? 'true' : undefined}
             onclick={() => (selected = CENTRAL)}
           >
@@ -820,9 +832,9 @@
               {/each}
             </select>
           {/if}
-          <button class="btn btn-sm" type="submit" disabled={!newRoom[SINGLE_NEW]?.trim()}
-            >+ {t('plan.addRoom')}</button
-          >
+          <button class="btn btn-sm" type="submit" disabled={!newRoom[SINGLE_NEW]?.trim()}>
+            + {t('plan.addRoom')}
+          </button>
         </form>
       {/if}
     </nav>
@@ -880,9 +892,9 @@
                     {/each}
                   </select>
                 {/if}
-                <button class="btn btn-sm" type="submit" disabled={!newRoom[g.id]?.trim()}
-                  >+ {t('plan.addRoom')}</button
-                >
+                <button class="btn btn-sm" type="submit" disabled={!newRoom[g.id]?.trim()}>
+                  + {t('plan.addRoom')}
+                </button>
               </form>
             {/if}
           </div>

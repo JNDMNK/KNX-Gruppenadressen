@@ -155,9 +155,9 @@
           {t('import.target')}
           <select bind:value={target} onchange={loadPreview}>
             {#each targets as g (g.id)}
-              <option value={g.id}
-                >{g.name}{g.scope === 'company' ? ` (${t('templates.badgeCompany')})` : ''}</option
-              >
+              <option value={g.id}>
+                {g.name}{g.scope === 'company' ? ` (${t('templates.badgeCompany')})` : ''}
+              </option>
             {/each}
           </select>
           <span class="hint">{t('import.targetHint')}</span>
@@ -182,11 +182,9 @@
     <form class="card stack" onsubmit={submit}>
       <h2>{t('import.preview')}</h2>
       <div class="row">
-        <span class="badge badge-green"
-          >{preview.kind === 'guideline'
-            ? t('import.kindGuideline')
-            : t('import.kindFunction')}</span
-        >
+        <span class="badge badge-green">
+          {preview.kind === 'guideline' ? t('import.kindGuideline') : t('import.kindFunction')}
+        </span>
         <strong>{preview.name}</strong>
         <span class="muted">{fileName}</span>
       </div>
@@ -207,9 +205,9 @@
           {#each preview.functions as f, i (i)}
             <li>
               {f.name}
-              <span class="muted"
-                >· HG {f.mainGroup} · {t('templates.objectCount', { count: f.objects })}</span
-              >
+              <span class="muted">
+                · HG {f.mainGroup} · {t('templates.objectCount', { count: f.objects })}
+              </span>
             </li>
           {/each}
         </ul>

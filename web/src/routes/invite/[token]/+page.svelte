@@ -98,9 +98,9 @@
         {t('fields.passwordRepeat')}
         <input bind:value={password2} type="password" autocomplete="new-password" required />
       </label>
-      <button class="btn btn-primary btn-block" type="submit" disabled={busy}
-        >{t('invite.accept')}</button
-      >
+      <button class="btn btn-primary btn-block" type="submit" disabled={busy}>
+        {t('invite.accept')}
+      </button>
       <small class="muted">{t('invite.expires')}: {formatDateTime(info.expiresAt)}</small>
     </form>
   {/if}

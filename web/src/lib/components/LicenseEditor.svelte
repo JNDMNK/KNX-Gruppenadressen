@@ -82,9 +82,9 @@
     <button class="btn btn-sm" type="button" onclick={() => addDays(14)}>+14 T.</button>
     <button class="btn btn-sm" type="button" onclick={() => addDays(30)}>+30 T.</button>
     <button class="btn btn-sm" type="button" onclick={() => addDays(365)}>+1 J.</button>
-    <button class="btn btn-sm" type="button" onclick={() => (until = '')}
-      >{t('license.unlimited')}</button
-    >
+    <button class="btn btn-sm" type="button" onclick={() => (until = '')}>
+      {t('license.unlimited')}
+    </button>
   </div>
   <fieldset class="mods">
     <legend>{t('license.modules')}</legend>

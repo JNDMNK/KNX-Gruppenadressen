@@ -63,18 +63,18 @@
         <p class="muted small">{t('tasks.empty')}</p>
       {/if}
       {#if doneCount}
-        <label class="check small"
-          ><input type="checkbox" bind:checked={showDone} />
-          <span>{t('tasks.showDone', { count: doneCount })}</span></label
-        >
+        <label class="check small">
+          <input type="checkbox" bind:checked={showDone} />
+          <span>{t('tasks.showDone', { count: doneCount })}</span>
+        </label>
       {/if}
       {#if !editor.readOnly}
         <form class="add" onsubmit={submit}>
           <select bind:value={roomId} aria-label={t('tasks.room')}>
             <option value="">{t('tasks.general')}</option>
-            {#each plan.rooms as r (r.id)}<option value={r.id}
-                >{roomName({ roomId: r.id } as PlanTask)}</option
-              >{/each}
+            {#each plan.rooms as r (r.id)}<option value={r.id}>
+                {roomName({ roomId: r.id } as PlanTask)}
+              </option>{/each}
           </select>
           <input
             bind:value={text}
@@ -82,9 +82,9 @@
             placeholder={t('tasks.placeholder')}
             aria-label={t('tasks.new')}
           />
-          <button class="btn btn-sm" type="submit" disabled={!text.trim()}
-            >+ {t('tasks.add')}</button
-          >
+          <button class="btn btn-sm" type="submit" disabled={!text.trim()}>
+            + {t('tasks.add')}
+          </button>
         </form>
       {/if}
     </div>

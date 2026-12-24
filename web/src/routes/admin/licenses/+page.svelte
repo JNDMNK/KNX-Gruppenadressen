@@ -98,11 +98,11 @@
     <article class="req">
       <header>
         <a href="/admin/companies/{r.companyId}"><strong>{r.companyName}</strong></a>
-        <span class="muted small"
-          >{t('license.from', { name: `${r.userName} <${r.userEmail}>` })} · {formatDateTime(
+        <span class="muted small">
+          {t('license.from', { name: `${r.userName} <${r.userEmail}>` })} · {formatDateTime(
             r.createdAt,
-          )}</span
-        >
+          )}
+        </span>
       </header>
       <div class="cmp small">
         <div>
@@ -121,12 +121,12 @@
           {t('license.applyUntil')}
           <input type="date" bind:value={until[r.id]} />
         </label>
-        <button class="btn btn-primary" type="button" onclick={() => apply(r)}
-          >{t('license.apply')}</button
-        >
-        <button class="btn btn-ghost danger" type="button" onclick={() => reject(r)}
-          >{t('license.reject')}</button
-        >
+        <button class="btn btn-primary" type="button" onclick={() => apply(r)}>
+          {t('license.apply')}
+        </button>
+        <button class="btn btn-ghost danger" type="button" onclick={() => reject(r)}>
+          {t('license.reject')}
+        </button>
       </div>
     </article>
   {/each}
@@ -142,11 +142,11 @@
       </label>
       <label class="switch-row">
         <input type="checkbox" bind:checked={settings.registrationOpen} />
-        <span
-          ><strong>{t('license.registrationOpen')}</strong><span class="hint"
-            >{t('license.registrationOpenHint')}</span
-          ></span
-        >
+        <span>
+          <strong>{t('license.registrationOpen')}</strong><span class="hint">
+            {t('license.registrationOpenHint')}
+          </span>
+        </span>
       </label>
       {#if settings.registrationOpen && !session.mailConfigured}
         <div class="alert alert-warning">{t('license.registrationNoMail')}</div>
@@ -162,13 +162,13 @@
     <ul class="done">
       {#each handled as r (r.id)}
         <li class="small">
-          <span
-            >{formatDateTime(r.createdAt)} · {r.companyName} · {planLabel(r.plan)}, {r.seats}
-            {t('license.seats')}</span
-          >
-          <span class="badge {r.status === 'done' ? 'badge-green' : 'badge-red'}"
-            >{t(`license.status_${r.status}`)}</span
-          >
+          <span>
+            {formatDateTime(r.createdAt)} · {r.companyName} · {planLabel(r.plan)}, {r.seats}
+            {t('license.seats')}
+          </span>
+          <span class="badge {r.status === 'done' ? 'badge-green' : 'badge-red'}">
+            {t(`license.status_${r.status}`)}
+          </span>
         </li>
       {/each}
     </ul>
