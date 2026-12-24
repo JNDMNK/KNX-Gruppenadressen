@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { RecoveryCodesResponse, SecurityOverview, TotpSetup } from '@ga-planer/shared';
-  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDate } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { passkeysSupported, registerPasskey } from '$lib/passkey';
-  import { session } from '$lib/session.svelte';
+  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatDate } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { passkeysSupported, registerPasskey } from '#lib/passkey.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let data = $state<SecurityOverview | null>(null);
   let msg = $state<{ kind: 'success' | 'error'; text: string } | null>(null);

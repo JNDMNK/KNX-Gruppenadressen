@@ -1,15 +1,15 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CompanyDetail, UserView } from '@ga-planer/shared';
-  import InvitationList from '$lib/components/InvitationList.svelte';
-  import InviteForm from '$lib/components/InviteForm.svelte';
-  import ActionMenu, { type ActionItem } from '$lib/components/ActionMenu.svelte';
-  import LicenseCard from '$lib/components/LicenseCard.svelte';
-  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDateTime, mfaLabel, roleLabel } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import InvitationList from '#lib/components/InvitationList.svelte';
+  import InviteForm from '#lib/components/InviteForm.svelte';
+  import ActionMenu, { type ActionItem } from '#lib/components/ActionMenu.svelte';
+  import LicenseCard from '#lib/components/LicenseCard.svelte';
+  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatDateTime, mfaLabel, roleLabel } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let detail = $state<CompanyDetail | null>(null);
   let error = $state('');

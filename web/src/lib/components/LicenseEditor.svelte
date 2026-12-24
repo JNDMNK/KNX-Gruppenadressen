@@ -8,9 +8,9 @@
     type LicenseModule,
     type LicensePlan,
   } from '@ga-planer/shared';
-  import { apiPut, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { dateInput, fromDateInput, planLabel } from '$lib/license';
+  import { apiPut, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { dateInput, fromDateInput, planLabel } from '#lib/license.ts';
 
   let {
     companyId,

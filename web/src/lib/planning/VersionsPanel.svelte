@@ -7,10 +7,10 @@
     type ProjectVersionView,
     type VersionRestored,
   } from '@ga-planer/shared';
-  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
   import VersionDiff from './VersionDiff.svelte';
 

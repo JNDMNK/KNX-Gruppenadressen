@@ -2,9 +2,9 @@
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { PASSWORD_MIN_LENGTH } from '@ga-planer/shared';
-  import AuthCard from '$lib/components/AuthCard.svelte';
-  import { ApiFailure, apiGet, apiPost, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
+  import AuthCard from '#lib/components/AuthCard.svelte';
+  import { ApiFailure, apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   const token = $derived(page.params.token ?? '');
   let view = $state<'loading' | 'form' | 'invalid' | 'done'>('loading');

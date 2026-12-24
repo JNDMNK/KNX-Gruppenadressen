@@ -3,11 +3,11 @@
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import type { LoginResponse, MfaMethod, SessionUser } from '@ga-planer/shared';
-  import AuthCard from '$lib/components/AuthCard.svelte';
-  import { apiPost, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { authenticateWithPasskey, passkeysSupported } from '$lib/passkey';
-  import { session } from '$lib/session.svelte';
+  import AuthCard from '#lib/components/AuthCard.svelte';
+  import { apiPost, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { authenticateWithPasskey, passkeysSupported } from '#lib/passkey.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let email = $state('');
   let password = $state('');
@@ -34,7 +34,9 @@
   async function done(user: SessionUser) {
     await session.refresh();
     session.setUser(user);
-    await goto(user.mfaSetupRequired ? '/profile' : safeNext(), { replaceState: true });
+    const target = user.mfaSetupRequired ? '/profile' : safeNext();
+    // goto() lehnt Pfade ab, hinter denen keine Seite der App liegt
+    await goto(target, { replace: true }).catch(() => goto('/', { replace: true }));
   }
 
   async function run(fn: () => Promise<void>) {

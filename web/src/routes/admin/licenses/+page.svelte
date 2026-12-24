@@ -6,12 +6,12 @@
     type LicenseRequestView,
     type LicenseSettings,
   } from '@ga-planer/shared';
-  import { apiGet, apiPost, apiPut, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { dateInput, fromDateInput, planLabel, untilLabel } from '$lib/license';
-  import { session } from '$lib/session.svelte';
+  import { apiGet, apiPost, apiPut, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { dateInput, fromDateInput, planLabel, untilLabel } from '#lib/license.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let settings = $state<LicenseSettings | null>(null);
   let requests = $state<LicenseRequestView[]>([]);

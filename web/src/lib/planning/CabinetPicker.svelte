@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
 
   /**
    * Verteiler auswählen (angelegte Verteiler als Liste) oder einen neuen anlegen.

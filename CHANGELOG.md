@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.9.2] – 2026-12-24
+
+### Geändert
+
+- **Build- und Testwerkzeuge auf neue Hauptversionen:** SvelteKit 3, Vite 8, Vitest 5 und TypeScript 6. Damit sind die kritischen und der hohe Fund aus `npm audit` behoben; offen bleiben 4 mittlere im Datenbank-Werkzeug `drizzle-kit`, das nur in der Entwicklung läuft. Svelte bleibt vorerst auf 5.60, weil neuere Versionen Umbauten an der Prüf-Werkzeugkette verlangen. An der Bedienung ändert sich nichts.
+
 ## [0.9.1] – 2026-12-24
 
 ### Geändert

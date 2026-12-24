@@ -1,7 +1,7 @@
 <script lang="ts">
   import { LICENSE_WARN_DAYS } from '@ga-planer/shared';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   const lic = $derived(session.user?.license);
   const isAdmin = $derived(session.user?.companyRole === 'admin');

@@ -3,23 +3,23 @@
   import { beforeNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import type { ProjectDetail, ProjectFunctions } from '@ga-planer/shared';
-  import Icon from '$lib/components/Icon.svelte';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import AddressView from '$lib/planning/AddressView.svelte';
-  import BuildingEditor from '$lib/planning/BuildingEditor.svelte';
-  import { PlanEditor } from '$lib/planning/editor.svelte';
-  import { ProjectPresence } from '$lib/planning/presence.svelte';
-  import RoomConfigurator from '$lib/planning/RoomConfigurator.svelte';
-  import TasksOverview from '$lib/planning/TasksOverview.svelte';
-  import ProjectPanel from '$lib/planning/ProjectPanel.svelte';
-  import VersionsPanel from '$lib/planning/VersionsPanel.svelte';
-  import SharesPanel from '$lib/planning/SharesPanel.svelte';
-  import TopologyPanel from '$lib/planning/TopologyPanel.svelte';
-  import DevicesPanel from '$lib/planning/DevicesPanel.svelte';
-  import EtsExportDialog from '$lib/planning/EtsExportDialog.svelte';
-  import EtsProjectImport from '$lib/planning/EtsProjectImport.svelte';
-  import EtsImportDialog from '$lib/planning/EtsImportDialog.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import AddressView from '#lib/planning/AddressView.svelte';
+  import BuildingEditor from '#lib/planning/BuildingEditor.svelte';
+  import { PlanEditor } from '#lib/planning/editor.svelte.ts';
+  import { ProjectPresence } from '#lib/planning/presence.svelte.ts';
+  import RoomConfigurator from '#lib/planning/RoomConfigurator.svelte';
+  import TasksOverview from '#lib/planning/TasksOverview.svelte';
+  import ProjectPanel from '#lib/planning/ProjectPanel.svelte';
+  import VersionsPanel from '#lib/planning/VersionsPanel.svelte';
+  import SharesPanel from '#lib/planning/SharesPanel.svelte';
+  import TopologyPanel from '#lib/planning/TopologyPanel.svelte';
+  import DevicesPanel from '#lib/planning/DevicesPanel.svelte';
+  import EtsExportDialog from '#lib/planning/EtsExportDialog.svelte';
+  import EtsProjectImport from '#lib/planning/EtsProjectImport.svelte';
+  import EtsImportDialog from '#lib/planning/EtsImportDialog.svelte';
   import type { CsvImportSummary } from '@ga-planer/shared';
 
   type Tab = 'rooms' | 'addresses' | 'building' | 'devices' | 'topology' | 'versions' | 'project';
@@ -121,7 +121,8 @@
     }
   }
 
-  beforeNavigate(() => {
+  beforeNavigate(({ shallow, type }) => {
+    if (shallow && type === 'goto') return;
     if (editor?.dirty) void editor.flush();
   });
 
@@ -179,9 +180,10 @@
 </script>
 
 <svelte:window {onkeydown} {onbeforeunload} />
-<svelte:head
-  ><title>{editor?.project.name ?? t('projects.title')} · {t('app.name')}</title></svelte:head
->
+
+<svelte:head>
+  <title>{editor?.project.name ?? t('projects.title')} · {t('app.name')}</title>
+</svelte:head>
 
 <div class="stack">
   <a class="back" href="/projects">← {t('projects.back')}</a>
@@ -213,9 +215,9 @@
           >
           {#if status && editor.result.addresses.length}
             {#if status.conflicts}
-              <button class="stat bad" type="button" onclick={() => (tab = 'addresses')}
-                >⚠ {t('plan.statConflicts', { count: status.conflicts })}</button
-              >
+              <button class="stat bad" type="button" onclick={() => (tab = 'addresses')}>
+                ⚠ {t('plan.statConflicts', { count: status.conflicts })}
+              </button>
             {/if}
             {#if status.warnings || status.infos}
               <button
@@ -223,13 +225,14 @@
                 class:warnc={status.warnings > 0}
                 type="button"
                 onclick={showChecks}
-                >{t('plan.statChecks', { count: status.warnings + status.infos })}</button
               >
+                {t('plan.statChecks', { count: status.warnings + status.infos })}
+              </button>
             {/if}
             {#if status.noChannel}
-              <button class="stat" type="button" onclick={() => (tab = 'devices')}
-                >{t('plan.statNoChannel', { count: status.noChannel })}</button
-              >
+              <button class="stat" type="button" onclick={() => (tab = 'devices')}>
+                {t('plan.statNoChannel', { count: status.noChannel })}
+              </button>
             {/if}
             {#if status.tasks}
               <button class="stat" type="button" onclick={() => (tab = 'rooms')}
@@ -300,6 +303,7 @@
       <div class="alert alert-success row" role="status">
         <span>{importMsg}</span>
         <span class="spacer"></span>
+
         <button class="btn btn-sm" type="button" onclick={() => (importMsg = '')}
           >{t('common.close')}</button
         >
@@ -374,7 +378,10 @@
         <button class="btn btn-sm" type="button" onclick={load}>{t('plan.reload')}</button>
       </div>
     {/if}
-    {#if editor.readOnly}<div class="alert alert-warning">{t('plan.readOnly')}</div>{/if}
+
+    {#if editor.readOnly}
+      <div class="alert alert-warning">{t('plan.readOnly')}</div>
+    {/if}
 
     <div class="tabs ptabs" role="tablist" bind:this={tabsEl}>
       {#each tabs as x (x)}
@@ -395,8 +402,10 @@
           class="side-toggle"
           aria-pressed={sideAddresses}
           title={t('plan.sideToggleHint')}
-          onclick={toggleSide}>{sideAddresses ? t('plan.sideHide') : t('plan.sideShow')}</button
+          onclick={toggleSide}
         >
+          {sideAddresses ? t('plan.sideHide') : t('plan.sideShow')}
+        </button>
       {/if}
     </div>
 
@@ -410,6 +419,7 @@
           {#if !editor.readOnly && fns.functions.length === 0}
             <div class="alert alert-warning row">
               <span>{t('plan.noFunctions')}</span>
+
               <button class="btn btn-sm" type="button" onclick={() => (tab = 'project')}
                 >{t('plan.chooseGuideline')}</button
               >
@@ -441,7 +451,9 @@
           <section class="card"><VersionsPanel {editor} /></section>
           <section class="card"><SharesPanel {editor} /></section>
         {:else}
-          <section class="card"><ProjectPanel {editor} onguideline={loadFunctions} /></section>
+          <section class="card">
+            <ProjectPanel {editor} onguideline={loadFunctions} />
+          </section>
         {/if}
       </div>
       <div class="right">

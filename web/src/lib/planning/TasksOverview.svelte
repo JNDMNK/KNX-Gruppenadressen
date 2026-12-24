@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PlanTask } from '@ga-planer/shared';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
   import TaskList from './TaskList.svelte';
   import { addTask } from './tasks';

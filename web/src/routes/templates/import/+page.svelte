@@ -10,9 +10,9 @@
     type ImportResult,
     type TemplatesOverview,
   } from '@ga-planer/shared';
-  import { ApiFailure, apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { ApiFailure, apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let overview = $state<TemplatesOverview | null>(null);
   let data = $state<unknown>(null);

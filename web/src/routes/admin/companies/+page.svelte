@@ -1,11 +1,11 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { CompanyView, InvitationCreated } from '@ga-planer/shared';
-  import InviteResult from '$lib/components/InviteResult.svelte';
-  import { apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDate } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { planLabel, untilLabel } from '$lib/license';
+  import InviteResult from '#lib/components/InviteResult.svelte';
+  import { apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDate } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { planLabel, untilLabel } from '#lib/license.ts';
 
   let companies = $state<CompanyView[]>([]);
   let loaded = $state(false);

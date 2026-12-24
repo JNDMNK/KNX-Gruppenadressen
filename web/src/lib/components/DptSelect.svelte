@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { DPT_GROUPS, findDpt, searchDpts, type DptInfo } from '@ga-planer/shared';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
 
   let {
     value = $bindable(''),

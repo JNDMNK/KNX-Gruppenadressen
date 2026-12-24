@@ -1,11 +1,11 @@
 <script lang="ts">
   import { PASSWORD_MIN_LENGTH, type SessionUser } from '@ga-planer/shared';
-  import { apiPatch, apiPost, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import PushToggle from '$lib/components/PushToggle.svelte';
-  import SecurityCard from '$lib/components/SecurityCard.svelte';
-  import { pwa } from '$lib/pwa.svelte';
-  import { session } from '$lib/session.svelte';
+  import { apiPatch, apiPost, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import PushToggle from '#lib/components/PushToggle.svelte';
+  import SecurityCard from '#lib/components/SecurityCard.svelte';
+  import { pwa } from '#lib/pwa.svelte.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let name = $state(session.user?.name ?? '');
   let profileMsg = $state<{ kind: 'success' | 'error'; text: string } | null>(null);

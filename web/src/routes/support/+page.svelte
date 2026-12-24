@@ -2,10 +2,10 @@
   import { onMount } from 'svelte';
   import type { SupportTicketSummary } from '@ga-planer/shared';
   import { goto } from '$app/navigation';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import SupportForm from '$lib/components/SupportForm.svelte';
-  import TicketList from '$lib/components/TicketList.svelte';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import SupportForm from '#lib/components/SupportForm.svelte';
+  import TicketList from '#lib/components/TicketList.svelte';
 
   let tickets = $state<SupportTicketSummary[] | null>(null);
   let error = $state('');

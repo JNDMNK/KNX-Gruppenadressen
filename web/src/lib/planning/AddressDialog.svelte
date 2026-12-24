@@ -6,8 +6,8 @@
     parseAddress,
     type PlannedAddress,
   } from '@ga-planer/shared';
-  import DptSelect from '$lib/components/DptSelect.svelte';
-  import { t } from '$lib/i18n';
+  import DptSelect from '#lib/components/DptSelect.svelte';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
 
   let {

@@ -16,20 +16,20 @@
     type CatalogOverview,
     type DeviceType,
   } from '@ga-planer/shared';
-  import { apiDelete, apiGet, apiPost, apiPut, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatMoney } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import Markdown from '$lib/components/Markdown.svelte';
-  import MarkdownEditor from '$lib/components/MarkdownEditor.svelte';
-  import KnxprodImport from '$lib/components/KnxprodImport.svelte';
+  import { apiDelete, apiGet, apiPost, apiPut, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatMoney } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import Markdown from '#lib/components/Markdown.svelte';
+  import MarkdownEditor from '#lib/components/MarkdownEditor.svelte';
+  import KnxprodImport from '#lib/components/KnxprodImport.svelte';
   import {
     catalogSource,
     effectiveSource,
     inSource,
     sourceCounts,
     type CatalogSource,
-  } from '$lib/catalog-source.svelte';
+  } from '#lib/catalog-source.svelte.ts';
 
   let openDesc = $state<string | null>(null);
   const snippet = (src: string) => {

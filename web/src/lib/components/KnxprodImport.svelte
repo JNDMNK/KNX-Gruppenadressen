@@ -9,8 +9,8 @@
     type KnxprodProduct,
     type KnxprodResult,
   } from '@ga-planer/shared';
-  import { apiPost, apiUpload, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
+  import { apiPost, apiUpload, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let {
     items,

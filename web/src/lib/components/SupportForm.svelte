@@ -6,9 +6,9 @@
     type SupportImageInput,
     type SupportTicketDetail,
   } from '@ga-planer/shared';
-  import { apiPost } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { localErrorMessage, prepareImage, supportBadge } from '$lib/support.svelte';
+  import { apiPost } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { localErrorMessage, prepareImage, supportBadge } from '#lib/support.svelte.ts';
 
   let {
     category: initialCategory = 'bug',

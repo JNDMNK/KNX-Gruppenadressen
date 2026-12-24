@@ -5,6 +5,6 @@
 
   // Die Startseite ist die Projektliste
   onMount(() => {
-    void goto(`/projects${page.url.search}`, { replaceState: true });
+    void goto(`/projects${page.url.search}`, { replace: true });
   });
 </script>

@@ -18,10 +18,10 @@
     type TemplateObjectKind,
     type TemplateIcon as Icon,
   } from '@ga-planer/shared';
-  import DptSelect from '$lib/components/DptSelect.svelte';
-  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
-  import { apiGet, apiPost, apiPut, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
+  import DptSelect from '#lib/components/DptSelect.svelte';
+  import TemplateIcon from '#lib/components/TemplateIcon.svelte';
+  import { apiGet, apiPost, apiPut, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   interface EditObject {
     key: number;
@@ -202,7 +202,7 @@
           `/api/templates/guidelines/${gid}/functions`,
           body,
         );
-        await goto(`/templates/${gid}/functions/${f.id}`, { replaceState: true });
+        await goto(`/templates/${gid}/functions/${f.id}`, { replace: true });
         apply(f);
       } else {
         apply(await apiPut<FunctionTemplateView>(`/api/templates/functions/${fid}`, body));

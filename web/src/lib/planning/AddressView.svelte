@@ -5,8 +5,8 @@
     type PlanCheck,
     type PlannedAddress,
   } from '@ga-planer/shared';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
   import { SvelteSet } from 'svelte/reactivity';
   import AddressDialog from './AddressDialog.svelte';
   import BulkBar from './BulkBar.svelte';

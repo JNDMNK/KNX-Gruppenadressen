@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { SupportStatus, SupportTicketSummary } from '@ga-planer/shared';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import PushToggle from '$lib/components/PushToggle.svelte';
-  import TicketList from '$lib/components/TicketList.svelte';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import PushToggle from '#lib/components/PushToggle.svelte';
+  import TicketList from '#lib/components/TicketList.svelte';
 
   type Filter = 'active' | SupportStatus | 'all';
   let filter = $state<Filter>('active');

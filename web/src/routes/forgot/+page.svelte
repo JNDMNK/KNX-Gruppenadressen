@@ -1,8 +1,8 @@
 <script lang="ts">
-  import AuthCard from '$lib/components/AuthCard.svelte';
-  import { apiPost, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import AuthCard from '#lib/components/AuthCard.svelte';
+  import { apiPost, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let email = $state('');
   let sent = $state(false);

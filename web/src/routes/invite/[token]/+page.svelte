@@ -7,11 +7,11 @@
     type PublicInvitationInfo,
     type SessionUser,
   } from '@ga-planer/shared';
-  import AuthCard from '$lib/components/AuthCard.svelte';
-  import { ApiFailure, apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import AuthCard from '#lib/components/AuthCard.svelte';
+  import { ApiFailure, apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   const token = $derived(page.params.token ?? '');
   let info = $state<PublicInvitationInfo | null>(null);
@@ -48,7 +48,7 @@
       );
       await session.refresh();
       session.setUser(res.user);
-      await goto('/?welcome=1', { replaceState: true });
+      await goto('/?welcome=1', { replace: true });
     } catch (err) {
       error = errorMessage(err);
     } finally {

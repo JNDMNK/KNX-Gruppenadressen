@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { SmtpSettingsView } from '@ga-planer/shared';
-  import { api, apiDelete, apiGet, apiPost, errorMessage, ApiFailure } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import { api, apiDelete, apiGet, apiPost, errorMessage, ApiFailure } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let view = $state<SmtpSettingsView | null>(null);
   let host = $state('');

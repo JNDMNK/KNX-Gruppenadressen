@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
   import ThemeSwitcher from './ThemeSwitcher.svelte';
 
   let { title, children }: { title: string; children: Snippet } = $props();

@@ -3,13 +3,13 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { CompanyDetail, UserView } from '@ga-planer/shared';
-  import InvitationList from '$lib/components/InvitationList.svelte';
-  import InviteForm from '$lib/components/InviteForm.svelte';
-  import LicenseEditor from '$lib/components/LicenseEditor.svelte';
-  import { apiDelete, apiGet, apiPatch, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDateTime, roleLabel } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import InvitationList from '#lib/components/InvitationList.svelte';
+  import InviteForm from '#lib/components/InviteForm.svelte';
+  import LicenseEditor from '#lib/components/LicenseEditor.svelte';
+  import { apiDelete, apiGet, apiPatch, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatDateTime, roleLabel } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   const id = $derived(page.params.id ?? '');
   let detail = $state<CompanyDetail | null>(null);

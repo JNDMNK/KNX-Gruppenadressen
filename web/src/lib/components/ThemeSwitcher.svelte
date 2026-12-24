@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { t } from '$lib/i18n';
-  import { theme, type ThemeChoice } from '$lib/theme.svelte';
+  import { t } from '#lib/i18n/index.ts';
+  import { theme, type ThemeChoice } from '#lib/theme.svelte.ts';
   import Icon from './Icon.svelte';
 
   const options: { value: ThemeChoice; icon: string }[] = [

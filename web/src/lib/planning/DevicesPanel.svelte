@@ -49,11 +49,11 @@
     type DeviceType,
     type DaliMode,
   } from '@ga-planer/shared';
-  import { apiGet } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatMoney } from '$lib/format';
-  import Markdown from '$lib/components/Markdown.svelte';
-  import { t } from '$lib/i18n';
+  import { apiGet } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatMoney } from '#lib/format.ts';
+  import Markdown from '#lib/components/Markdown.svelte';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
   import EtsProjectImport from './EtsProjectImport.svelte';
   import SystemObjects from './SystemObjects.svelte';
@@ -64,7 +64,7 @@
     inSource,
     sourceCounts,
     type CatalogSource,
-  } from '$lib/catalog-source.svelte';
+  } from '#lib/catalog-source.svelte.ts';
   import { dedupeCatalog } from '@ga-planer/shared';
 
   let { editor }: { editor: PlanEditor } = $props();

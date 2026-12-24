@@ -10,10 +10,10 @@
     type ProjectSummary,
     type TemplatesOverview,
   } from '@ga-planer/shared';
-  import { apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import { apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let projects = $state<ProjectSummary[] | null>(null);
   let templates = $state<TemplatesOverview | null>(null);

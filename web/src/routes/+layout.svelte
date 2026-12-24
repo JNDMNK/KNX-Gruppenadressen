@@ -4,14 +4,14 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import AppShell from '$lib/components/AppShell.svelte';
-  import ConfirmHost from '$lib/components/ConfirmHost.svelte';
-  import LicenseBanner from '$lib/components/LicenseBanner.svelte';
-  import { errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
-  import { theme } from '$lib/theme.svelte';
-  import { pwa } from '$lib/pwa.svelte';
+  import AppShell from '#lib/components/AppShell.svelte';
+  import ConfirmHost from '#lib/components/ConfirmHost.svelte';
+  import LicenseBanner from '#lib/components/LicenseBanner.svelte';
+  import { errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
+  import { theme } from '#lib/theme.svelte.ts';
+  import { pwa } from '#lib/pwa.svelte.ts';
 
   let { children }: { children: Snippet } = $props();
   let loadError = $state('');
@@ -39,17 +39,17 @@
     if (!session.loaded) return;
     const path = page.url.pathname;
     if (session.setupRequired) {
-      if (path !== '/setup') void goto('/setup', { replaceState: true });
+      if (path !== '/setup') void goto('/setup', { replace: true });
     } else if (!session.user && !isPublic) {
       const next = path === '/' ? '' : `?next=${encodeURIComponent(path + page.url.search)}`;
-      void goto(`/login${next}`, { replaceState: true });
+      void goto(`/login${next}`, { replace: true });
     } else if (session.user?.mfaSetupRequired && path !== '/profile' && !isPublic) {
       // Firma verlangt 2FA: zuerst einrichten
-      void goto('/profile', { replaceState: true });
+      void goto('/profile', { replace: true });
     } else if (session.user && isGuestOnly) {
-      void goto('/', { replaceState: true });
+      void goto('/', { replace: true });
     } else if (!session.setupRequired && path === '/setup') {
-      void goto('/login', { replaceState: true });
+      void goto('/login', { replace: true });
     }
   });
 </script>

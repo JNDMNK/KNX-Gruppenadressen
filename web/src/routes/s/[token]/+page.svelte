@@ -7,11 +7,11 @@
     type PublicShareComment,
     type PublicShareView,
   } from '@ga-planer/shared';
-  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
-  import { ApiFailure, apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { buildingBlocks } from '$lib/building';
+  import TemplateIcon from '#lib/components/TemplateIcon.svelte';
+  import { ApiFailure, apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { buildingBlocks } from '#lib/building.ts';
 
   const NAME_KEY = 'ga-planer.shareName';
   const token = $derived(page.params.token ?? '');

@@ -14,10 +14,10 @@
     type Room,
     type RoomTemplate,
   } from '@ga-planer/shared';
-  import { apiPut, errorMessage } from '$lib/api';
-  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import { apiPut, errorMessage } from '#lib/api.ts';
+  import TemplateIcon from '#lib/components/TemplateIcon.svelte';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
   import AddressDialog from './AddressDialog.svelte';
   import type { PlanEditor } from './editor.svelte';
   import PositionForm, { type PositionData } from './PositionForm.svelte';

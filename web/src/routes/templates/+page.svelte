@@ -2,9 +2,9 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import type { GuidelineDetail, GuidelineSummary, TemplatesOverview } from '@ga-planer/shared';
-  import { apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDate } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDate } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let overview = $state<TemplatesOverview | null>(null);
   let error = $state('');

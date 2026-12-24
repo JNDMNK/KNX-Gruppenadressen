@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { BackupView, BackupsOverview } from '@ga-planer/shared';
-  import { apiDelete, apiGet, apiPost, apiUpload, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatBytes, formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { apiDelete, apiGet, apiPost, apiUpload, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatBytes, formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let data = $state<BackupsOverview | null>(null);
   let error = $state('');
@@ -186,7 +186,7 @@
                       class="btn btn-sm"
                       href="/api/admin/backups/{b.name}"
                       download
-                      data-sveltekit-preload-data="off"
+                      data-sveltekit-preload-data="false"
                       data-sveltekit-reload>{t('admin.backupDownload')}</a
                     >
                     <button

@@ -20,12 +20,12 @@
     isOpenObject,
     type ProjectDetail,
   } from '@ga-planer/shared';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { buildingBlocks } from '$lib/building';
-  import { canUse } from '$lib/license';
-  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { buildingBlocks } from '#lib/building.ts';
+  import { canUse } from '#lib/license.ts';
+  import TemplateIcon from '#lib/components/TemplateIcon.svelte';
 
   type Layout = 'rooms' | 'addresses' | 'roombook' | 'cabinet' | 'labels' | 'keys' | 'links';
   const LAYOUTS: Layout[] = [

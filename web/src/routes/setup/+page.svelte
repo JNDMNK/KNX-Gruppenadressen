@@ -1,10 +1,10 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { PASSWORD_MIN_LENGTH, type SessionUser } from '@ga-planer/shared';
-  import AuthCard from '$lib/components/AuthCard.svelte';
-  import { apiPost, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
+  import AuthCard from '#lib/components/AuthCard.svelte';
+  import { apiPost, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let name = $state('');
   let email = $state('');
@@ -25,7 +25,7 @@
       const res = await apiPost<{ user: SessionUser }>('/api/setup', { name, email, password });
       await session.refresh();
       session.setUser(res.user);
-      await goto('/', { replaceState: true });
+      await goto('/', { replace: true });
     } catch (err) {
       error = errorMessage(err);
     } finally {

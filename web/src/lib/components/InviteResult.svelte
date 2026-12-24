@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { InvitationCreated } from '@ga-planer/shared';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
 
   let { result, onclose }: { result: InvitationCreated; onclose?: () => void } = $props();
   let copied = $state(false);

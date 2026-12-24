@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { t } from '$lib/i18n';
-  import { push } from '$lib/push.svelte';
-  import { localErrorMessage } from '$lib/support.svelte';
+  import { t } from '#lib/i18n/index.ts';
+  import { push } from '#lib/push.svelte.ts';
+  import { localErrorMessage } from '#lib/support.svelte.ts';
 
   let { collapsible = false }: { collapsible?: boolean } = $props();
   let error = $state('');

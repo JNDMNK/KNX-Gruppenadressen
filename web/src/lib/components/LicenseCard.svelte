@@ -6,11 +6,11 @@
     type CompanyLicenseOverview,
     type LicenseModule,
   } from '@ga-planer/shared';
-  import { apiGet, apiPost, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { planLabel, untilLabel } from '$lib/license';
-  import { session } from '$lib/session.svelte';
+  import { apiGet, apiPost, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { planLabel, untilLabel } from '#lib/license.ts';
+  import { session } from '#lib/session.svelte.ts';
 
   let data = $state<CompanyLicenseOverview | null>(null);
   let error = $state('');

@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { SupportTicketDetail } from '@ga-planer/shared';
   import { page } from '$app/state';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { statusClass, supportBadge } from '$lib/support.svelte';
-  import TicketThread from '$lib/components/TicketThread.svelte';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { statusClass, supportBadge } from '#lib/support.svelte.ts';
+  import TicketThread from '#lib/components/TicketThread.svelte';
 
   let ticket = $state<SupportTicketDetail | null>(null);
   let error = $state('');

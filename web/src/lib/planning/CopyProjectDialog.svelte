@@ -2,8 +2,8 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { COPY_CONTENTS, type CopyContent, type ProjectDetail } from '@ga-planer/shared';
-  import { apiPost, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
+  import { apiPost, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let {
     project,

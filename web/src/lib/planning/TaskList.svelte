@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { PlanTask } from '@ga-planer/shared';
-  import { formatDate } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { formatDate } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
   import { removeTask, toggleTask } from './tasks';
 

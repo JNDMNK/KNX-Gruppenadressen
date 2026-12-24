@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { InvitationCreated, InvitationView } from '@ga-planer/shared';
-  import { apiDelete, apiPost, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { formatDateTime, invitationStatusClass, roleLabel } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { apiDelete, apiPost, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { formatDateTime, invitationStatusClass, roleLabel } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
   import InviteResult from './InviteResult.svelte';
 
   let {

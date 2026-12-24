@@ -1,5 +1,5 @@
 import type { PresenceResponse, PresenceView } from '@ga-planer/shared';
-import { apiFireAndForget, apiPost } from '$lib/api';
+import { apiFireAndForget, apiPost } from '#lib/api.ts';
 
 const INTERVAL_MS = 20_000;
 const TAB_KEY = 'ga-planer.tab';

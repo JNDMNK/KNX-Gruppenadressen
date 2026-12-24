@@ -16,8 +16,8 @@
     type EtsDevice,
     type EtsProjectInfo,
   } from '@ga-planer/shared';
-  import { apiUpload, errorMessage } from '$lib/api';
-  import { t } from '$lib/i18n';
+  import { apiUpload, errorMessage } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
 
   let {

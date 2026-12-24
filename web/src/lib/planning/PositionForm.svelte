@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { FunctionTemplateView, Plan, Position } from '@ga-planer/shared';
   import { reservesPerInstance } from '@ga-planer/shared';
-  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
-  import { t } from '$lib/i18n';
+  import TemplateIcon from '#lib/components/TemplateIcon.svelte';
+  import { t } from '#lib/i18n/index.ts';
 
   export type PositionData = Omit<Position, 'id'>;
 

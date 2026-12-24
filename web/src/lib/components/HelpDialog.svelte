@@ -1,8 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { t } from '$lib/i18n';
-  import { supportBadge } from '$lib/support.svelte';
+  import { t } from '#lib/i18n/index.ts';
+  import { supportBadge } from '#lib/support.svelte.ts';
   import SupportForm from './SupportForm.svelte';
 
   let { open = $bindable(false) }: { open: boolean } = $props();

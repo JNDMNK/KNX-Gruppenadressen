@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { GuidelineDetail, RoomTemplate } from '@ga-planer/shared';
-  import { apiPut, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import { apiPut, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let {
     guideline,

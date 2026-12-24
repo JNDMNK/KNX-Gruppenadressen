@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { AdminDashboard } from '@ga-planer/shared';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { auditLabel, formatBytes, formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { auditLabel, formatBytes, formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let d = $state<AdminDashboard | null>(null);
   let error = $state('');

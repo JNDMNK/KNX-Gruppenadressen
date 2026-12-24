@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { confirmState } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import { confirmState } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let dialog: HTMLDialogElement | undefined = $state();
 

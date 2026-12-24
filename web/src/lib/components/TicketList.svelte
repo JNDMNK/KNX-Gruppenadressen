@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { SupportTicketSummary } from '@ga-planer/shared';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { statusClass } from '$lib/support.svelte';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { statusClass } from '#lib/support.svelte.ts';
 
   let { tickets, admin = false }: { tickets: SupportTicketSummary[]; admin?: boolean } = $props();
 </script>

@@ -8,9 +8,9 @@
     ProjectSharing,
     TemplatesOverview,
   } from '@ga-planer/shared';
-  import { apiDelete, apiGet, apiPatch, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import { apiDelete, apiGet, apiPatch, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
 
   let { editor, onguideline }: { editor: PlanEditor; onguideline: () => void } = $props();

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { applyBulk, parseAddress, replaceInName, type BulkOp } from '@ga-planer/shared';
-  import DptSelect from '$lib/components/DptSelect.svelte';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import DptSelect from '#lib/components/DptSelect.svelte';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
   import type { PlanEditor } from './editor.svelte';
 
   let {

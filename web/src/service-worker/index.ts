@@ -1,13 +1,13 @@
-/// <reference types="@sveltejs/kit" />
-/// <reference no-default-lib="true"/>
-/// <reference lib="esnext" />
-/// <reference lib="webworker" />
-import { build, files, version } from '$service-worker';
+import { version } from '$app/env';
+import { assets, immutable } from '$app/manifest';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `ga-planer-${version}`;
 // App-Shell: gebaute Assets + statische Dateien; die API wird nie gecacht.
-const ASSETS = [...build, ...files.filter((f) => !f.endsWith('.png') || f.includes('icon-192'))];
+// Als absolute Pfade, damit der Vergleich mit url.pathname unten passt
+const ASSETS = [...immutable, ...assets]
+  .map(({ path }) => new URL(path, sw.location.href).pathname)
+  .filter((p) => !p.endsWith('.png') || p.includes('icon-192'));
 
 sw.addEventListener('install', (event) => {
   event.waitUntil(

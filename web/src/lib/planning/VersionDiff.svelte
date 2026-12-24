@@ -1,6 +1,6 @@
 <script lang="ts">
   import { diffIsEmpty, type DiffAddress, type PlanDiff } from '@ga-planer/shared';
-  import { t } from '$lib/i18n';
+  import { t } from '#lib/i18n/index.ts';
 
   let { diff }: { diff: PlanDiff } = $props();
 

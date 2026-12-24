@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { AuditEntryView, AuditPage } from '@ga-planer/shared';
-  import { apiGet, errorMessage } from '$lib/api';
-  import { auditDetails } from '$lib/audit-details';
-  import { auditLabel } from '$lib/format';
-  import { t } from '$lib/i18n';
+  import { apiGet, errorMessage } from '#lib/api.ts';
+  import { auditDetails } from '#lib/audit-details.ts';
+  import { auditLabel } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let entries = $state<AuditEntryView[]>([]);
   let nextBefore = $state<number | null>(null);

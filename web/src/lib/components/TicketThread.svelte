@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { SupportImageInput, SupportTicketDetail } from '@ga-planer/shared';
-  import { apiPost } from '$lib/api';
-  import { formatDateTime } from '$lib/format';
-  import { t } from '$lib/i18n';
-  import { localErrorMessage, prepareImage, supportBadge } from '$lib/support.svelte';
+  import { apiPost } from '#lib/api.ts';
+  import { formatDateTime } from '#lib/format.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { localErrorMessage, prepareImage, supportBadge } from '#lib/support.svelte.ts';
   import Icon from './Icon.svelte';
 
   let { ticket = $bindable(), admin = false }: { ticket: SupportTicketDetail; admin?: boolean } =

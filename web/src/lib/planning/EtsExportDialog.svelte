@@ -12,8 +12,8 @@
     type CsvDelimiterName,
     type EtsCsvFormat,
   } from '@ga-planer/shared';
-  import { t } from '$lib/i18n';
-  import { canUse } from '$lib/license';
+  import { t } from '#lib/i18n/index.ts';
+  import { canUse } from '#lib/license.ts';
   import type { PlanEditor } from './editor.svelte';
 
   let { editor, onclose }: { editor: PlanEditor; onclose: () => void } = $props();

@@ -2,10 +2,10 @@
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { apiPost } from '$lib/api';
-  import { t } from '$lib/i18n';
-  import { session } from '$lib/session.svelte';
-  import { supportBadge } from '$lib/support.svelte';
+  import { apiPost } from '#lib/api.ts';
+  import { t } from '#lib/i18n/index.ts';
+  import { session } from '#lib/session.svelte.ts';
+  import { supportBadge } from '#lib/support.svelte.ts';
   import HelpDialog from './HelpDialog.svelte';
   import Icon from './Icon.svelte';
   import ThemeSwitcher from './ThemeSwitcher.svelte';

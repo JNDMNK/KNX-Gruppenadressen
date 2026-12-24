@@ -11,8 +11,8 @@ import {
   type PlanSaved,
   type ProjectDetail,
 } from '@ga-planer/shared';
-import { session } from '$lib/session.svelte';
-import { ApiFailure, api } from '$lib/api';
+import { session } from '#lib/session.svelte.ts';
+import { ApiFailure, api } from '#lib/api.ts';
 
 export type SaveState = 'saved' | 'pending' | 'saving' | 'error' | 'conflict';
 

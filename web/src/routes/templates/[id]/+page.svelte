@@ -9,12 +9,12 @@
     MainGroup,
     TemplatesOverview,
   } from '@ga-planer/shared';
-  import RoomTemplatesEditor from '$lib/components/RoomTemplatesEditor.svelte';
-  import AddressRangesEditor from '$lib/planning/AddressRangesEditor.svelte';
-  import TemplateIcon from '$lib/components/TemplateIcon.svelte';
-  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '$lib/api';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import RoomTemplatesEditor from '#lib/components/RoomTemplatesEditor.svelte';
+  import AddressRangesEditor from '#lib/planning/AddressRangesEditor.svelte';
+  import TemplateIcon from '#lib/components/TemplateIcon.svelte';
+  import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from '#lib/api.ts';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   const id = $derived(page.params.id ?? '');
   let g = $state<GuidelineDetail | null>(null);

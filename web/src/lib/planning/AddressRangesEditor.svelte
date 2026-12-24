@@ -10,8 +10,8 @@
     type AddressRange,
     type DeviceType,
   } from '@ga-planer/shared';
-  import { confirmDialog } from '$lib/confirm.svelte';
-  import { t } from '$lib/i18n';
+  import { confirmDialog } from '#lib/confirm.svelte.ts';
+  import { t } from '#lib/i18n/index.ts';
 
   let {
     ranges,
