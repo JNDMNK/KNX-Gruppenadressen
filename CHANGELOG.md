@@ -3,6 +3,12 @@
 Alle nennenswerten Änderungen am GA-Planer. Versionsschema: `MAJOR.MINOR.PATCH`, Git-Tags ohne „v“.
 Ab 0.1.0: **MAJOR** für größere Umbauten, **MINOR** für Erweiterungen, **PATCH** für Fehlerbehebungen und Anpassungen.
 
+## [0.9.1] – 2026-12-24
+
+### Geändert
+
+- **Abhängigkeiten aktualisiert:** Kleine Updates ohne Versionssprünge, u. a. Fastify 5.12.10, SimpleWebAuthn 14.2, argon2 0.45.3 und nodemailer 10.6.11. An der Bedienung ändert sich nichts.
+
 ## [0.9.0] – 2026-12-21
 
 ### Neu
